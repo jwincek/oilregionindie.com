@@ -192,6 +192,13 @@ AXES_COOLOFF_TIME = 0.5  # hours
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_TEMPLATE = None  # 403 with default body; branded page: issue #28
+
+# Data retention (issue #93). Routine change-history and stale notifications
+# age out on these windows; safety facts persist durably in ModerationEvent.
+# Pruned daily by apps.core.tasks.prune_old_data (scheduled via Django Q).
+HISTORY_RETENTION_DAYS = env.int("HISTORY_RETENTION_DAYS", default=180)
+NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
+RESOLVED_REPORT_RETENTION_DAYS = env.int("RESOLVED_REPORT_RETENTION_DAYS", default=365)
 # Allauth posts the identifier as "login" (it accepts either email or
 # username). Tell axes to pull the tracking key from that field.
 AXES_USERNAME_FORM_FIELD = "login"

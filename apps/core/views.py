@@ -384,8 +384,13 @@ def delete_account(request):
         return redirect("preferences")
 
     user = request.user
+    user_pk = user.pk
     auth_logout(request)
     user.delete()
+    # Erasure must be real: purge the user's routine change-history too
+    # (issue #93). The durable ModerationEvent record is intentionally kept.
+    from apps.core.tasks import purge_user_history
+    purge_user_history(user_pk)
 
     return render(request, "core/account_deleted.html")
 
