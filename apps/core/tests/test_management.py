@@ -205,7 +205,7 @@ class SendDigestsCommandTest(TestCase):
 
 
 class SetupSchedulesCommandTest(TestCase):
-    def test_creates_all_four_schedules(self):
+    def test_creates_all_schedules(self):
         Schedule.objects.all().delete()
         out = StringIO()
         call_command("setup_schedules", stdout=out)
@@ -215,12 +215,14 @@ class SetupSchedulesCommandTest(TestCase):
             "daily-booking-expiration",
             "daily-verification-reminder",
             "daily-geocode-addresses",
+            "daily-data-retention",
         })
         # Output mentions each schedule.
         text = out.getvalue()
         for label in (
             "Weekly email digest", "Daily booking expiration",
             "Daily verification reminder", "Daily address geocoding",
+            "Daily data-retention prune",
         ):
             self.assertIn(label, text)
 

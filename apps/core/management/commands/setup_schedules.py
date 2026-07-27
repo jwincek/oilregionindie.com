@@ -70,5 +70,20 @@ class Command(BaseCommand):
             f"  [{status}] Daily address geocoding schedule"
         ))
 
+        # Daily data-retention prune — age out routine change-history and
+        # stale notifications; safety records persist in ModerationEvent (#93)
+        schedule, created = Schedule.objects.update_or_create(
+            name="daily-data-retention",
+            defaults={
+                "func": "apps.core.tasks.prune_old_data",
+                "schedule_type": Schedule.DAILY,
+                "repeats": -1,
+            },
+        )
+        status = "Created" if created else "Updated"
+        self.stdout.write(self.style.SUCCESS(
+            f"  [{status}] Daily data-retention prune schedule"
+        ))
+
         self.stdout.write(self.style.SUCCESS("\nSchedules configured."))
         self.stdout.write("Run 'python manage.py qcluster' to start processing.")
