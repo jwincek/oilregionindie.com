@@ -960,6 +960,82 @@ class Command(BaseCommand):
         home.add_child(instance=tos)
         tos.save_revision().publish()
 
+        # --- Privacy Policy ---
+        privacy = ContentPage(
+            title="Privacy Policy",
+            slug="privacy",
+            subtitle="What we collect, why, and how long we keep it.",
+            body=[
+                ("paragraph", (
+                    "<p>This policy explains what information the Oil Region Creative Hub collects, how we use it, "
+                    "how long we keep it, and the control you have over it. It's written in plain language on purpose.</p>"
+                )),
+                ("heading", "What We Collect"),
+                ("paragraph", (
+                    "<p><b>Account information</b> — your email address, and a password (stored only as a secure hash).</p>"
+                    "<p><b>Profile and content</b> — anything you choose to add: display name, bio, images, media links, "
+                    "community posts, endorsements, booking requests, and RSVPs.</p>"
+                    "<p><b>Aggregate view counts</b> — we tally daily profile and event views as simple numbers. "
+                    "These are counts, not a log of who viewed what.</p>"
+                    "<p><b>Security data</b> — to defend against break-in attempts, we briefly record the IP addresses "
+                    "of failed logins. We do not attach IP addresses to your posts, profile, or normal browsing.</p>"
+                    "<p>We do <b>not</b> run third-party advertising or cross-site tracking.</p>"
+                )),
+                ("heading", "How We Use It"),
+                ("paragraph", (
+                    "<p>To run the platform: show your profile in the directory, deliver the notifications you've opted "
+                    "into, connect creators and venues, and keep accounts secure. That's it — we don't sell your data.</p>"
+                )),
+                ("heading", "How Long We Keep It"),
+                ("paragraph", (
+                    "<p>We keep the least we need:</p>"
+                    "<ul>"
+                    "<li><b>Your profile and content</b> — kept while your account is active; removed when you delete it (see below).</li>"
+                    "<li><b>Routine edit history</b> — internal records of changes to profiles and listings are pruned after 180 days.</li>"
+                    "<li><b>Notifications</b> — read notifications are removed after 90 days.</li>"
+                    "<li><b>Aggregate view counts</b> — kept as long-term anonymous statistics.</li>"
+                    "<li><b>Safety records</b> — reports, blocks, and removal actions are kept longer, as an accountability "
+                    "record that keeps the community safe. These persist even after an account is deleted, and are not used "
+                    "for any other purpose.</li>"
+                    "</ul>"
+                )),
+                ("heading", "Your Controls"),
+                ("paragraph", (
+                    "<p><b>Edit or delete your content</b> at any time from your profile.</p>"
+                    "<p><b>Block someone</b> — use the Block button on any profile to immediately cut off their ability to "
+                    "contact or follow you. It takes effect right away, no review needed.</p>"
+                    "<p><b>Request removal of a listing</b> — if an unclaimed listing is about you and shouldn't be here, "
+                    "use the \"Shouldn't be here?\" link on it to ask us to take it down. No account required.</p>"
+                    "<p><b>Manage notifications</b> from Preferences.</p>"
+                )),
+                ("heading", "Deleting Your Account"),
+                ("paragraph", (
+                    "<p>You can delete your account from Preferences (type DELETE to confirm). This is real erasure: it "
+                    "permanently removes your account, your profiles and content, and the internal edit history tied to you. "
+                    "Safety records (above) may be retained where needed to protect the community, but are never used for "
+                    "anything else.</p>"
+                )),
+                ("heading", "Sharing and Disclosure"),
+                ("paragraph", (
+                    "<p>We don't sell your data or share it for advertising. We may disclose information if required by law, "
+                    "or where necessary to protect the safety of people in the community.</p>"
+                )),
+                ("heading", "Payments"),
+                ("paragraph", (
+                    "<p>Purchases are processed by Stripe. Card and payment details go directly to Stripe — the platform "
+                    "never sees or stores them.</p>"
+                )),
+                ("heading", "Changes and Contact"),
+                ("paragraph", (
+                    "<p>We may update this policy as the platform evolves; significant changes will be announced. "
+                    "Questions about your data? Contact us at "
+                    '<a href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
+                )),
+            ],
+        )
+        home.add_child(instance=privacy)
+        privacy.save_revision().publish()
+
         # --- Code of Conduct ---
         coc = ContentPage(
             title="Code of Conduct",
@@ -999,21 +1075,33 @@ class Command(BaseCommand):
                     "not advertisements. Occasional sharing of your own events or releases is welcome; "
                     "flooding the feed with promotional content is not.</p>"
                 )),
+                ("heading", "Protecting Yourself"),
+                ("paragraph", (
+                    "<p>You don't have to wait for us to act. You can protect yourself directly:</p>"
+                    "<ul>"
+                    "<li><b>Block</b> anyone from their profile to immediately cut off their ability to contact or "
+                    "follow you — it takes effect right away, no review needed.</li>"
+                    "<li><b>Request removal</b> of an unclaimed listing that's about you and shouldn't be here, using "
+                    "the \"Shouldn't be here?\" link on it.</li>"
+                    "</ul>"
+                )),
                 ("heading", "Reporting and Enforcement"),
                 ("paragraph", (
-                    "<p>If you see behavior that violates this code of conduct, please report it. "
-                    "We take reports seriously and will review them promptly.</p>"
-                    "<p>Depending on the severity, responses may include:</p>"
+                    "<p>If you see behavior that violates this code of conduct, please report it using the \"Report\" "
+                    "link on any profile or post. Reports are reviewed by a small volunteer team, so response times can "
+                    "vary — if you need protection right now, use <b>Block</b>, which takes effect immediately.</p>"
+                    "<p>Depending on the severity, our responses may include:</p>"
                     "<ul>"
                     "<li>A private warning</li>"
                     "<li>Removal of the offending content</li>"
                     "<li>Temporary or permanent account suspension</li>"
                     "</ul>"
-                    "<p>We aim to be fair and proportionate. Our goal is to maintain a community where "
-                    "everyone feels welcome to participate.</p>"
+                    "<p>Safety-related actions are logged so enforcement stays accountable and consistent. We aim to be "
+                    "fair and proportionate, and to keep this a community where everyone feels welcome to participate.</p>"
                 )),
                 ("paragraph", (
-                    "<p>This code of conduct may be updated as the community grows. "
+                    "<p>This code of conduct may be updated as the community grows. See also our "
+                    '<a href="/privacy/">Privacy Policy</a> for how we handle your data. '
                     "Questions or concerns? Reach out at "
                     '<a href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
                 )),
