@@ -44,7 +44,7 @@ sentry-sdk[django]>=2.66.0
 easy-thumbnails>=2.10
 
 # Rich text & sanitization
-bleach>=6.1
+bleach>=6.4.0
 
 # HTTP client (Turnstile verification, geocoding)
 httpx>=0.28.1
