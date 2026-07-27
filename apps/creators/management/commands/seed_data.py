@@ -1262,12 +1262,22 @@ class Command(BaseCommand):
                 ("paragraph", (
                     "<p><b>How do I change my password?</b><br>"
                     "Go to Preferences in the menu and click \"Change password.\"</p>"
+                    "<p><b>How do I block someone?</b><br>"
+                    "Open their profile and click <b>Block</b>. It takes effect immediately — they can no "
+                    "longer contact or follow you, and you won't be notified about them. No review or waiting.</p>"
+                    "<p><b>Someone listed me without my consent — how do I get it removed?</b><br>"
+                    "If it's an unclaimed listing the hub team added, use the \"Shouldn't be here?\" link on it "
+                    "to request removal. No account needed; an admin will review and take it down.</p>"
                     "<p><b>How do I report a problem?</b><br>"
                     "Use the \"Report\" link on any profile or community post, or visit our "
                     "<a href=\"/feedback/\">feedback page</a> to submit a bug report or feature request.</p>"
                     "<p><b>How do I delete my account?</b><br>"
-                    "Go to Preferences, scroll to the bottom, and click \"Delete my account.\" "
-                    "Type DELETE to confirm. This permanently removes your account and all associated data.</p>"
+                    "Go to Preferences, scroll to the bottom, and click \"Delete my account.\" Type DELETE to "
+                    "confirm. This permanently removes your account, your content, and the internal edit "
+                    "history tied to you.</p>"
+                    "<p><b>What data do you collect and how long do you keep it?</b><br>"
+                    "See our <a href=\"/privacy/\">Privacy Policy</a> for the full picture — what we collect, "
+                    "how we use it, and our retention schedule.</p>"
                 )),
             ],
         )
