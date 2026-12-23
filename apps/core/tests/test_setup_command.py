@@ -122,6 +122,19 @@ class ConfirmHelperTest(SimpleTestCase):
 # ---------------------------------------------------------------------------
 
 
+class DefaultBaseUrlTest(SimpleTestCase):
+    def test_suggestion(self):
+        for current, hosts, expected in (
+            ("https://hub.example.org", "other.org", "https://hub.example.org"),
+            ("http://localhost:8000", "localhost,hub.example.org", "https://hub.example.org"),
+            ("", ".example.org", "https://example.org"),
+            ("", "*", "http://localhost:8000"),
+            ("http://localhost:9000", "localhost,127.0.0.1", "http://localhost:9000"),
+        ):
+            with self.subTest(current=current, hosts=hosts):
+                self.assertEqual(setup_mod._default_base_url(current, hosts), expected)
+
+
 class CommandSkipFlagsTest(TestCase):
     def test_all_three_sections_skipped_just_prints_banner(self):
         out = StringIO()
@@ -252,6 +265,15 @@ class InfrastructureSectionTest(TestCase):
             if line.startswith("DJANGO_SECRET_KEY=")
         )
         self.assertEqual(secret, existing)
+
+    def test_site_address_is_suggested_from_allowed_hosts(self):
+        self.env_path.write_text(
+            "DJANGO_ALLOWED_HOSTS=hub.example.org\n"
+            "WAGTAILADMIN_BASE_URL=http://localhost:8000\n"
+        )
+        self._run_infra()
+        self.assertIn("WAGTAILADMIN_BASE_URL=https://hub.example.org\n",
+                      self.env_path.read_text())
 
     def test_feature_toggle_defaults_to_true_when_absent(self):
         self._run_infra()

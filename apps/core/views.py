@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from .blocks import is_blocked_between
@@ -371,9 +372,15 @@ def report_content(request):
     content_url = request.POST.get("content_url", "")
     reason = request.POST.get("reason", "").strip()
 
+    # content_url comes from the form, so only follow it within this site.
+    return_to = content_url if url_has_allowed_host_and_scheme(
+        content_url, allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ) else "/"
+
     if not reason or not content_type or not content_id:
         msg.error(request, "Please provide a reason for your report.")
-        return redirect(content_url or "/")
+        return redirect(return_to)
 
     from datetime import timedelta
     from apps.core.throttle import effective_limit, too_many_recent
@@ -381,7 +388,7 @@ def report_content(request):
                        effective_limit(request.user, 10, 5),
                        reporter=request.user):
         msg.error(request, "You've submitted several reports recently. Please wait before submitting more.")
-        return redirect(content_url or "/")
+        return redirect(return_to)
 
     Report.objects.create(
         reporter=request.user,
@@ -416,7 +423,7 @@ def report_content(request):
         )
 
     msg.success(request, "Thank you. Your report has been submitted and will be reviewed.")
-    return redirect(content_url or "/")
+    return redirect(return_to)
 
 
 # ---------------------------------------------------------------------------

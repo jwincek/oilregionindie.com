@@ -477,6 +477,16 @@ class ReportContentViewTest(TestCase):
         self.assertEqual(report.content_type, "profile")
         self.assertEqual(report.reason, "Impersonation")
 
+    def test_does_not_redirect_to_another_site(self):
+        for url in ("https://evil.test/", "//evil.test/", "javascript:alert(1)"):
+            for reason in ("Spam", ""):  # the success and error redirects
+                with self.subTest(url=url, reason=reason):
+                    r = self.client.post(reverse("report_content"), {
+                        "content_type": "profile", "content_id": "x",
+                        "content_url": url, "reason": reason,
+                    })
+                    self.assertRedirects(r, "/", fetch_redirect_response=False)
+
     @override_settings(
         ADMINS=[("Admin", "admin@example.com")],
         EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",

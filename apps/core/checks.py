@@ -13,6 +13,8 @@ Each check returns a list of :class:`django.core.checks.Warning` or
 checks always run and the user sees every problem at once.
 """
 
+from urllib.parse import urlparse
+
 from django.conf import settings
 from django.core.checks import Error, Warning, register, Tags
 
@@ -151,5 +153,23 @@ def check_sentry_configured(app_configs, **kwargs):
                  "GlitchTip) and set SENTRY_DSN in .env. Without it, you "
                  "won't know a user hit a 500 until they tell you.",
             id="oilregion.W008",
+        )]
+    return []
+
+
+@register(Tags.security, deploy=True)
+def check_base_url_is_public(app_configs, **kwargs):
+    # A warning, not an error: errors abort the container's boot, and a site
+    # with broken links is better than no site.
+    parsed = urlparse(settings.WAGTAILADMIN_BASE_URL)
+    if (parsed.scheme not in ("http", "https")
+            or parsed.hostname in (None, "localhost", "127.0.0.1", "0.0.0.0")):
+        return [Warning(
+            f"WAGTAILADMIN_BASE_URL is not a public address "
+            f"({settings.WAGTAILADMIN_BASE_URL!r}).",
+            hint="Links in emails, including buyers' download links, are "
+                 "built from it and will not work. Set it in .env to the "
+                 "site's full address, such as https://example.org.",
+            id="oilregion.W011",
         )]
     return []

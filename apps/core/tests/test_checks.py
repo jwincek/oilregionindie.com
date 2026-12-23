@@ -6,7 +6,7 @@ directly and use override_settings to drive the branches. This sidesteps
 the registry-machinery dance (Django's check framework runs these under
 `manage.py check --deploy`; we just need to verify the rule logic).
 
-The check IDs (oilregion.E001…W007) are part of the contract documented
+The check IDs (oilregion.E001…W011) are part of the contract documented
 in DEPLOYMENT.md, so we assert on the ids explicitly.
 """
 
@@ -206,6 +206,25 @@ class TurnstileCheckTest(SimpleTestCase):
 
 
 # ---------------------------------------------------------------------------
+# W011 — WAGTAILADMIN_BASE_URL
+# ---------------------------------------------------------------------------
+
+
+class BaseUrlCheckTest(SimpleTestCase):
+    @override_settings(WAGTAILADMIN_BASE_URL="https://hub.example.org")
+    def test_passes_when_public(self):
+        self.assertEqual(checks.check_base_url_is_public(None), [])
+
+    def test_warns_when_links_would_not_work(self):
+        for url in ("http://localhost:8000", "http://127.0.0.1", "", "hub.example.org"):
+            with self.subTest(url=url), override_settings(WAGTAILADMIN_BASE_URL=url):
+                issues = checks.check_base_url_is_public(None)
+                self.assertEqual(_ids(issues), ["oilregion.W011"])
+                # An Error would stop an already-running site from booting.
+                self.assertIsInstance(issues[0], Warning)
+
+
+# ---------------------------------------------------------------------------
 # Integration smoke: confirm the checks are actually registered with
 # Django's framework so `manage.py check --deploy` would invoke them.
 # ---------------------------------------------------------------------------
@@ -224,5 +243,6 @@ class ChecksAreRegisteredTest(SimpleTestCase):
             "check_stripe_keys_when_commerce_enabled",
             "check_turnstile_configured",
             "check_sentry_configured",
+            "check_base_url_is_public",
         ):
             self.assertIn(expected, names, f"{expected} not registered")
