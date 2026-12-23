@@ -6,7 +6,7 @@ description: Land a finished code change on main via the branch → full test su
 `main` is protected: PR-only, with two required CI checks (`Test suite (Postgres)`
 and `Production image builds`). You cannot push to `main` — every change goes
 through this flow. Do not skip the local full-suite run: CI takes ~7 min, the
-local suite ~2 min, and catching a failure locally avoids a red CI run.
+local suite under a minute, and catching a failure locally avoids a red CI run.
 
 ## Steps
 

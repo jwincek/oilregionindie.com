@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import environ
@@ -185,6 +186,11 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
+
+# Django's default password hasher is slow on purpose, and the tests create
+# users constantly. Swap in a fast, insecure one for `manage.py test` only.
+if sys.argv[1:2] == ["test"]:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Brute-force lockout (django-axes): lock after 5 failures for the same
 # (username, ip) pair, cooloff 30 minutes, reset counter on success.
