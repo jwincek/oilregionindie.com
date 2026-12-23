@@ -1,3 +1,4 @@
+import logging
 import os
 import sys
 from pathlib import Path
@@ -440,16 +441,42 @@ SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
+    from sentry_sdk.integrations.logging import LoggingIntegration
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        integrations=[DjangoIntegration()],
+        integrations=[
+            # Cache keys can contain what a visitor typed.
+            DjangoIntegration(cache_spans=False),
+            # Report logger.error()/exception(). Don't send other log lines:
+            # httpx logs full URLs, which include geocoded addresses.
+            LoggingIntegration(
+                event_level=logging.ERROR, breadcrumb_level=None, level=None,
+            ),
+        ],
         # Performance monitoring sample rate. Soft-launch default of 0.1
         # means 10 % of requests are traced — plenty of signal without
         # filling the free-tier quota.
         traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.1),
-        # Send the user.id only — never PII like email or username.
-        send_default_pii=False,
+        # Leave personal data out of reports. Every category here is collected
+        # by default, so check new ones when upgrading. Text the app puts in
+        # an exception or an error log message is still sent as written.
+        data_collection={
+            "user_info": False,
+            "cookies": {"mode": "off"},
+            "url_query_params": {"mode": "off"},
+            "http_bodies": [],
+            "http_headers": {
+                "request": {
+                    "mode": "allowlist",
+                    "terms": ["user-agent", "content-type", "accept"],
+                },
+            },
+            "database_query_data": False,
+            "queues": False,
+            # Local variables hold form input, such as messages and emails.
+            "stack_frame_variables": False,
+        },
         environment=env("SENTRY_ENVIRONMENT", default="production" if not DEBUG else "development"),
         release=env("SENTRY_RELEASE", default=""),
     )
