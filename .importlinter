@@ -27,9 +27,6 @@ ignored_imports =
     # several. The linter fails on entries that no longer match anything, so
     # delete each one as its import goes away.
     apps.core.management.commands.setup -> apps.pages.models
-    apps.core.seo -> apps.creators.models
-    apps.core.seo -> apps.events.models
-    apps.core.seo -> apps.venues.models
     apps.core.views -> apps.creators.models
     apps.core.views -> apps.venues.models
 

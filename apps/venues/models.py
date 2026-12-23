@@ -11,6 +11,8 @@ from wagtail.search import index
 
 from apps.core.models import Address, PublishableProfile, SocialPlatform
 
+from .seo import venue_ld
+
 
 # ---------------------------------------------------------------------------
 # Amenity
@@ -118,6 +120,9 @@ class VenueProfile(PublishableProfile, index.Indexed):
 
     def get_absolute_url(self):
         return reverse("venues:detail", kwargs={"slug": self.slug})
+
+    def structured_data(self):
+        return venue_ld(self)
 
     def save(self, *args, **kwargs):
         if not self.slug:
