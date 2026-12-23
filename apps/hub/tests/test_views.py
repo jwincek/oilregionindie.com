@@ -2,8 +2,12 @@
 Tests for apps.hub.views — global search and the admin dashboard.
 """
 
-from django.test import TestCase
+from unittest import skipUnless
+
+from django.db import connection
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from wagtail.search.models import IndexEntry
 
 from apps.community.models import CommunityPost
 from apps.creators.tests.helpers import make_creator, make_user
@@ -47,6 +51,92 @@ class SearchViewTest(TestCase):
         )
         r = self.client.get(reverse("search"), {"q": "Rare-word"})
         self.assertGreaterEqual(len(r.context["results"]["posts"]), 1)
+
+
+# On SQLite the index finds nothing here and search uses partial matches.
+postgres_only = skipUnless(connection.vendor == "postgresql", "needs PostgreSQL ranking")
+
+
+class PostSearchTest(TestCase):
+    def setUp(self):
+        self.author = make_user()
+
+    def post(self, title, body="Nothing here", **kwargs):
+        return CommunityPost.objects.create(
+            author=self.author, title=title, body=body, **kwargs)
+
+    def search(self, query):
+        r = self.client.get(reverse("search"), {"q": query})
+        return [p.title for p in r.context["results"]["posts"]]
+
+    @postgres_only
+    def test_words_need_not_be_adjacent(self):
+        self.post("Drummer wanted", "Weekly gig in Franklin")
+        self.post("Drummer available")
+        self.assertEqual(self.search("franklin drummer"), ["Drummer wanted"])
+
+    @postgres_only
+    def test_partial_words_still_match_after_whole_words(self):
+        self.post("Guitar lessons")
+        self.post("Vintage guitars for sale")
+        self.assertEqual(
+            self.search("guitar"), ["Guitar lessons", "Vintage guitars for sale"])
+
+    @postgres_only
+    def test_title_match_ranks_above_newer_body_match(self):
+        self.post("Bassist wanted")
+        self.post("Weekend notes", "We talked about a bassist and other things")
+        self.assertEqual(self.search("bassist"), ["Bassist wanted", "Weekend notes"])
+
+    @postgres_only
+    def test_words_split_between_title_and_body_rank_well(self):
+        self.post("Drummer wanted", "Weekly gig in Franklin")
+        self.post("Weekend notes", "Saw a drummer in Franklin")
+        self.assertEqual(
+            self.search("franklin drummer"), ["Drummer wanted", "Weekend notes"])
+
+    @postgres_only
+    def test_punctuation_between_words_is_ignored(self):
+        self.post("Rock and roll night")
+        self.assertEqual(self.search("rock & roll"), ["Rock and roll night"])
+
+    def test_replies_are_not_listed_or_indexed(self):
+        parent = self.post("Question")
+        reply = self.post("", "Theremin answer", parent=parent)
+        self.assertEqual(self.search("theremin"), [])
+        self.assertFalse(IndexEntry.objects.filter(object_id=str(reply.pk)).exists())
+
+    def test_edits_update_the_index(self):
+        post = self.post("Old zither", "x")
+        post.title = "New ocarina"
+        post.save()
+        self.assertEqual(self.search("zither"), [])
+        self.assertEqual(self.search("ocarina"), ["New ocarina"])
+
+    def test_deleting_the_account_removes_its_posts_from_the_index(self):
+        post = self.post("Ephemeral")
+        entries = IndexEntry.objects.filter(object_id=str(post.pk))
+        self.assertTrue(entries.exists())
+        self.author.delete()
+        self.assertFalse(entries.exists())
+
+    def test_posts_missing_from_the_index_are_still_found(self):
+        self.post("Unindexed kazoo")
+        IndexEntry.objects.all().delete()
+        self.assertEqual(self.search("kazoo"), ["Unindexed kazoo"])
+
+    def test_odd_input_does_not_crash(self):
+        self.post("Plain")
+        for query in ('"', "*", "a & | b", "'; --", "(", "%", "NOT", ":*", "a:b", "x'y", "word " * 500):
+            with self.subTest(query=query):
+                self.assertEqual(
+                    self.client.get(reverse("search"), {"q": query}).status_code, 200)
+
+    @override_settings(FEATURE_COMMUNITY=False)
+    def test_posts_are_left_out_when_community_is_off(self):
+        self.post("Hidden")
+        r = self.client.get(reverse("search"), {"q": "Hidden"})
+        self.assertEqual(r.context["total"], 0)
 
 
 # ---------------------------------------------------------------------------

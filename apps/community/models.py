@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
+from wagtail.search import index
 
 
 class Tag(models.Model):
@@ -23,7 +24,7 @@ class Tag(models.Model):
         super().save(*args, **kwargs)
 
 
-class CommunityPost(models.Model):
+class CommunityPost(index.Indexed, models.Model):
     """
     Community discussion posts.
     Uses plain TextField (not Wagtail RichTextField) since these are
@@ -61,8 +62,19 @@ class CommunityPost(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    search_fields = [
+        index.SearchField("title", boost=10),
+        index.SearchField("body"),
+        index.FilterField("parent_id"),
+    ]
+
     class Meta:
         ordering = ["-is_pinned", "-created_at"]
+
+    @classmethod
+    def get_indexed_objects(cls):
+        # Replies have no page of their own, so search doesn't list them.
+        return super().get_indexed_objects().filter(parent__isnull=True)
 
     def __str__(self):
         return self.title or f"Post by {self.author}"
