@@ -426,6 +426,9 @@ LOGGING = {
             "propagate": False,
         },
         "apps": {"handlers": ["console"], "level": "DEBUG" if DEBUG else "INFO"},
+        # At INFO, httpx logs every URL it requests, and geocoding URLs
+        # contain street addresses.
+        "httpx": {"level": "WARNING"},
     },
 }
 
