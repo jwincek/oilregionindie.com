@@ -85,6 +85,8 @@ This isn't just a site running at oilregionindie.com — it's a platform designe
 - **Themes are filesystem directories** under [themes/](themes/). A theme is `theme.json` (metadata) + optional `theme.css` (CSS variable overrides) + optional `templates/` (Django template overrides). Switching themes is one save in the Wagtail admin — no restart, no PHP, no hooks. Two themes ship: `default` and `midnight` (a dark variant).
 - **Feature toggles** (`FEATURE_COMMERCE`, `FEATURE_COMMUNITY`) gate optional surfaces in URLs and templates. Apps stay in `INSTALLED_APPS` (migrations preserved); the flags only affect routing and rendering. A community that doesn't want commerce or a forum can turn either off.
 
+To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md#9-running-more-than-one-hub).
+
 `python manage.py check --deploy` runs production-readiness invariants (placeholder secret key, default `ALLOWED_HOSTS`, dev email backend, Stripe key validity, Turnstile recommended) and refuses to start when any error-level rule fails.
 
 ## Features
