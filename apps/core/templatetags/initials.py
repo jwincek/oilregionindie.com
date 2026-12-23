@@ -1,6 +1,7 @@
 import hashlib
 
 from django import template
+from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -37,7 +38,7 @@ def _pick_color(name):
 @register.simple_tag
 def initials_avatar(name, size=64):
     """Render an inline SVG initials avatar."""
-    initials = _get_initials(name)
+    initials = escape(_get_initials(name))
     bg, fg = _pick_color(name)
     font_size = round(size * 0.4)
 

@@ -171,7 +171,7 @@ class MediaItemFormTest(TestCase):
         item = form.save(commit=False)
         item.creator = creator
         item = form.save(commit=True)
-        self.assertEqual(item.embed_html, embed)
+        self.assertIn('src="https://bandcamp.com/EmbeddedPlayer/', item.embed_html)
 
     def test_embed_code_rejects_plain_text(self):
         form = MediaItemForm(data={

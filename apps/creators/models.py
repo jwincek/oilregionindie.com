@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -353,6 +354,25 @@ class CreatorMembership(models.Model):
         return f"{self.member_name} in {self.group.display_name}{role_str}"
 
 
+# Uploads are served from our own domain, so a type the browser would run as
+# a page (HTML, SVG) must never be accepted.
+MEDIA_EXTENSIONS = {
+    "image": ["jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "heif"],
+    "audio": ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus"],
+    "video": ["mp4", "m4v", "mov", "webm", "ogv"],
+}
+ALL_MEDIA_EXTENSIONS = [e for group in MEDIA_EXTENSIONS.values() for e in group]
+
+
+def media_type_for(filename):
+    """"image", "audio", or "video" from a file name; None if not accepted."""
+    extension = filename.rpartition(".")[2].lower() if "." in filename else ""
+    for media_type, extensions in MEDIA_EXTENSIONS.items():
+        if extension in extensions:
+            return media_type
+    return None
+
+
 class MediaItem(models.Model):
     """A piece of media on a creator's profile."""
 
@@ -368,7 +388,10 @@ class MediaItem(models.Model):
     )
     title = models.CharField(max_length=255)
     media_type = models.CharField(max_length=10, choices=MediaType.choices)
-    file = models.FileField(upload_to="creators/media/", blank=True)
+    file = models.FileField(
+        upload_to="creators/media/", blank=True,
+        validators=[FileExtensionValidator(ALL_MEDIA_EXTENSIONS)],
+    )
     embed_url = models.URLField(blank=True, help_text="URL from SoundCloud, Bandcamp, YouTube, or Vimeo")
     embed_html = models.TextField(blank=True, help_text="Cached oEmbed HTML")
     thumbnail = models.ImageField(upload_to="creators/thumbnails/", blank=True)

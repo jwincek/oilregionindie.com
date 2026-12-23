@@ -77,9 +77,10 @@
 {% block extra_js %}
 <script src="{% static 'vendor/leaflet-1.9.4/leaflet.js' %}"></script>
 <script src="{% static 'vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js' %}"></script>
+{{ markers|json_script:"map-markers" }}
 <script>
 (function() {
-    var markers = {{ markers_json|safe }};
+    var markers = JSON.parse(document.getElementById('map-markers').textContent);
     var map = L.map('map').setView([{{ center_lat }}, {{ center_lng }}], 13);
 
     // Marker/popup content is built via string concatenation below, not
@@ -104,7 +105,7 @@
 
     var directionsLink = function(m) {
         return m.directions
-            ? '<br><a href="' + m.directions + '" target="_blank" rel="noopener" style="font-size:11px;">Get directions</a>'
+            ? '<br><a href="' + escapeHtml(m.directions) + '" target="_blank" rel="noopener" style="font-size:11px;">Get directions</a>'
             : '';
     };
 
@@ -130,13 +131,13 @@
 
         var popup;
         if (m.type === 'venue') {
-            popup = '<strong><a href="' + m.url + '">' + escapeHtml(m.name) + '</a></strong><br>'
+            popup = '<strong><a href="' + escapeHtml(m.url) + '">' + escapeHtml(m.name) + '</a></strong><br>'
                   + '<span style="font-size:12px;color:#627d98">' + escapeHtml(m.venue_type) + ' &middot; ' + escapeHtml(m.city) + '</span>';
             if (m.upcoming_events && m.upcoming_events.length) {
                 popup += '<div style="margin-top:6px;padding-top:6px;border-top:1px solid #e5e7eb;font-size:11px;">';
                 m.upcoming_events.forEach(function(e) {
                     popup += '<div style="margin-bottom:3px;">'
-                           + '<a href="' + e.url + '">' + escapeHtml(e.title) + '</a>'
+                           + '<a href="' + escapeHtml(e.url) + '">' + escapeHtml(e.title) + '</a>'
                            + statusBadge(e.status)
                            + '<br><span style="color:#829ab1">' + escapeHtml(e.date) + '</span>'
                            + '</div>';
@@ -145,13 +146,13 @@
             }
             popup += directionsLink(m);
         } else if (m.type === 'creator') {
-            popup = '<strong><a href="' + m.url + '">' + escapeHtml(m.name) + '</a></strong><br>'
+            popup = '<strong><a href="' + escapeHtml(m.url) + '">' + escapeHtml(m.name) + '</a></strong><br>'
                   + '<span style="font-size:12px;color:#627d98">' + escapeHtml(m.disciplines) + '</span>';
             if (m.location) {
                 popup += '<br><span style="font-size:11px;color:#829ab1">' + escapeHtml(m.location) + '</span>';
             }
         } else {
-            popup = '<strong><a href="' + m.url + '">' + escapeHtml(m.name) + '</a></strong>' + statusBadge(m.status) + '<br>'
+            popup = '<strong><a href="' + escapeHtml(m.url) + '">' + escapeHtml(m.name) + '</a></strong>' + statusBadge(m.status) + '<br>'
                   + '<span style="font-size:12px;color:#627d98">' + escapeHtml(m.event_type) + ' &middot; ' + escapeHtml(m.date) + '</span>';
             if (m.location_name) {
                 popup += '<br><span style="font-size:11px;color:#829ab1">' + escapeHtml(m.location_name) + '</span>';

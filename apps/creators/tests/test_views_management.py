@@ -296,15 +296,20 @@ class CreatorBulkUploadMediaViewTest(TestCase):
         item = MediaItem.objects.get(creator=self.creator)
         self.assertEqual(item.media_type, "audio")
 
-    def test_unknown_content_type_defaults_to_image(self):
-        """Defensive: an empty/unknown Content-Type header lands in the
-        image bucket rather than crashing."""
+    def test_other_file_types_are_refused_and_named(self):
+        """The name decides, not the content type the browser claims."""
         self.client.force_login(self.owner)
-        odd = SimpleUploadedFile("x", b"\x00\x00",
-                                 content_type="application/octet-stream")
-        self.client.post(self.url(), {"files": [odd]})
-        item = MediaItem.objects.get(creator=self.creator)
-        self.assertEqual(item.media_type, "image")
+        r = self.client.post(self.url(), {"files": [
+            SimpleUploadedFile("page.html", b"<p>hi</p>", content_type="image/png"),
+            SimpleUploadedFile("drawing.svg", b"<svg/>", content_type="image/svg+xml"),
+            SimpleUploadedFile("x", b"\x00", content_type="application/octet-stream"),
+            _tiny_image("ok.png"),
+        ]}, HTTP_HX_REQUEST="true")
+        self.assertEqual(
+            list(MediaItem.objects.filter(creator=self.creator).values_list("title", flat=True)),
+            ["Ok"],
+        )
+        self.assertContains(r, "page.html, drawing.svg, x")
 
     def test_existing_media_offsets_new_sort_order(self):
         """If the creator already has 3 items, the new uploads start at

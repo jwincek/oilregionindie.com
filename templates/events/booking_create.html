@@ -80,7 +80,7 @@
         <div>
             <label class="block text-sm font-medium text-ink-700 mb-2">What kind of event?</label>
             {% if form.event_type.errors %}<p class="mb-2 text-xs text-red-600">{{ form.event_type.errors.0 }}</p>{% endif %}
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" x-data="{ selected: '{{ form.event_type.value|default:"concert" }}' }">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" x-data="{ selected: '{{ form.event_type.value|default:"concert"|escapejs }}' }">
                 {% for choice in form.event_type %}
                 <label class="cursor-pointer">
                     <input type="radio" name="event_type" value="{{ choice.data.value }}"

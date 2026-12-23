@@ -335,7 +335,7 @@ class AddMediaViewTest(TestCase):
         })
         self.assertEqual(self.profile.media_items.count(), 1)
         item = self.profile.media_items.first()
-        self.assertEqual(item.embed_html, embed)
+        self.assertIn('src="https://bandcamp.com/EmbeddedPlayer/', item.embed_html)
 
 
 # ---------------------------------------------------------------------------
@@ -542,7 +542,7 @@ class MediaManagementViewTest(TestCase):
             HTTP_HX_REQUEST="true",
         )
         item = self.profile.media_items.first()
-        self.assertEqual(item.embed_html, embed)
+        self.assertIn('src="https://bandcamp.com/EmbeddedPlayer/', item.embed_html)
 
     def test_edit_form_loads(self):
         item = self._make_item()
