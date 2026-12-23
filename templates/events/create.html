@@ -4,7 +4,15 @@
 
 {% block content %}
 <div class="max-w-2xl mx-auto" x-data="{ step: 1, totalSteps: 3, isFree: {{ form.is_free.value|yesno:'true,false,true' }}, isVirtual: {{ form.is_virtual.value|yesno:'true,false,false' }} }">
-    <h1 class="text-2xl font-display font-bold text-ink-800 mb-4">Create an Event</h1>
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-4">{% if source %}Duplicate Event{% else %}Create an Event{% endif %}</h1>
+
+    {% if source %}
+    <div class="mb-6 p-4 rounded-md bg-brand-50 border border-brand-200 text-sm text-ink-700">
+        Copied from <a href="{{ source.get_absolute_url }}" class="text-brand-600 hover:underline">{{ source.title }}</a>
+        ({{ source.start_datetime|date:"M j, Y" }}). Check the date in step 2; we suggested the next {{ source.start_datetime|date:"l" }}.
+        Nothing is saved until you create the event.
+    </div>
+    {% endif %}
 
     {% include "includes/_unpublished_reminder.html" %}
 
@@ -167,6 +175,18 @@
                     {{ form.poster_image }}
                     <p class="mt-1 text-xs text-ink-400">Optional — displayed on the event listing and detail page.</p>
                 </div>
+
+                {% if source and source.lineup %}
+                <!-- Lineup -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm font-medium text-ink-700 cursor-pointer">
+                        <input type="checkbox" name="copy_lineup" {% if copy_lineup %}checked{% endif %}
+                               class="rounded border-ink-300 text-brand-600 focus:ring-brand-500">
+                        Copy the lineup too
+                    </label>
+                    <p class="mt-1 text-xs text-ink-400">Performers are added as unconfirmed and notified.</p>
+                </div>
+                {% endif %}
 
                 <!-- Publish -->
                 <div class="bg-ink-50 rounded-md p-4">

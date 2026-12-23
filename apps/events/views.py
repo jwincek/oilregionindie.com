@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.blocks import is_blocked_between
 from apps.core.throttle import effective_limit, too_many_recent
 
+from . import duplication
 from .forms import (
     BookingFeedbackForm, BookingRequestForm, BookingResponseForm,
     EndorsementForm, EventForm, EventSlotForm,
@@ -96,13 +98,19 @@ def detail(request, slug):
             "slots__creator__disciplines"
         ),
         slug=slug,
-        is_published=True,
     )
+    can_edit = request.user.is_authenticated and event.can_be_edited_by(request.user)
+    # Drafts are visible to their organizers only.
+    if not event.is_published and not can_edit:
+        raise Http404
     # Track the view — don't count the organizer viewing their own event.
-    if not request.user.is_authenticated or request.user != event.created_by:
+    if event.is_published and (
+        not request.user.is_authenticated or request.user != event.created_by
+    ):
         EventView.record_view(event)
     return render(request, "events/detail.html", {
         "event": event,
+        "can_edit": can_edit,
         **_rsvp_context(event, request.user),
     })
 
@@ -310,6 +318,42 @@ def edit(request, slug):
         form = EventForm(instance=event)
 
     return render(request, "events/edit.html", {"form": form, "event": event})
+
+
+@login_required
+def duplicate(request, slug):
+    """Create a new event from an existing one (issue #21)."""
+    source, err = _get_editable_event(request, slug)
+    if err:
+        return err
+
+    form = EventForm(
+        request.POST or None, request.FILES or None,
+        initial=duplication.initial_data(source),
+    )
+    if request.method == "POST" and form.is_valid():
+        if too_many_recent(Event, timedelta(hours=1),
+                           effective_limit(request.user, 30, 10),
+                           created_by=request.user):
+            form.add_error(None, "You've created a lot of events recently. Please wait a bit before adding more.")
+        else:
+            with transaction.atomic():
+                event = form.save(commit=False)
+                event.created_by = request.user
+                duplication.set_organizers(event, source, request.user)
+                event.save()
+                form.save_m2m()
+                duplication.copy_map_pin(event, source)
+                if request.POST.get("copy_lineup"):
+                    duplication.copy_lineup(event, source, request.user)
+            messages.success(request, f'"{event.title}" created.')
+            return redirect("events:detail", slug=event.slug)
+
+    return render(request, "events/create.html", {
+        "form": form,
+        "source": source,
+        "copy_lineup": bool(request.POST.get("copy_lineup")),
+    })
 
 
 # ---------------------------------------------------------------------------
