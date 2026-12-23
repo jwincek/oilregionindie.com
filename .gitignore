@@ -46,3 +46,6 @@ docker-compose.override.yml
 
 # Node (if Tailwind build is added later)
 node_modules/
+
+# Tailwind program downloaded by scripts/build_css.py
+.tailwind/

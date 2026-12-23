@@ -61,47 +61,6 @@
          can append a content hash for cache busting in production. -->
     <link rel="stylesheet" href="{% theme_static active_theme %}">
 
-    <!-- Tailwind CSS (CDN for dev; build for production) -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50:  'rgb(var(--color-brand-50)  / <alpha-value>)',
-                            100: 'rgb(var(--color-brand-100) / <alpha-value>)',
-                            200: 'rgb(var(--color-brand-200) / <alpha-value>)',
-                            300: 'rgb(var(--color-brand-300) / <alpha-value>)',
-                            400: 'rgb(var(--color-brand-400) / <alpha-value>)',
-                            500: 'rgb(var(--color-brand-500) / <alpha-value>)',
-                            600: 'rgb(var(--color-brand-600) / <alpha-value>)',
-                            700: 'rgb(var(--color-brand-700) / <alpha-value>)',
-                            800: 'rgb(var(--color-brand-800) / <alpha-value>)',
-                            900: 'rgb(var(--color-brand-900) / <alpha-value>)',
-                        },
-                        ink: {
-                            50:  'rgb(var(--color-ink-50)  / <alpha-value>)',
-                            100: 'rgb(var(--color-ink-100) / <alpha-value>)',
-                            200: 'rgb(var(--color-ink-200) / <alpha-value>)',
-                            300: 'rgb(var(--color-ink-300) / <alpha-value>)',
-                            400: 'rgb(var(--color-ink-400) / <alpha-value>)',
-                            500: 'rgb(var(--color-ink-500) / <alpha-value>)',
-                            600: 'rgb(var(--color-ink-600) / <alpha-value>)',
-                            700: 'rgb(var(--color-ink-700) / <alpha-value>)',
-                            800: 'rgb(var(--color-ink-800) / <alpha-value>)',
-                            900: 'rgb(var(--color-ink-900) / <alpha-value>)',
-                        },
-                    },
-                    fontFamily: {
-                        sans: ['var(--font-sans)'],
-                        display: ['var(--font-display)'],
-                    },
-                },
-            },
-        }
-    </script>
-
     <!-- HTMX -->
     <script src="{% static 'vendor/htmx-2.0.4/htmx.min.js' %}"></script>
 
@@ -131,6 +90,10 @@
             max-height: 120px;  /* Bandcamp single track */
         }
     </style>
+
+    <!-- Tailwind, built by scripts/build_css.py. After the styles above, so its
+         utilities win. -->
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body class="h-full bg-brand-50 text-ink-800" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 
