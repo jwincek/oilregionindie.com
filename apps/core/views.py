@@ -347,10 +347,13 @@ def report_content(request):
     reason = request.POST.get("reason", "").strip()
 
     # content_url comes from the form, so only follow it within this site.
-    return_to = content_url if url_has_allowed_host_and_scheme(
+    # A value that isn't a full address or path would be taken for a view name.
+    return_to = "/"
+    if content_url.startswith(("/", "http")) and url_has_allowed_host_and_scheme(
         content_url, allowed_hosts={request.get_host()},
         require_https=request.is_secure(),
-    ) else "/"
+    ):
+        return_to = content_url
 
     if content_type not in Report.ContentType.values:
         content_type = ""

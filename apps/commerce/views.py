@@ -1,9 +1,11 @@
 import json
 import logging
+import uuid
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -480,7 +482,7 @@ def mark_shipped(request, item_pk):
         return HttpResponseForbidden()
 
     item = get_object_or_404(OrderItem, pk=item_pk, creator=request.user.creator_profile)
-    tracking = request.POST.get("tracking_number", "").strip()
+    tracking = " ".join(request.POST.get("tracking_number", "").split())[:255]
 
     item.is_fulfilled = True
     item.fulfilled_at = timezone.now()
@@ -612,8 +614,12 @@ def restock(request, pk):
     else:
         try:
             product.inventory_count = max(0, int(quantity))
-        except ValueError:
-            product.inventory_count = None
+            product.clean_fields(exclude=[
+                f.name for f in product._meta.fields if f.name != "inventory_count"
+            ])
+        except (ValueError, ValidationError):
+            messages.error(request, "Enter a whole number, or leave it blank for unlimited.")
+            return redirect("commerce:my_products")
     product.save(update_fields=["inventory_count", "updated_at"])
     messages.success(request, f'"{product.title}" inventory updated.')
     return redirect("commerce:my_products")
@@ -711,6 +717,10 @@ def add_group_item(request, pk):
     group = get_object_or_404(ProductGroup, pk=pk, creator=request.user.creator_profile)
     product_id = request.POST.get("product_id")
     if product_id:
+        try:
+            product_id = uuid.UUID(product_id)
+        except ValueError:
+            raise Http404
         product = get_object_or_404(Product, pk=product_id, creator=request.user.creator_profile)
         next_order = group.items.count()
         ProductGroupItem.objects.get_or_create(

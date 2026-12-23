@@ -19,7 +19,7 @@
                     {% endif %}
                     <p class="text-sm text-ink-500 mt-1 line-clamp-2">{{ post.body|truncatewords:40 }}</p>
                     <div class="flex items-center gap-3 mt-2 text-xs text-ink-400">
-                        <span>{{ post.author.get_full_name|default:post.author.email }}</span>
+                        <span>{{ post.author.profile.get_display_name }}</span>
                         <span>{{ post.created_at|timesince }} ago</span>
                         {% with reply_count=post.replies.count %}
                         {% if reply_count %}

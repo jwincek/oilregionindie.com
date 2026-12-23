@@ -58,7 +58,7 @@ def index(request):
 def detail(request, pk):
     """Post detail with replies."""
     post = get_object_or_404(
-        CommunityPost.objects.select_related("author").prefetch_related(
+        CommunityPost.objects.select_related("author__profile").prefetch_related(
             "tags", "replies__author"
         ),
         pk=pk,

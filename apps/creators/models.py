@@ -4,13 +4,13 @@ from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.urls import reverse
-from django.utils.text import slugify
 
 from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
 from wagtail.search import index
 
 from apps.core.models import Address, PublishableProfile, SocialPlatform
+from apps.core.slugs import unique_slug
 
 from .seo import creator_ld
 
@@ -39,7 +39,7 @@ class Discipline(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name, Discipline.objects.all(), fallback="discipline")
         super().save(*args, **kwargs)
 
 
@@ -57,7 +57,7 @@ class Genre(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name, Genre.objects.all(), fallback="genre")
         super().save(*args, **kwargs)
 
 
@@ -85,7 +85,7 @@ class Skill(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name, self.discipline.skills, fallback="skill")
         super().save(*args, **kwargs)
 
 
@@ -100,6 +100,11 @@ class CreatorProfile(PublishableProfile, index.Indexed):
     jewelers, makers, bands, and collectives.
     Inherits slug, images, publishing, Stripe, and permissions from PublishableProfile.
     """
+
+    # First parts of the other addresses under /creators/ (see urls.py).
+    RESERVED_SLUGS = frozenset({
+        "edit", "media", "setup", "social-links", "stats", "submit-for-review",
+    })
 
     class ProfileType(models.TextChoices):
         INDIVIDUAL = "individual", "Individual"

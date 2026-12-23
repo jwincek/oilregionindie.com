@@ -17,7 +17,7 @@ from apps.commerce.models import (
 )
 
 from .helpers import (
-    make_order, make_order_item, make_payable_creator, make_product, make_user,
+    make_group, make_order, make_order_item, make_payable_creator, make_product, make_user,
 )
 
 User = get_user_model()
@@ -408,17 +408,40 @@ class MarkSoldRestockViewTest(TestCase):
         self.product.refresh_from_db()
         self.assertIsNone(self.product.inventory_count)
 
-    def test_restock_with_garbage_quantity_sets_none(self):
-        """Non-numeric input shouldn't blow up — the view catches
-        ValueError and falls through to None (unlimited)."""
-        self.client.post(reverse("commerce:restock",
-                                 kwargs={"pk": self.product.pk}),
-                         {"quantity": "lots"})
-        self.product.refresh_from_db()
-        self.assertIsNone(self.product.inventory_count)
+    def test_restock_with_bad_quantity_changes_nothing(self):
+        """A typo must not turn limited stock into unlimited stock."""
+        for quantity in ("lots", "9" * 30):
+            with self.subTest(quantity):
+                r = self.client.post(reverse("commerce:restock",
+                                             kwargs={"pk": self.product.pk}),
+                                     {"quantity": quantity})
+                self.assertRedirects(r, reverse("commerce:my_products"))
+                self.product.refresh_from_db()
+                self.assertEqual(self.product.inventory_count, 10)
 
     def test_restock_non_creator_403(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:restock",
                                      kwargs={"pk": self.product.pk}))
         self.assertEqual(r.status_code, 403)
+
+
+class BadInputTest(TestCase):
+    def setUp(self):
+        self.owner = make_user()
+        self.creator = make_payable_creator(user=self.owner)
+        self.client.force_login(self.owner)
+
+    def test_long_tracking_number_is_shortened(self):
+        product = make_product(creator=self.creator)
+        item = make_order_item(make_order(), product)
+        self.client.post(reverse("commerce:mark_shipped", kwargs={"item_pk": item.pk}),
+                         {"tracking_number": "1" * 400})
+        item.refresh_from_db()
+        self.assertEqual(item.tracking_number, "1" * 255)
+
+    def test_group_item_with_a_bad_id_is_not_found(self):
+        group = make_group(creator=self.creator)
+        r = self.client.post(reverse("commerce:add_group_item", kwargs={"pk": group.pk}),
+                             {"product_id": "not-an-id"})
+        self.assertEqual(r.status_code, 404)

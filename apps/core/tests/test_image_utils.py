@@ -219,3 +219,45 @@ class OptimizeImageQualityTest(SimpleTestCase):
         optimize_image(b, (800, 800), quality=95)
         # Lower quality → smaller bytes.
         self.assertLess(len(a.saved_content), len(b.saved_content))
+
+
+class NewUploadTest(SimpleTestCase):
+    """A photo straight from a phone: sideways, with its location inside."""
+
+    def _photo(self, size=(60, 40), format="JPEG", committed=False, name="photo.jpg"):
+        exif = Image.Exif()
+        exif[0x0112] = 6  # orientation: turn a quarter clockwise to view
+        exif.get_ifd(0x8825)[1] = "N"  # GPS
+        field = FakeImageField(
+            _make_image_bytes(size, format=format, exif=exif.tobytes()), name=name,
+        )
+        field._committed = committed
+        return field
+
+    def test_metadata_is_removed_and_the_photo_turned_upright(self):
+        field = self._photo()
+        self.assertTrue(optimize_image(field, MAX_PROFILE_SIZE))
+        img = _decode_saved(field)
+        self.assertEqual(img.size, (40, 60))
+        self.assertFalse(img.getexif())
+
+    def test_large_photo_is_turned_upright(self):
+        field = self._photo(size=(2000, 1000))
+        optimize_image(field, MAX_PROFILE_SIZE)
+        img = _decode_saved(field)
+        self.assertEqual(img.size, (400, 800))
+        self.assertFalse(img.getexif())
+
+    def test_stored_photo_is_not_rewritten_on_every_save(self):
+        self.assertFalse(optimize_image(self._photo(committed=True), MAX_PROFILE_SIZE))
+
+    def test_iphone_format_becomes_jpeg(self):
+        field = self._photo(format="HEIF", name="IMG_1.heic")
+        self.assertTrue(optimize_image(field, MAX_PROFILE_SIZE))
+        self.assertEqual(_decode_saved(field).format, "JPEG")
+        self.assertEqual(field.name, "IMG_1.jpg")
+
+    def test_damaged_photo_does_not_crash_the_upload(self):
+        whole = _make_image_bytes((2000, 2000), format="JPEG")
+        field = FakeImageField(whole[: len(whole) // 2], name="cut.jpg")
+        self.assertFalse(optimize_image(field, MAX_PROFILE_SIZE))

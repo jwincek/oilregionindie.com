@@ -4,8 +4,9 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.utils.text import slugify
 from simple_history.models import HistoricalRecords
+
+from .slugs import unique_slug
 
 
 # ---------------------------------------------------------------------------
@@ -158,6 +159,9 @@ class PublishableProfile(models.Model):
     manager permissions, timestamps, and slug generation.
     """
 
+    # Slugs a profile can't have, because the address is one of our own pages.
+    RESERVED_SLUGS = frozenset()
+
     class PublishStatus(models.TextChoices):
         DRAFT = "draft", "Draft"
         PENDING = "pending", "Pending Review"
@@ -221,13 +225,10 @@ class PublishableProfile(models.Model):
 
     def generate_unique_slug(self, source_text):
         """Generate a unique slug from source text, appending numbers if needed."""
-        base_slug = slugify(source_text)
-        slug = base_slug
-        counter = 1
-        while self.__class__.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-            slug = f"{base_slug}-{counter}"
-            counter += 1
-        return slug
+        return unique_slug(
+            self, source_text, self.__class__.objects.all(),
+            fallback="profile", reserved=self.RESERVED_SLUGS,
+        )
 
     def save(self, *args, **kwargs):
         # Optimize images on upload
@@ -277,7 +278,7 @@ class UserProfile(models.Model):
     )
     display_name = models.CharField(
         max_length=255, blank=True,
-        help_text="Public name; defaults to email prefix if blank",
+        help_text="Public name; the username is shown if blank",
     )
     avatar = models.ImageField(upload_to="avatars/", blank=True)
     bio = models.TextField(blank=True, max_length=500)
@@ -332,12 +333,17 @@ class UserProfile(models.Model):
         return self.get_display_name()
 
     def get_display_name(self):
-        """Return display_name, falling back to email prefix."""
-        if self.display_name:
-            return self.display_name
-        if self.user.email:
-            return self.user.email.split("@")[0]
-        return f"User {self.user.pk}"
+        """
+        The name other people see. Never the email address, or any part of it:
+        this appears on public pages.
+        """
+        # A username may itself be an email address, so stop at the "@".
+        return (
+            self.display_name
+            or self.user.get_full_name()
+            or self.user.get_username().split("@")[0]
+            or f"User {self.user.pk}"
+        )
 
     def has_blocked(self, user):
         """True if this profile's owner has blocked the given user."""
@@ -596,7 +602,7 @@ class ProfileView(models.Model):
     def record_view(cls, creator=None, venue=None):
         """Increment today's view count for a profile."""
         from django.utils import timezone
-        today = timezone.now().date()
+        today = timezone.localdate()
         if creator:
             obj, _ = cls.objects.get_or_create(creator=creator, date=today)
         elif venue:
@@ -643,7 +649,9 @@ class AvailabilityType(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(
+                self, self.name, AvailabilityType.objects.all(), fallback="availability",
+            )
         super().save(*args, **kwargs)
 
     @classmethod

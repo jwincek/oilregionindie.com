@@ -44,9 +44,9 @@
 
         <div class="flex items-center justify-between mt-4 pt-4 border-t border-ink-100">
             <div class="flex items-center gap-3 text-xs text-ink-400">
-                <span class="font-medium text-ink-600">{{ post.author.get_full_name|default:post.author.email }}</span>
+                <span class="font-medium text-ink-600">{{ post.author.profile.get_display_name }}</span>
                 <span>{{ post.created_at|date:"N j, Y g:i A" }}</span>
-                {% if post.updated_at != post.created_at %}
+                {% if post.was_edited %}
                 <span>(edited)</span>
                 {% endif %}
             </div>
@@ -77,7 +77,7 @@
                 {% endif %}
             </div>
             <div class="flex items-center gap-3 mt-2 text-xs text-ink-400">
-                <span class="font-medium text-ink-600">{{ reply.author.get_full_name|default:reply.author.email }}</span>
+                <span class="font-medium text-ink-600">{{ reply.author.profile.get_display_name }}</span>
                 <span>{{ reply.created_at|timesince }} ago</span>
             </div>
         </div>

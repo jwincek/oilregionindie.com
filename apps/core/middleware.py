@@ -1,4 +1,5 @@
 from django.contrib.auth import logout
+from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect
 
 
@@ -23,3 +24,38 @@ class SuspensionMiddleware:
                 return redirect("/suspended/")
 
         return self.get_response(request)
+
+
+FORM_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data")
+
+
+class NullByteMiddleware:
+    """
+    Refuse requests with a null byte in the address or a form field. No browser
+    sends one, and PostgreSQL can't store or search for it, so any view that
+    passed one on would fail with a server error.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if "\x00" in request.path or self._in(request.GET):
+            return HttpResponseBadRequest("Bad request")
+        return self.get_response(request)
+
+    def process_view(self, request, view, args, kwargs):
+        # A csrf_exempt view, like the Stripe webhook, may need the raw body,
+        # which can't be read once the form has been.
+        if getattr(view, "csrf_exempt", False) or request.content_type not in FORM_TYPES:
+            return None
+        if self._in(request.POST):
+            return HttpResponseBadRequest("Bad request")
+        return None
+
+    @staticmethod
+    def _in(data):
+        return any(
+            "\x00" in text
+            for key, values in data.lists() for text in (key, *values)
+        )

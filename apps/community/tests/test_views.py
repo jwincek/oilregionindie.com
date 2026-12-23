@@ -10,6 +10,7 @@ self-reply silencing branch).
 """
 
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -464,3 +465,33 @@ class ToggleLikeViewTest(TestCase):
         r = self.client.post(self.url(reply.pk))
         self.assertRedirects(r, reverse("community:detail",
                                         kwargs={"pk": self.post.pk}))
+
+
+class AuthorNameTest(TestCase):
+    """Posts are public, so they must not give away an email address."""
+
+    def test_no_page_shows_an_authors_email(self):
+        author = User.objects.create_user("poster", "private.person@example.com", "x")
+        replier = User.objects.create_user("replier", "another.person@example.com", "x")
+        post = make_post(author)
+        make_post(replier, parent=post)
+        for url in (
+            reverse("community:index"),
+            reverse("community:detail", kwargs={"pk": post.pk}),
+        ):
+            with self.subTest(url):
+                r = self.client.get(url)
+                self.assertContains(r, "poster")
+                self.assertNotContains(r, "private.person")
+                self.assertNotContains(r, "another.person")
+
+
+class EditedLabelTest(TestCase):
+    def test_only_an_edited_post_says_so(self):
+        post = make_post()
+        url = reverse("community:detail", kwargs={"pk": post.pk})
+        self.assertNotContains(self.client.get(url), "(edited)")
+        CommunityPost.objects.filter(pk=post.pk).update(
+            updated_at=post.created_at + timedelta(minutes=5),
+        )
+        self.assertContains(self.client.get(url), "(edited)")

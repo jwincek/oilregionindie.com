@@ -32,7 +32,7 @@ class UpcomingEventsFeed(Feed):
         parts = [item.get_event_type_display()]
         if item.venue:
             parts.append(f"at {item.venue.name}, {item.venue.city}")
-        parts.append(item.start_datetime.strftime("%A, %B %d at %I:%M %p"))
+        parts.append(timezone.localtime(item.start_datetime).strftime("%A, %B %d at %I:%M %p"))
         if item.is_free:
             parts.append("Free")
         elif item.ticket_price_cents:

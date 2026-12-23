@@ -41,7 +41,7 @@ def compile_digest(user_profile, since):
         author_id__in=followed_user_ids,
         parent__isnull=True,
         created_at__gte=since,
-    ).select_related("author")[:10]
+    ).select_related("author__profile")[:10]
 
     # Upcoming events at followed venues (next 14 days)
     upcoming_cutoff = timezone.now() + timedelta(days=14)

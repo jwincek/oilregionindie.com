@@ -198,7 +198,7 @@ def stats(request, slug):
     if not venue.can_be_edited_by(request.user):
         return HttpResponseForbidden()
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
 
     def _sum(qs):

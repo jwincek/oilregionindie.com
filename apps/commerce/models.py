@@ -3,10 +3,11 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
-from django.utils.text import slugify
 
 from wagtail.fields import RichTextField
 
+from apps.core.image_utils import MAX_PRODUCT_SIZE, optimize_image, optimize_upload
+from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
 
 from .storage import paid_file_storage
@@ -80,15 +81,10 @@ class Product(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.title)
-            slug = base_slug
-            counter = 1
-            while Product.objects.filter(
-                creator=self.creator, slug=slug
-            ).exclude(pk=self.pk).exists():
-                slug = f"{base_slug}-{counter}"
-                counter += 1
-            self.slug = slug
+            self.slug = unique_slug(
+                self, self.title, Product.objects.filter(creator=self.creator),
+                fallback="product",
+            )
         super().save(*args, **kwargs)
 
     @property
@@ -122,7 +118,6 @@ class ProductImage(models.Model):
         ordering = ["sort_order"]
 
     def save(self, *args, **kwargs):
-        from apps.core.image_utils import optimize_image, MAX_PRODUCT_SIZE
         if self.image:
             optimize_image(self.image, MAX_PRODUCT_SIZE)
         super().save(*args, **kwargs)
@@ -167,15 +162,11 @@ class ProductGroup(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.title)
-            slug = base_slug
-            counter = 1
-            while ProductGroup.objects.filter(
-                creator=self.creator, slug=slug
-            ).exclude(pk=self.pk).exists():
-                slug = f"{base_slug}-{counter}"
-                counter += 1
-            self.slug = slug
+            self.slug = unique_slug(
+                self, self.title, ProductGroup.objects.filter(creator=self.creator),
+                fallback="group",
+            )
+        optimize_upload(self.image, MAX_PRODUCT_SIZE)
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
