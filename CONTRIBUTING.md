@@ -49,7 +49,7 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 
 - **Apps live in `apps/`.** Each Django app is a subdirectory.
 - **Shared models in `apps/core/`** — `PublishableProfile` (abstract base for creator/venue profiles), Notification, Report, BlockedWord, ProfileView, Address.
-- **`core` does not import feature apps.** `lint-imports` checks this in CI. The exceptions in [.importlinter](.importlinter) are existing debt to work down, not a list to extend.
+- **`core` does not import feature apps.** `lint-imports` checks this in CI. The exceptions in [.importlinter](.importlinter) are existing debt to work down, not a list to extend. Code that combines several apps, like the map or sitemap, goes in `apps/hub`.
 - **Function-based views**, not class-based. Match what's there.
 - **HTMX partials are prefixed with `_`** (e.g., `_creator_list.html`). Views check `request.htmx` to decide which template to render.
 - **Reusable template includes live in `templates/includes/`** — `_follow_button.html`, `_report_button.html`, `_searchable_select.html`, `_multi_select.html`, `_availability_list.html`, `_unpublished_reminder.html`.

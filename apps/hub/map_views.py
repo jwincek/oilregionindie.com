@@ -137,7 +137,7 @@ def map_view(request):
     else:
         center_lat, center_lng = 41.434, -79.7025
 
-    return render(request, "core/map.html", {
+    return render(request, "hub/map.html", {
         "markers_json": json.dumps(markers),
         "center_lat": center_lat,
         "center_lng": center_lng,

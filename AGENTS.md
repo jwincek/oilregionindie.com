@@ -22,15 +22,16 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 
 | Path | Owns |
 |---|---|
-| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`), moderation, search, map, digests, theming |
+| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`), moderation, search, digests, theming |
 | `apps/creators`, `apps/venues` | Profiles and directories |
 | `apps/events` | Events, lineups, RSVPs, booking requests |
 | `apps/commerce` | Products, orders, Stripe Connect (behind `FEATURE_COMMERCE`) |
 | `apps/community` | Posts, replies, tags (behind `FEATURE_COMMUNITY`) |
 | `apps/pages` | Wagtail pages and the `SiteBranding` settings |
+| `apps/hub` | Pages that combine several apps: map, RSS feeds, sitemap. No models |
 | `themes/` | Theme metadata, CSS variables, template overrides |
 
-Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The existing violations are listed as exceptions in `.importlinter`: do not add to that list, and delete an entry when you remove its last import. Code that needs a feature app belongs in that app.
+Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The existing violations are listed as exceptions in `.importlinter`: do not add to that list, and delete an entry when you remove its last import. Code that needs one feature app belongs in that app; code that combines several belongs in `apps/hub`, which nothing else may import.
 
 ## Rules
 

@@ -1,5 +1,5 @@
 """
-Tests for apps.core.map_views.map_view — the Leaflet/OpenStreetMap
+Tests for apps.hub.map_views.map_view — the Leaflet/OpenStreetMap
 page at /map/.
 
 Branches exercised:

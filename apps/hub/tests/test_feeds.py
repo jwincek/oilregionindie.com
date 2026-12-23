@@ -1,5 +1,5 @@
 """
-Tests for apps.core.feeds — RSS feeds at /feeds/events/ and /feeds/blog/.
+Tests for apps.hub.feeds — RSS feeds at /feeds/events/ and /feeds/blog/.
 
 Two layers:
   - Unit: instantiate the Feed class and call items()/item_*() methods
@@ -16,9 +16,9 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.core.feeds import BlogFeed, UpcomingEventsFeed
 from apps.events.models import Event
 from apps.events.tests.helpers import make_event
+from apps.hub.feeds import BlogFeed, UpcomingEventsFeed
 from apps.venues.tests.helpers import make_venue
 
 
