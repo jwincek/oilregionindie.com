@@ -1,0 +1,15 @@
+<li class="bg-white rounded-lg shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+        <a href="{{ event.get_absolute_url }}" class="font-medium text-ink-800 hover:text-brand-600">{{ event.title }}</a>
+        {% if event.status != "scheduled" %}
+        <span class="bg-amber-100 text-amber-700 text-xs font-medium px-2 py-0.5 rounded ml-1">{{ event.get_status_display }}</span>
+        {% endif %}
+        <p class="text-sm text-ink-500 mt-1">
+            {{ event.start_datetime|date:"D, M j, Y, g:i A" }}{% if event.location_display %} &middot; {{ event.location_display }}{% endif %}
+        </p>
+    </div>
+    <div class="flex gap-4 text-sm">
+        <a href="{% url 'events:edit' event.slug %}" aria-label="Edit {{ event.title }}" class="text-brand-600 font-medium hover:underline">Edit</a>
+        <a href="{% url 'events:duplicate' event.slug %}" aria-label="Duplicate {{ event.title }}" class="text-brand-600 font-medium hover:underline">Duplicate</a>
+    </div>
+</li>

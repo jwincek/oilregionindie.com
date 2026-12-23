@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}My Events — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 class="text-2xl font-display font-bold text-ink-800">My Events</h1>
+        <a href="{% url 'events:create' %}"
+           class="bg-brand-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-brand-700 transition">Create Event</a>
+    </div>
+
+    {% if drafts %}
+    <section class="mb-8">
+        <h2 class="text-lg font-semibold text-ink-700">Drafts</h2>
+        <p class="text-sm text-ink-500 mb-3">Only organizers can see these. To publish one, edit it and check "Is published".</p>
+        <ul class="space-y-3">
+            {% for event in drafts %}{% include "events/_my_event_row.html" %}{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if upcoming %}
+    <section class="mb-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Upcoming</h2>
+        <ul class="space-y-3">
+            {% for event in upcoming %}{% include "events/_my_event_row.html" %}{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if past_page.object_list %}
+    <section class="mb-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Past</h2>
+        <ul class="space-y-3">
+            {% for event in past_page %}{% include "events/_my_event_row.html" %}{% endfor %}
+        </ul>
+        {% if past_page.has_other_pages %}
+        <nav class="flex justify-between mt-4 text-sm" aria-label="Past events pages">
+            <span>{% if past_page.has_previous %}<a href="?page={{ past_page.previous_page_number }}" class="text-brand-600 hover:underline">&larr; Newer</a>{% endif %}</span>
+            <span>{% if past_page.has_next %}<a href="?page={{ past_page.next_page_number }}" class="text-brand-600 hover:underline">Older &rarr;</a>{% endif %}</span>
+        </nav>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if not drafts and not upcoming and not past_page.object_list %}
+    <p class="text-center py-12 text-ink-500">You haven't created any events yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

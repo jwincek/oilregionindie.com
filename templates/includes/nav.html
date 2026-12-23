@@ -44,6 +44,7 @@
                         </a>
                         <a href="{% url 'events:create' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Create Event</a>
                         {% endif %}
+                        <a href="{% url 'events:my_events' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">My Events</a>
                         {% if user.creator_profile and FEATURE_COMMERCE %}
                         <a href="{% url 'commerce:my_products' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">My Products</a>
                         {% endif %}
@@ -78,6 +79,7 @@
             <a href="{% url 'events:listing' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Events</a>
             {% if FEATURE_COMMUNITY %}<a href="{% url 'community:index' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Community</a>{% endif %}
             {% if user.is_authenticated %}
+            <a href="{% url 'events:my_events' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">My Events</a>
             <a href="{% url 'account_logout' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Sign Out</a>
             {% else %}
             <a href="{% url 'account_login' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Sign In</a>

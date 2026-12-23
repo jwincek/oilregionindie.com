@@ -298,6 +298,17 @@ class Event(index.Indexed, models.Model):
             return True
         return False
 
+    @classmethod
+    def editable_by(cls, user):
+        """Events the user can edit. Keep in step with can_be_edited_by()."""
+        return cls.objects.filter(
+            models.Q(created_by=user)
+            | models.Q(organizing_creator__user=user)
+            | models.Q(organizing_creator__managers=user)
+            | models.Q(organizing_venue__user=user)
+            | models.Q(organizing_venue__managers=user)
+        ).distinct()
+
     @property
     def ticket_price_display(self):
         if self.is_free:
