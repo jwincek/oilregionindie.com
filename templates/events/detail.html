@@ -5,7 +5,7 @@
 {% block meta_description %}{{ event.title }} — {{ event.start_datetime|date:"F j, Y" }}{% if event.location_display %} at {{ event.location_display }}{% endif %}{% endblock %}
 {% block og_title %}{{ event.title }}{% endblock %}
 {% block og_description %}{{ event.start_datetime|date:"F j, Y" }}{% if event.location_display %} at {{ event.location_display }}{% endif %}{% endblock %}
-{% block og_image %}{% if event.poster_image %}{{ CANONICAL_BASE_URL }}{{ event.poster_image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image %}{% if event.poster_image %}{% absolute_image_url event.poster_image %}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block structured_data %}{% structured_data_script event %}{% endblock %}
 
 {% block content %}

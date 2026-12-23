@@ -3,7 +3,14 @@ import json
 from django import template
 from django.utils.safestring import mark_safe
 
+from apps.core.seo import image_url
+
 register = template.Library()
+
+
+@register.simple_tag
+def absolute_image_url(image):
+    return image_url(image) or ""
 
 
 @register.simple_tag

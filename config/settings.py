@@ -299,10 +299,21 @@ if env("AWS_STORAGE_BUCKET_NAME", default=""):
     AWS_ACCESS_KEY_ID = env("AWS_ACCESS_KEY_ID")
     AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY")
     AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME")
-    AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default="")
+    # Blank means AWS itself; boto3 rejects an empty string.
+    AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default="") or None
     AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="us-east-1")
+    # Where browsers load files from, when that isn't the upload endpoint
+    # (always the case on Cloudflare R2). A bare domain, without https://.
+    AWS_S3_CUSTOM_DOMAIN = (
+        env("AWS_S3_CUSTOM_DOMAIN", default="").removeprefix("https://").rstrip("/")
+    )
     AWS_QUERYSTRING_AUTH = False
-    AWS_DEFAULT_ACL = "public-read"
+    # Off by default: R2 and new AWS buckets reject uploads that set an ACL.
+    # Set "public-read" for providers that make files public one at a time.
+    AWS_DEFAULT_ACL = env("AWS_DEFAULT_ACL", default="") or None
+    # Give a same-named upload a new name, as local storage does. The
+    # default replaces the existing file, even another user's.
+    AWS_S3_FILE_OVERWRITE = False
 
 # ---------------------------------------------------------------------------
 # Stripe
