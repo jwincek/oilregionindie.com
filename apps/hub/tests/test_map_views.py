@@ -12,10 +12,13 @@ Branches exercised:
 """
 
 import json
+import re
 from decimal import Decimal
 from datetime import timedelta
 
-from django.test import TestCase
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -320,3 +323,19 @@ class MapViewTest(TestCase):
         self.assertEqual(r.context["event_count"], 1)
         self.assertEqual(r.context["event_pin_count"], 0)
         self.assertNotContains(r, "not at a listed venue")
+
+
+class LeafletFilesTest(SimpleTestCase):
+    """Every page with a map loads Leaflet from our own static files."""
+
+    def test_templates_use_files_that_exist(self):
+        for name in (
+            "hub/map.html", "venues/edit.html", "includes/_location_map.html",
+            "includes/_leaflet_icons.html", "admin/core/address/change_form.html",
+        ):
+            source = (settings.BASE_DIR / "templates" / name).read_text()
+            self.assertNotIn("unpkg.com", source, name)
+            paths = re.findall(r"{% static '(vendor/[^']+)' %}", source)
+            self.assertTrue(paths, name)
+            for path in paths:
+                self.assertIsNotNone(finders.find(path), f"{name}: {path}")

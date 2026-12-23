@@ -1,0 +1,10 @@
+{% load static %}{% comment %}
+JavaScript to run after Leaflet loads and before adding a default pin.
+Leaflet works out where its pin images are from their file names, which
+production static files change.
+{% endcomment %}L.Icon.Default.imagePath = "";
+L.Icon.Default.mergeOptions({
+  iconUrl: "{% static 'vendor/leaflet-1.9.4/images/marker-icon.png' %}",
+  iconRetinaUrl: "{% static 'vendor/leaflet-1.9.4/images/marker-icon-2x.png' %}",
+  shadowUrl: "{% static 'vendor/leaflet-1.9.4/images/marker-shadow.png' %}",
+});
