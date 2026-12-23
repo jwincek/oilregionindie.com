@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository. Humans: start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Oil Region Creative Hub is a Django 5.2 / Wagtail 7.4 platform for independent creators, venues, and fans. It is server-rendered with HTMX and Alpine.js, deployed with Docker Compose, and built to be forked by other arts communities.
+
+## Commands
+
+Run these from the repo root with your virtualenv's Python (the maintainer's is `./venv3-13/bin/python`; there may be no `python` on the path).
+
+```bash
+python manage.py runserver
+python manage.py test apps.events.tests.test_rsvp       # one module, while iterating
+python manage.py test --parallel auto                   # full suite, before a PR
+python manage.py makemigrations --check --dry-run       # after any model change
+```
+
+Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQL, so avoid SQLite-only behavior.
+
+## Layout
+
+| Path | Owns |
+|---|---|
+| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`), moderation, search, map, digests, theming |
+| `apps/creators`, `apps/venues` | Profiles and directories |
+| `apps/events` | Events, lineups, RSVPs, booking requests |
+| `apps/commerce` | Products, orders, Stripe Connect (behind `FEATURE_COMMERCE`) |
+| `apps/community` | Posts, replies, tags (behind `FEATURE_COMMUNITY`) |
+| `apps/pages` | Wagtail pages and the `SiteBranding` settings |
+| `themes/` | Theme metadata, CSS variables, template overrides |
+
+Feature apps import `apps.core.models` at module level, so `apps/core/models.py` must not import them back at module level. Elsewhere in `core`, imports of feature apps are usually placed inside the function to avoid cycles.
+
+## Rules
+
+- **`main` is PR-only.** Work on a branch. Both CI checks (test suite, production image build) must pass.
+- **Views are function-based.** HTMX partials are templates prefixed with `_`; views check `request.htmx` to choose one.
+- **There is no JavaScript build step.** Libraries load from CDNs.
+- **Do not add debounced `keyup` search.** It misbehaves on iOS/Safari. Text inputs submit explicitly; auto-submit on a `<select>` `change` is fine.
+- **Money is integer cents** (`price_cents`). Forms expose dollars through proxy fields.
+- **Never hardcode branding.** Site name, tagline, contact email and similar come from `SiteBranding`.
+- **Gate optional features.** Links to commerce or community pages need `{% if FEATURE_COMMERCE %}` or `{% if FEATURE_COMMUNITY %}`, because their URLs do not exist when the flag is off.
+- **User-submitted text** goes through `BlockedWord.check_content()` in the form's `clean_*` method.
+- **New ways for users to post or contact each other** need the limits in `apps/core/throttle.py` and, where one user reaches another, `is_blocked_between()` from `apps/core/blocks.py`.
+
+## Traps
+
+- **Seeded pages live in two places.** Editing page content in `apps/creators/management/commands/seed_data.py` affects only fresh databases. Existing pages must be synced separately: see `.claude/skills/sync-seeded-pages/SKILL.md`.
+- **Account deletion must erase history.** `django-simple-history` rows survive `user.delete()`; `purge_user_history` in `apps/core/tasks.py` removes them. It matches users by field name (`user_fields`), so if a model with history points to a user through a new field name, add that name there.
+- **`ModerationEvent` is the durable safety record.** Pruning and account deletion leave it alone on purpose.
+- **Passing tests do not prove the page works.** For template, JavaScript, Wagtail, or production-config changes, follow `.claude/skills/verify/SKILL.md`.
+
+## Tests
+
+Tests live in each app's `tests/` directory. Reuse the `make_*` factories in `helpers.py` (creators, venues, events, commerce); `make_user` is in `apps/creators/tests/helpers.py`. Add a regression test with every bug fix.
+
+## More detail
+
+- Conventions and wanted work: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Local setup: [GETTING-STARTED.md](GETTING-STARTED.md)
+- Production: [DEPLOYMENT.md](DEPLOYMENT.md)
+- Landing a change: `.claude/skills/ship/SKILL.md`

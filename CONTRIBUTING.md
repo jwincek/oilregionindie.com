@@ -2,7 +2,7 @@
 
 Thanks for your interest. Code, design, documentation, tests, and feedback are all welcome.
 
-For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `python manage.py setup` walks you through the whole bootstrap in a few minutes.
+For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `python manage.py setup` walks you through the whole bootstrap in a few minutes. Using a coding agent? Point it at [AGENTS.md](AGENTS.md).
 
 ## Where Help Is Needed
 
@@ -10,11 +10,10 @@ For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `pyt
 
 - **Distance-based filtering** — the Address model has lat/lng fields and geocoding works. A "within X miles" filter on the directories would compose with the existing map and the new faceted-counts pattern.
 - **Saved/bookmarked profiles and events** — let fans bookmark things they're interested in.
-- **Event RSVP/interest** — "Interested" or "Going" buttons on events for headcount signals.
 - **Social share links** — simple URL-based share buttons on profiles, events, and products.
 - **Image lightbox** — click-to-enlarge for media items and product images.
 - **REST API** — Django REST Framework or Django Ninja endpoints for potential mobile/desktop clients.
-- **Pagination prefetch on hover** — the pet-listing-grid reference pattern; HTMX has `hx-ext="preload"` or `hx-trigger="mouseenter once"`. Only worth it if pagination feels slow.
+- **Pagination prefetch on hover** — HTMX's `preload` extension or `hx-trigger="mouseenter once"`. Only worth it if pagination feels slow.
 
 ### Design & Frontend
 
@@ -26,15 +25,23 @@ For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `pyt
 
 ### Testing
 
-- **Commerce app tests** — Stripe Connect flow, checkout, product groups, and order management need coverage.
-- **Community app tests** — posts, replies, likes, and moderation.
+- **Pages app tests** — the blog, `SiteBranding`, and Wagtail page rendering; only the `set_wagtail_site` command has its own tests today.
 - **Integration tests** — signup-to-published-profile flow, booking request lifecycle, notification delivery.
 
 ### Infrastructure
 
 - **Lightweight analytics** — Plausible or Umami integration for privacy-friendly traffic insights.
-- **Automated backups** — PostgreSQL backup strategy management command.
-- **Deployment guides for other platforms** — current [DEPLOYMENT.md](DEPLOYMENT.md) covers Docker Compose; Railway, Fly.io, and DigitalOcean App Platform recipes would help.
+- **Automated backups** — a management command to replace the manual `pg_dump` cron job described in [DEPLOYMENT.md](DEPLOYMENT.md).
+- **Deployment guides for other platforms** — current [DEPLOYMENT.md](DEPLOYMENT.md) covers Docker Compose and Coolify; Railway, Fly.io, and DigitalOcean App Platform recipes would help.
+
+## Submitting Changes
+
+`main` is protected, so every change lands through a pull request.
+
+1. For anything beyond a small fix, open an issue first so the reasoning is recorded.
+2. Create a branch and make your change, with tests.
+3. Run `python manage.py test --parallel auto`. If you touched models, also run `python manage.py makemigrations --check --dry-run`.
+4. Open a pull request, with `Fixes #N` if it closes an issue. The test suite (on PostgreSQL) and the production image build must both pass before it can merge.
 
 ## Project Conventions
 
@@ -49,10 +56,11 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 - **Image optimization** — `apps.core.image_utils.optimize_image()` auto-resizes uploads in model `save()` methods.
 - **Prices in cents** — stored as integers, exposed as dollars via form proxy fields (`price_dollars`, `shipping_dollars`, `bundle_price_dollars`).
 - **Seed data is idempotent** — `seed_data` uses `get_or_create` for taxonomy.
-- **Tests alongside apps** — each app has a `tests/` directory with `helpers.py` for factory functions. Use the existing `make_*` helpers.
+- **Tests alongside apps** — each app has a `tests/` directory. The creators, venues, events, and commerce apps have a `helpers.py` of `make_*` factory functions; use those rather than building objects by hand.
 - **No JavaScript build step.** HTMX, Alpine.js, Leaflet.js, and Tailwind load from CDNs. The only custom JS is `static/js/searchable-select.js`.
-- **Default to `--parallel auto`** when running tests. The suite is parallel-safe (379+ tests in ~50s).
-- **Measure coverage when adding tests.** Project ships a [.coveragerc](.coveragerc) tuned for parallel runs. Workflow: `coverage run manage.py test --parallel auto apps.core.tests apps.creators.tests apps.venues.tests apps.events.tests && coverage combine && coverage report`. Generate browsable HTML with `coverage html` (output goes to `htmlcov/`, gitignored).
+- **Default to `--parallel auto`** when running tests. The suite is parallel-safe (1,000+ tests in a few minutes).
+- **Measure coverage when adding tests.** Project ships a [.coveragerc](.coveragerc) tuned for parallel runs. Workflow: `coverage run manage.py test --parallel auto && coverage combine && coverage report`. Generate browsable HTML with `coverage html` (output goes to `htmlcov/`, gitignored).
+- **No debounced search inputs.** `keyup` triggers with a delay misbehave on iOS/Safari. Text search submits explicitly; auto-submit on a `<select>` `change` is fine.
 - **Faceted filter helpers** — when adding a new directory-style view, use `apps.core.facets.facet_counts()` and `decorate_options()` to render per-option result counts. See [creators/views.py](apps/creators/views.py) for the canonical pattern.
 - **Hardcoded branding is a bug.** Anything user-facing that says "Oil Region" should be a `SiteBranding` field. Wire it through `apps.pages.context_processors`.
 - **Audit-trail-friendly model design.** If you add a model where state transitions could be disputed, attach `HistoricalRecords()` and register it with `SimpleHistoryAdmin`.
