@@ -229,9 +229,12 @@ docker compose -f docker-compose.prod.yml exec web python manage.py seed_data --
 docker compose -f docker-compose.prod.yml exec web python manage.py setup_schedules      # weekly digest, daily expiration, daily reminder
 ```
 
-Always-needed step:
+Always-needed steps:
 
 ```bash
+# Tell Wagtail the site's address (reads WAGTAILADMIN_BASE_URL; starts as localhost)
+docker compose -f docker-compose.prod.yml exec web python manage.py set_wagtail_site
+
 # Build the search index
 docker compose -f docker-compose.prod.yml exec web python manage.py update_index
 ```
@@ -351,6 +354,97 @@ When you're ready to remove the demo banner and badges:
 1. Set `SOFT_LAUNCH=False` in `.env`
 2. Restart: `docker compose -f docker-compose.prod.yml up -d` (on Coolify: redeploy, or restart the app after changing the variable in the UI)
 3. Optionally delete seed data profiles from Django admin (real profiles will have replaced them)
+
+## 9. Running More Than One Hub
+
+Each hub is a complete, separate copy of this site: its own domain, database, uploads, accounts, and admin. Hubs don't share users or content.
+
+There are two ways to run several on one server:
+
+- **A separate stack per hub (recommended).** Each hub gets its own Postgres and Redis containers from `docker-compose.prod.yml`, so nothing can collide.
+- **Shared Postgres and Redis servers.** Uses less memory, but you have to keep the hubs apart yourself. See [Sharing Postgres and Redis](#sharing-postgres-and-redis).
+
+### Settings every hub needs of its own
+
+| Setting | Why |
+|---|---|
+| `DJANGO_SECRET_KEY` | Signs logins, download links, and background tasks. Never copy it from another hub. |
+| `DJANGO_ALLOWED_HOSTS`, `WAGTAILADMIN_BASE_URL` | The hub's own domain. Links in emails use the second one. |
+| `POSTGRES_PASSWORD`, `DATABASE_URL` | The hub's own database. Two hubs must never use the same one. |
+| `Q_CLUSTER_NAME` | Names the hub's background task queue. Use a short name, such as `riverhub`. |
+| `STRIPE_WEBHOOK_SECRET` | Each hub needs its own webhook endpoint in Stripe, and each endpoint has its own secret. |
+| `AWS_STORAGE_BUCKET_NAME`, `AWS_PRIVATE_BUCKET_NAME` | Its own buckets, if you use object storage. |
+| `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL`, `DJANGO_ADMINS` | Who its email comes from, and who gets its alerts. |
+| `TIME_ZONE` | Defaults to `America/New_York`. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Its own widget, or add the new domain to an existing one. |
+| `SENTRY_DSN` | A separate project keeps each hub's errors apart. |
+
+### A separate stack per hub
+
+**On Coolify,** create a new Docker Compose resource for each hub, as in §3b, with its own domain and environment variables. Leave **Connect To Predefined Network** off: every hub has services called `web`, `db`, and `redis`, and on a shared network those names could reach the wrong hub.
+
+**On a plain server:**
+
+1. Clone the repository into a new directory for the second hub.
+2. Give the new hub a project name in its `.env`. Compose uses it to name containers and volumes, and defaults to the directory name, so two clones in directories with the same name would share one database volume:
+
+   ```bash
+   COMPOSE_PROJECT_NAME=riverhub
+   ```
+
+   Don't add or change this on a hub that is already running. It would start with new, empty volumes. The old data would still exist under the old name.
+3. Only one container can use port 80. On each hub's nginx service, publish a different local port, such as `"127.0.0.1:8081:80"`, and have a reverse proxy on the server send each domain to its port. The proxy must set `X-Forwarded-Proto` and `X-Forwarded-For` (see §3).
+
+### Setting up the new hub
+
+Follow §2 to §7 as for the first hub. These steps give it its own identity:
+
+```bash
+# Tell Wagtail the hub's address (reads WAGTAILADMIN_BASE_URL)
+docker compose -f docker-compose.prod.yml exec web python manage.py set_wagtail_site
+
+# Create its scheduled jobs. They are stored in each hub's own database.
+docker compose -f docker-compose.prod.yml exec web python manage.py setup_schedules
+```
+
+Then set its name, tagline, contact email, logo, and theme in `/cms/` → Settings → Site branding.
+
+Back up each hub's database and uploads separately (§8).
+
+### Sharing Postgres and Redis
+
+**Postgres:** one server is fine, with a separate database and user for each hub:
+
+```sql
+CREATE ROLE riverhub LOGIN PASSWORD '<strong-password>';
+CREATE DATABASE riverhub OWNER riverhub;
+REVOKE CONNECT ON DATABASE riverhub FROM PUBLIC;
+```
+
+```bash
+DATABASE_URL=postgres://riverhub:<strong-password>@<postgres-host>:5432/riverhub
+```
+
+**Redis:** give each hub its own database number, the digit at the end of the URL, **and** its own `Q_CLUSTER_NAME`:
+
+```bash
+# First hub
+REDIS_URL=redis://<redis-host>:6379/0
+Q_CLUSTER_NAME=oilregion
+
+# Second hub
+REDIS_URL=redis://<redis-host>:6379/1
+Q_CLUSTER_NAME=riverhub
+```
+
+If two hubs use the same number:
+
+- **With the same `Q_CLUSTER_NAME`,** each hub's worker takes the other's background tasks. It can't read them, because the secret keys differ, so they are lost.
+- **Even with different names,** they share a cache. Wagtail keeps each site's address there, so one hub can produce links to the other. Clearing the cache also signs everyone out of both hubs.
+
+Redis has 16 numbers (0 to 15) by default.
+
+`docker-compose.prod.yml` still starts its own `db` and `redis` containers, and still needs `POSTGRES_PASSWORD`, even when the URLs point elsewhere. They sit unused.
 
 ## Troubleshooting
 

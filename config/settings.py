@@ -362,12 +362,9 @@ WAGTAILIMAGES_MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10MB
 # Django-Q2 (task queue)
 # ---------------------------------------------------------------------------
 Q_CLUSTER = {
-    # Name is the per-instance cluster identifier in Django Q's DB.
-    # When two hubs share a Postgres cluster (as they will on omwom),
-    # this MUST be unique per instance or workers will steal each
-    # other's scheduled tasks. The wizard / Ansible playbook should
-    # set this to the deployer's hub name; defaults to "oilregion".
-    # Full multi-hub deployment doc is tracked in issue #27.
+    # Names this hub's task queue in Redis. Hubs that share a Redis server
+    # need different names, or their workers take each other's tasks, and
+    # different database numbers in REDIS_URL. See DEPLOYMENT.md section 9.
     "name": env("Q_CLUSTER_NAME", default="oilregion"),
     "workers": 2,
     "recycle": 500,
