@@ -12,6 +12,8 @@ from wagtail.search import index
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
 
+from .seo import event_ld
+
 
 class EventSeries(models.Model):
     """
@@ -235,6 +237,9 @@ class Event(index.Indexed, models.Model):
 
     def get_absolute_url(self):
         return reverse("events:detail", kwargs={"slug": self.slug})
+
+    def structured_data(self):
+        return event_ld(self)
 
     def to_ics(self, base_url=""):
         """Render this event as a single-VEVENT iCalendar document (issue #22)."""

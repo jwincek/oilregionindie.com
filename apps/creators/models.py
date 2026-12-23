@@ -11,6 +11,8 @@ from wagtail.search import index
 
 from apps.core.models import Address, PublishableProfile, SocialPlatform
 
+from .seo import creator_ld
+
 
 # ---------------------------------------------------------------------------
 # Taxonomy models
@@ -190,6 +192,9 @@ class CreatorProfile(PublishableProfile, index.Indexed):
 
     def get_absolute_url(self):
         return reverse("creators:detail", kwargs={"slug": self.slug})
+
+    def structured_data(self):
+        return creator_ld(self)
 
     def save(self, *args, **kwargs):
         if not self.slug:
