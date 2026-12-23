@@ -59,7 +59,7 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 - **Seed data is idempotent** — `seed_data` uses `get_or_create` for taxonomy.
 - **Tests alongside apps** — each app has a `tests/` directory. The creators, venues, events, and commerce apps have a `helpers.py` of `make_*` factory functions; use those rather than building objects by hand.
 - **No JavaScript build step.** HTMX, Alpine.js, Leaflet.js, and Tailwind load from CDNs. The only custom JS is `static/js/searchable-select.js`.
-- **Default to `--parallel auto`** when running tests. The suite is parallel-safe (1,000+ tests in a few minutes).
+- **Default to `--parallel auto`** when running tests. The suite is parallel-safe (1,000+ tests, usually in under a minute).
 - **Measure coverage when adding tests.** Project ships a [.coveragerc](.coveragerc) tuned for parallel runs. Workflow: `coverage run manage.py test --parallel auto && coverage combine && coverage report`. Generate browsable HTML with `coverage html` (output goes to `htmlcov/`, gitignored).
 - **No debounced search inputs.** `keyup` triggers with a delay misbehave on iOS/Safari. Text search submits explicitly; auto-submit on a `<select>` `change` is fine.
 - **Faceted filter helpers** — when adding a new directory-style view, use `apps.core.facets.facet_counts()` and `decorate_options()` to render per-option result counts. See [creators/views.py](apps/creators/views.py) for the canonical pattern.
