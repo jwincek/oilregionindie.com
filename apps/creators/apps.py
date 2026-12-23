@@ -8,3 +8,9 @@ class CreatorsConfig(AppConfig):
 
     def ready(self):
         import apps.creators.signals  # noqa: F401
+        from apps.core.profile_types import register_profile_type
+
+        register_profile_type(
+            "creator", self.get_model("CreatorProfile"),
+            follow_field="followed_creators",
+        )

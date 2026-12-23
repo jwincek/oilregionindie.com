@@ -31,7 +31,9 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 | `apps/hub` | Whatever combines several apps: search, map, RSS feeds, sitemap, admin dashboard, email digest. No models |
 | `themes/` | Theme metadata, CSS variables, template overrides |
 
-Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The existing violations are listed as exceptions in `.importlinter`: do not add to that list, and delete an entry when you remove its last import. Code that needs one feature app belongs in that app; code that combines several belongs in `apps/hub`, which nothing else may import.
+Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The two exceptions in `.importlinter` are deliberate: do not add more. Code that needs one feature app belongs in that app; code that combines several belongs in `apps/hub`, which nothing else may import.
+
+Creators and venues share following, blocking, claims, removal requests, and availability. Those views are in `core` and find the profile model through `apps/core/profile_types.py`, where each app registers its own.
 
 ## Rules
 
