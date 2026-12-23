@@ -2,7 +2,6 @@ import json
 from urllib.parse import urlencode
 
 from django import template
-from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -36,32 +35,29 @@ def searchable_options_json(items, value_field="slug", label_field="name", group
         if count is not None:
             entry["count"] = count
         options.append(entry)
-    return mark_safe(json.dumps(options))
+    return json.dumps(options)
 
+
+# These two build the JavaScript expression in an x-data attribute. They return
+# plain text on purpose: the template escapes it for the attribute, and
+# json.dumps() keeps every value a string, whatever it contains.
 
 @register.simple_tag
 def searchable_select_data(options_json, current_value="", current_label=""):
-    """Render the full x-data attribute value for a searchable select.
-    Uses single quotes throughout to avoid conflicts with the HTML
-    attribute's double quotes."""
-    # Convert JSON double quotes to single quotes for embedding in HTML attribute
-    options_str = str(options_json).replace('"', "'")
-    safe_label = (current_label or "").replace("'", "\\'")
-    safe_value = (current_value or "").replace("'", "\\'")
-    return mark_safe(
-        f"searchableSelect({{options: {options_str}, "
-        f"selectedValue: '{safe_value}', "
-        f"selectedLabel: '{safe_label}'}})"
+    """x-data for a searchable select. Use with ``as``, then print the result."""
+    return (
+        f"searchableSelect({{options: {options_json}, "
+        f"selectedValue: {json.dumps(str(current_value or ''))}, "
+        f"selectedLabel: {json.dumps(str(current_label or ''))}}})"
     )
 
 
 @register.simple_tag
 def multi_select_data(options_json, selected_values_json="[]"):
-    """Render the x-data attribute value for a multi-select searchable input."""
-    options_str = str(options_json).replace('"', "'")
-    selected_str = str(selected_values_json).replace('"', "'")
-    return mark_safe(
-        f"multiSelect({{allOptions: {options_str}, selectedValues: {selected_str}}})"
+    """x-data for a multi-select. Use with ``as``, then print the result."""
+    return (
+        f"multiSelect({{allOptions: {options_json}, "
+        f"selectedValues: {selected_values_json}}})"
     )
 
 

@@ -44,6 +44,10 @@
     <p class="text-sm text-ink-400 mb-4">No media items yet.</p>
     {% endif %}
 
+    {% if rejected %}
+    <p class="text-sm text-red-600 mb-4" role="alert">Not an image, audio, or video file: {{ rejected|join:", " }}</p>
+    {% endif %}
+
     <div class="flex gap-4 items-center">
         <button hx-get="{% url 'creators:add_media' %}"
                 hx-target="#media-form-area"

@@ -6,6 +6,7 @@ from apps.core.models import BlockedWord
 ALLOWED_BIO_TAGS = ["p", "br", "strong", "em", "a", "ul", "ol", "li", "h2", "h3", "h4"]
 ALLOWED_BIO_ATTRS = {"a": ["href", "title", "target", "rel"]}
 
+from .embeds import EMBED_SITE_NAMES, clean_embed
 from .models import CreatorMembership, CreatorProfile, CreatorSocialLink, MediaItem, Skill
 
 
@@ -142,18 +143,18 @@ class MediaItemForm(forms.ModelForm):
                 self.fields["embed_code"].initial = self.instance.embed_html
 
     def clean_embed_code(self):
-        """Basic sanitization — only allow iframe and similar embed tags."""
+        """Keep only a plain player from an approved site."""
         code = self.cleaned_data.get("embed_code", "").strip()
         if not code:
             return ""
-        # Must contain an iframe or common embed pattern
-        code_lower = code.lower()
-        if not any(tag in code_lower for tag in ["<iframe", "<embed", "<object", "<audio", "<video"]):
+        player = clean_embed(code)
+        if not player:
             raise forms.ValidationError(
-                "Embed code must contain an <iframe>, <embed>, <object>, <audio>, or <video> tag. "
-                "Copy the full embed code from the provider's Share/Embed option."
+                "Embed code must contain an <iframe> from "
+                f"{EMBED_SITE_NAMES}. For any other site, add its link as "
+                "the Embed URL instead."
             )
-        return code
+        return player
 
     def save(self, commit=True):
         item = super().save(commit=False)

@@ -1,3 +1,5 @@
+import json
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import models
@@ -13,7 +15,7 @@ from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
 
 from .forms import CreatorProfileForm, CreatorSocialLinkForm, MediaItemForm
-from .models import CreatorProfile, CreatorSocialLink, Discipline, Genre, MediaItem, Skill
+from .models import CreatorProfile, CreatorSocialLink, Discipline, Genre, MediaItem, Skill, media_type_for
 
 
 @require_GET
@@ -320,9 +322,6 @@ def setup(request):
     else:
         form = CreatorProfileForm()
 
-    import json
-    from django.utils.safestring import mark_safe
-
     skill_options = json.dumps([
         {"value": str(s.pk), "label": f"{s.name} ({s.discipline.name})"}
         for s in Skill.objects.select_related("discipline").order_by("discipline__name", "name")
@@ -334,8 +333,8 @@ def setup(request):
 
     return render(request, "creators/setup.html", {
         "form": form,
-        "skill_options_json": mark_safe(skill_options.replace('"', "'")),
-        "genre_options_json": mark_safe(genre_options.replace('"', "'")),
+        "skill_options_json": skill_options,
+        "genre_options_json": genre_options,
     })
 
 
@@ -352,27 +351,24 @@ def edit(request):
     else:
         form = CreatorProfileForm(instance=profile)
 
-    import json as _json
-    from django.utils.safestring import mark_safe as _mark_safe
-
-    skill_options = _json.dumps([
+    skill_options = json.dumps([
         {"value": str(s.pk), "label": f"{s.name} ({s.discipline.name})"}
         for s in Skill.objects.select_related("discipline").order_by("discipline__name", "name")
     ])
-    genre_options = _json.dumps([
+    genre_options = json.dumps([
         {"value": str(g.pk), "label": g.name}
         for g in Genre.objects.order_by("name")
     ])
-    selected_skills = _json.dumps([str(pk) for pk in profile.skills.values_list("pk", flat=True)])
-    selected_genres = _json.dumps([str(pk) for pk in profile.genres.values_list("pk", flat=True)])
+    selected_skills = json.dumps([str(pk) for pk in profile.skills.values_list("pk", flat=True)])
+    selected_genres = json.dumps([str(pk) for pk in profile.genres.values_list("pk", flat=True)])
 
     return render(request, "creators/edit.html", {
         "form": form,
         "profile": profile,
-        "skill_options_json": _mark_safe(skill_options.replace('"', "'")),
-        "genre_options_json": _mark_safe(genre_options.replace('"', "'")),
-        "selected_skills_json": _mark_safe(selected_skills.replace('"', "'")),
-        "selected_genres_json": _mark_safe(selected_genres.replace('"', "'")),
+        "skill_options_json": skill_options,
+        "genre_options_json": genre_options,
+        "selected_skills_json": selected_skills,
+        "selected_genres_json": selected_genres,
     })
 
 
@@ -447,17 +443,14 @@ def bulk_upload_media(request):
 
     next_order = profile.media_items.count()
     created = 0
+    rejected = []
     for f in files:
-        # Determine media type from content type
-        content_type = f.content_type or ""
-        if content_type.startswith("image/"):
-            media_type = "image"
-        elif content_type.startswith("video/"):
-            media_type = "video"
-        elif content_type.startswith("audio/"):
-            media_type = "audio"
-        else:
-            media_type = "image"
+        # Go by the file name: it decides how the file is served later, while
+        # the content type is whatever the browser claimed.
+        media_type = media_type_for(f.name)
+        if media_type is None:
+            rejected.append(f.name)
+            continue
 
         MediaItem.objects.create(
             creator=profile,
@@ -472,8 +465,12 @@ def bulk_upload_media(request):
         return render(request, "creators/_media_items.html", {
             "profile": profile,
             "items": profile.media_items.all(),
+            "rejected": rejected,
         })
-    messages.success(request, f"Uploaded {created} file(s).")
+    if rejected:
+        messages.error(request, f"Not an image, audio, or video file: {', '.join(rejected)}")
+    if created:
+        messages.success(request, f"Uploaded {created} file(s).")
     return redirect("creators:edit")
 
 

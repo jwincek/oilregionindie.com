@@ -63,7 +63,7 @@ class MapViewTest(TestCase):
         # Oil City coordinates as the fallback.
         self.assertAlmostEqual(r.context["center_lat"], 41.434, places=3)
         self.assertAlmostEqual(r.context["center_lng"], -79.7025, places=4)
-        self.assertEqual(json.loads(r.context["markers_json"]), [])
+        self.assertEqual(r.context["markers"], [])
 
     # ---- venues ----
 
@@ -73,7 +73,7 @@ class MapViewTest(TestCase):
             venue_type="bar",
         )
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(len(markers), 1)
         m = markers[0]
         self.assertEqual(m["name"], "Mapped Venue")
@@ -98,7 +98,7 @@ class MapViewTest(TestCase):
         make_venue(address=addr_no_coords, name="Coords-less venue")
         r = self.client.get(self.url())
         self.assertEqual(r.context["venue_count"], 0)
-        self.assertEqual(json.loads(r.context["markers_json"]), [])
+        self.assertEqual(r.context["markers"], [])
 
     # ---- creators ----
 
@@ -107,7 +107,7 @@ class MapViewTest(TestCase):
             41.45, -79.71, display_name="Mapped Creator",
         )
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(len(markers), 1)
         m = markers[0]
         self.assertEqual(m["name"], "Mapped Creator")
@@ -149,7 +149,7 @@ class MapViewTest(TestCase):
         r = self.client.get(self.url())
         self.assertEqual(r.context["venue_count"], 1)
         self.assertEqual(r.context["creator_count"], 1)
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         types = {m["type"] for m in markers}
         self.assertEqual(types, {"venue", "creator"})
 
@@ -190,7 +190,7 @@ class MapViewTest(TestCase):
     def test_freeform_event_appears_as_event_marker(self):
         self._freeform_event(41.44, -79.71, title="Street Fair")
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(len(markers), 1)
         m = markers[0]
         self.assertEqual(m["type"], "event")
@@ -204,7 +204,7 @@ class MapViewTest(TestCase):
         venue = _published_venue_with_coords(41.4, -79.7, name="Belize's")
         make_event(title="Friday Show", venue=venue)
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(len(markers), 1)  # the venue only, no event pin
         self.assertEqual(markers[0]["type"], "venue")
         self.assertEqual(r.context["event_pin_count"], 0)  # no off-venue pin
@@ -245,7 +245,7 @@ class MapViewTest(TestCase):
     def test_cancelled_freeform_event_still_appears_with_status(self):
         self._freeform_event(41.44, -79.71, title="Rained Out Fair", status=Event.Status.CANCELLED)
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(markers[0]["status"], "cancelled")
 
     # ---- venue popups gain an upcoming-shows list ----
@@ -255,7 +255,7 @@ class MapViewTest(TestCase):
         make_event(title="Friday Show", venue=venue,
                   start_datetime=timezone.now() + timedelta(days=3))
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         upcoming = markers[0]["upcoming_events"]
         self.assertEqual(len(upcoming), 1)
         self.assertEqual(upcoming[0]["title"], "Friday Show")
@@ -267,7 +267,7 @@ class MapViewTest(TestCase):
             make_event(title=f"Show {i}", venue=venue,
                       start_datetime=timezone.now() + timedelta(days=i + 1))
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         upcoming = markers[0]["upcoming_events"]
         self.assertEqual(len(upcoming), 5)
         self.assertEqual(upcoming[0]["title"], "Show 0")  # soonest first
@@ -279,13 +279,13 @@ class MapViewTest(TestCase):
         make_event(title="Draft Show", venue=venue, is_published=False,
                   start_datetime=timezone.now() + timedelta(days=2))
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(markers[0]["upcoming_events"], [])
 
     def test_venue_with_no_upcoming_events_has_empty_list(self):
         _published_venue_with_coords(41.4, -79.7, name="Quiet Venue")
         r = self.client.get(self.url())
-        markers = json.loads(r.context["markers_json"])
+        markers = r.context["markers"]
         self.assertEqual(markers[0]["upcoming_events"], [])
 
     # ---- popup HTML escaping (names/titles are user-controlled) ----
@@ -339,3 +339,14 @@ class LeafletFilesTest(SimpleTestCase):
             self.assertTrue(paths, name)
             for path in paths:
                 self.assertIsNotNone(finders.find(path), f"{name}: {path}")
+
+
+class MapEscapingTest(TestCase):
+    def test_names_cannot_close_the_script(self):
+        venue = make_venue(name="</script><b>zq", address=make_address(
+            latitude=Decimal("41.4"), longitude=Decimal("-79.7"),
+        ))
+        r = self.client.get(reverse("map"))
+        self.assertNotContains(r, "<b>zq")
+        data = re.search(r'<script id="map-markers"[^>]*>(.*?)</script>', r.content.decode(), re.S)
+        self.assertEqual(json.loads(data[1])[0]["name"], venue.name)

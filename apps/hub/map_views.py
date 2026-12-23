@@ -3,7 +3,6 @@ Map views for the Oil Region Creative Hub.
 Uses Leaflet.js with OpenStreetMap tiles.
 """
 
-import json
 from datetime import timedelta
 
 from django.shortcuts import render
@@ -138,7 +137,7 @@ def map_view(request):
         center_lat, center_lng = 41.434, -79.7025
 
     return render(request, "hub/map.html", {
-        "markers_json": json.dumps(markers),
+        "markers": markers,
         "center_lat": center_lat,
         "center_lng": center_lng,
         "venue_count": len(venue_markers),
