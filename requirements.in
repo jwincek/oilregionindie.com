@@ -1,0 +1,55 @@
+# Runtime dependencies. Edit this file, not requirements.txt, then rebuild both
+# lock files (the commands are in CONTRIBUTING.md).
+
+# Core — both pinned to LTS lines so deployers can pin and forget:
+# Django 5.2 LTS (security support through April 2028),
+# Wagtail 7.4 LTS (security support through November 2027).
+Django>=5.2,<5.3
+wagtail>=7.4,<7.5
+Pillow>=12.3.0
+
+# Authentication
+django-allauth>=65.18.0
+django-axes>=8.3.1
+
+# Audit history (UserProfile, Report, CreatorProfile, VenueProfile, BookingRequest)
+django-simple-history>=3.0
+
+# Frontend interactivity
+django-htmx>=1.28.0
+
+# Configuration
+django-environ>=0.14.0
+
+# Payments
+stripe>=10.0
+
+# Storage
+django-storages>=1.14
+boto3>=1.43.51
+
+# Database
+psycopg[binary]>=3.3.4
+
+# Task queue
+django-q2>=1.10.0
+
+# Cache & sessions
+django-redis>=7.0.0
+
+# Production server
+gunicorn>=23.0
+
+# Error monitoring (only active when SENTRY_DSN is set in .env).
+# Major versions change what is collected by default: review data_collection
+# in settings.py before raising the cap.
+sentry-sdk>=3.1,<4
+
+# Media processing
+easy-thumbnails>=2.10.1
+
+# Rich text & sanitization
+bleach>=6.4.0
+
+# HTTP client (Turnstile verification, geocoding)
+httpx>=0.28.1

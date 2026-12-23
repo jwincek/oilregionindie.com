@@ -42,6 +42,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 - **There is no JavaScript build step.** Libraries load from CDNs, except Leaflet, which is in `static/vendor/`.
 - **Do not add debounced `keyup` search.** It misbehaves on iOS/Safari. Text inputs submit explicitly; auto-submit on a `<select>` `change` is fine.
 - **Money is integer cents** (`price_cents`). Forms expose dollars through proxy fields.
+- **Dependencies are locked.** Edit `requirements.in` or `requirements-dev.in`, never the generated `.txt` files, then rebuild both (see Dependencies in [CONTRIBUTING.md](CONTRIBUTING.md)).
 - **Never hardcode branding.** Site name, tagline, contact email and similar come from `SiteBranding`.
 - **Gate optional features.** Links to commerce or community pages need `{% if FEATURE_COMMERCE %}` or `{% if FEATURE_COMMUNITY %}`, because their URLs do not exist when the flag is off.
 - **User-submitted text** goes through `BlockedWord.check_content()` in the form's `clean_*` method.
