@@ -193,8 +193,8 @@ def toggle_like(request, pk):
     else:
         post.liked_by.add(request.user)
         liked = True
-        # Notify the post author (don't notify yourself)
-        if post.author != request.user:
+        # Notify the post author (not yourself, and not across a block)
+        if post.author != request.user and not is_blocked_between(request.user, post.author):
             display_name = request.user.profile.get_display_name()
             Notification.objects.create(
                 recipient=post.author,
