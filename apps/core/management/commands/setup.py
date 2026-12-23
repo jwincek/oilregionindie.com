@@ -261,6 +261,11 @@ class Command(BaseCommand):
             "otherwise optional)",
             env.get("AWS_S3_CUSTOM_DOMAIN"),
         ))
+        env.set("AWS_PRIVATE_BUCKET_NAME", _prompt(
+            "AWS_PRIVATE_BUCKET_NAME (second bucket, no public access, for paid "
+            "downloads; blank keeps them on this server)",
+            env.get("AWS_PRIVATE_BUCKET_NAME"),
+        ))
 
     # --------------------------------------------------------------- branding
     def _branding(self):

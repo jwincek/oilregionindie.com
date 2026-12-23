@@ -179,3 +179,34 @@ class FulfillmentEmailTest(TestCase):
         }
         self.client.post(self.url(), b"{}", content_type="application/json")
         self.assertEqual(len(mail.outbox), 0)
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TMP)
+class SellerFileTest(TestCase):
+    """The seller's own link to the file, on the product form."""
+
+    def setUp(self):
+        _, item = make_digital_item(buyer_user=None)
+        self.product = item.product
+        self.owner = self.product.creator.user
+        self.url = self.product.file.url
+
+    def test_link_is_not_a_public_media_address(self):
+        self.assertFalse(self.url.startswith("/media/"))
+        self.client.force_login(self.owner)
+        form = self.client.get(reverse("commerce:edit_product", args=[self.product.pk]))
+        self.assertContains(form, f'href="{self.url}"')
+        self.assertNotContains(form, "/media/commerce/downloads/")
+
+    def test_seller_and_staff_can_open_it(self):
+        for user in (self.owner, make_user(is_staff=True)):
+            self.client.force_login(user)
+            response = self.client.get(self.url)
+            self.assertEqual(b"".join(response.streaming_content), b"pdf-bytes")
+
+    def test_nobody_else_can(self):
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.client.force_login(make_user())
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.client.force_login(make_payable_creator(user=make_user()).user)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
