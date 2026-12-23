@@ -227,6 +227,20 @@ class EventCreateViewTest(TestCase):
         data.update(overrides)
         return data
 
+    def test_new_accounts_reach_a_limit_and_keep_their_form(self):
+        self.client.force_login(self.user)
+        for _ in range(10):
+            make_event(created_by=self.user)
+        r = self.client.post(self.url, self.get_valid_data(title="Typed title"))
+        self.assertContains(r, "a lot of events recently")
+        self.assertContains(r, "Typed title")
+        self.assertEqual(Event.objects.count(), 10)
+
+        # Someone else's events, and older ones, don't count.
+        Event.objects.update(created_at=timezone.now() - timedelta(hours=2))
+        make_event(created_by=make_user())
+        self.assertEqual(self.client.post(self.url, self.get_valid_data()).status_code, 302)
+
     def test_requires_login(self):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 302)

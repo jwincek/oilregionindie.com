@@ -4,7 +4,7 @@ Tests for /sitemap.xml — which creators, venues, and events are listed.
 
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import override_settings, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -47,3 +47,11 @@ class SitemapTest(TestCase):
         self.assertNotListed(make_event(
             start_datetime=timezone.now() + timedelta(days=3), is_published=False,
         ))
+
+
+class RobotsTest(TestCase):
+    @override_settings(WAGTAILADMIN_BASE_URL="https://hub.example.com/")
+    def test_names_the_sitemap_by_full_address(self):
+        r = self.client.get("/robots.txt")
+        self.assertEqual(r["Content-Type"], "text/plain")
+        self.assertIn("Sitemap: https://hub.example.com/sitemap.xml\n", r.content.decode())
