@@ -90,18 +90,24 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
 
 ## 3. Check it works
 
-- [ ] The `web` log shows no `W011` warning. If it does, correct `WAGTAILADMIN_BASE_URL` and run the start command again, or redeploy. Restarting alone doesn't pick up changed settings.
-- [ ] The home page, search, map, and `/cms/` load over HTTPS.
-- [ ] Sign up with a real address. The email arrives, isn't in spam, and its link works.
-- [ ] Upload an image. It displays.
-- [ ] Paid files are blocked. In the `web` container, run:
+- [ ] In the `web` container, make two test files, one public and one that must be blocked:
 
   ```bash
-  mkdir -p /app/media/commerce/downloads
-  echo test > /app/media/commerce/downloads/check.txt
+  mkdir -p media/commerce/downloads
+  echo test | tee media/check-site.txt > media/commerce/downloads/check-site.txt
   ```
 
-  `https://DOMAIN/media/commerce/downloads/check.txt` must say "not found". Then delete the file.
+- [ ] From your own computer, in a copy of this repository, run the check. It needs only Python 3.9 or later:
+
+  ```bash
+  python3 scripts/check_site.py DOMAIN
+  ```
+
+  It tests HTTPS, the main pages, icons and scripts, debug mode, the public address, paid-file blocking, and open ports. Nothing should say `FAIL`, and `SKIP` means it couldn't tell. After changing a setting, run the start command again, or redeploy: restarting alone doesn't pick it up.
+- [ ] Delete both test files: `rm media/check-site.txt media/commerce/downloads/check-site.txt`
+- [ ] You can sign in at `/cms/`.
+- [ ] Sign up with a real address. The email arrives, isn't in spam, and its link works.
+- [ ] Upload an image. It displays.
 - [ ] Once there are venues, `python manage.py geocode_addresses` puts them on the map.
 - [ ] A backup restores into a spare database, and copies are stored off the server, encrypted.
 - [ ] A service that runs somewhere else alerts you when the site is down or the disk is nearly full.
@@ -124,4 +130,4 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
   On Coolify, press Deploy.
 - [ ] Restart nginx, which otherwise keeps its old config: `docker compose -f docker-compose.prod.yml restart nginx`, or restart the service in Coolify.
 - [ ] In the `web` container, run `python manage.py setup_schedules` and `python manage.py update_index`. Both are safe to repeat.
-- [ ] Load the home page, and check the `web` log for new warnings.
+- [ ] Run `python3 scripts/check_site.py DOMAIN` from your own computer, and check the `web` log for new warnings.
