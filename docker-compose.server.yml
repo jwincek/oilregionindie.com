@@ -1,0 +1,11 @@
+# Add this file on a plain server, where Caddy (or another reverse proxy on the
+# same machine) handles HTTPS. Not needed on Coolify.
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.server.yml up -d --build
+#
+# Keep 127.0.0.1: Docker's published ports can bypass the ufw firewall, so
+# without it the site would also answer over plain HTTP on this port.
+services:
+  nginx:
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8080}:80"

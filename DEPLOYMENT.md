@@ -1,5 +1,7 @@
 # Deployment Guide
 
+**Deploying for the first time?** Follow [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md) and use this guide for the details.
+
 This guide covers deploying the Oil Region Creative Hub to production using Docker Compose — either behind [Coolify](https://coolify.io) (§3b) or on a plain server.
 
 Production always uses **`docker-compose.prod.yml`**. The bare `docker-compose.yml` is the development file — it bind-mounts source, runs gunicorn with `--reload`, and publishes Postgres/Redis to the host — and must never run on a server.
@@ -8,7 +10,7 @@ Production always uses **`docker-compose.prod.yml`**. The bare `docker-compose.y
 
 - A server with Docker and Docker Compose installed (or a Coolify instance)
 - A domain name pointing to the server (e.g., `oilregionindie.com`)
-- SSL certificate (automatic with Coolify; via Certbot/Let's Encrypt or Cloudflare on a plain server)
+- SSL certificate (automatic with Coolify, and with Caddy on a plain server)
 - A Modoboa mail server (or other SMTP provider) for transactional email
 - A Stripe account with Connect enabled for commerce features
 - (Optional) Cloudflare account for Turnstile bot protection
@@ -24,25 +26,45 @@ cd oilregionindie.com
 
 ## 2. Configure Environment
 
-The fastest path is the interactive wizard. The production compose file has no source bind mount, so mount the repo for this one command to land `.env` on the host:
+Create `.env` in the repository with these settings. On Coolify, enter them as environment variables instead (§3b).
 
 ```bash
-docker compose -f docker-compose.prod.yml run --rm -v "$(pwd):/app" web python manage.py setup
+DJANGO_SECRET_KEY=<run: openssl rand -hex 32>
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=oilregionindie.com,www.oilregionindie.com
+WAGTAILADMIN_BASE_URL=https://oilregionindie.com
+SOFT_LAUNCH=True
+
+POSTGRES_PASSWORD=<run: openssl rand -hex 24>
+DATABASE_URL=postgres://oilregion:<the same password>@db:5432/oilregion
+REDIS_URL=redis://redis:6379/0
+
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=mail.oilregionindie.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=noreply@oilregionindie.com
+EMAIL_HOST_PASSWORD=<mailbox password>
+EMAIL_USE_TLS=True
+DEFAULT_FROM_EMAIL=noreply@oilregionindie.com
+SERVER_EMAIL=errors@oilregionindie.com
+DJANGO_ADMINS=<Name>:<address>
+
+FEATURE_COMMERCE=False
+FEATURE_COMMUNITY=True
 ```
 
-(Deploying with Coolify instead? Run the wizard locally to generate values, then paste them into Coolify's environment UI — see §3b.)
+Turn `FEATURE_COMMERCE` on once all three Stripe values are set.
 
-The wizard auto-generates a `DJANGO_SECRET_KEY`, walks through database / Redis / email / Stripe / Turnstile / S3 / feature toggles, then populates the `SiteBranding` Wagtail snippet. It writes `.env` and backs up the previous version to `.env.backup`. Re-runnable: pressing Enter at any prompt keeps the current value, so you can revisit specific sections (`--skip-branding`, `--skip-bootstrap`, etc.).
+Avoid `$` in any value: Docker Compose treats it as the start of a variable name and silently changes the value.
 
-The rest of this section documents the fields manually for reference when editing `.env` directly.
+`manage.py setup`, the interactive wizard, is for development. The production stack can't start without a complete `.env`, so the wizard can't create one there.
+
+The rest of this section explains the settings, including the optional ones.
 
 ### Required Settings
 
 ```bash
-# Generate a real secret key (the wizard does this automatically)
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-
-DJANGO_SECRET_KEY=<paste-generated-key>
+DJANGO_SECRET_KEY=<run: openssl rand -hex 32>
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=oilregionindie.com,www.oilregionindie.com
 SOFT_LAUNCH=True  # Set to False when ready to remove demo badges/banner
@@ -142,63 +164,25 @@ WAGTAILADMIN_BASE_URL=https://oilregionindie.com
 Production uses `docker/nginx.prod.conf`, which serves static/media and passes the upstream proxy's `X-Forwarded-Proto` / `X-Forwarded-For` headers through to Django (falling back to its own values when reached directly). Django trusts that header for HTTPS detection (`SECURE_PROXY_SSL_HEADER` in settings), so whatever terminates TLS must set it.
 
 - **Behind Coolify** (or any TLS-terminating proxy): nothing to configure here — skip to §3b.
-- **Plain server with Certbot**: extend `docker/nginx.prod.conf` with a 443 server block like the one below, and uncomment/extend the `ports` mapping on the nginx service in `docker-compose.prod.yml` to publish 80 and 443:
+- **Plain server**: run [Caddy](https://caddyserver.com/docs/install) on the same machine. It gets and renews certificates by itself and sets both headers. Put this in `/etc/caddy/Caddyfile`:
 
-```nginx
-upstream web {
-    server web:8000;
-}
+  ```
+  oilregionindie.com, www.oilregionindie.com {
+      reverse_proxy 127.0.0.1:8080
+  }
+  ```
 
-server {
-    listen 80;
-    server_name oilregionindie.com www.oilregionindie.com;
-    return 301 https://$host$request_uri;
-}
+  Start the stack with `docker-compose.server.yml` as well (§4). It publishes nginx on `127.0.0.1:8080`, where only Caddy can reach it. Set `HUB_PORT` in `.env` to use another port, and change the Caddyfile to match.
 
-server {
-    listen 443 ssl;
-    server_name oilregionindie.com www.oilregionindie.com;
-    client_max_body_size 20M;
-
-    ssl_certificate /etc/letsencrypt/live/oilregionindie.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/oilregionindie.com/privkey.pem;
-
-    location /static/ {
-        alias /app/staticfiles/;
-        expires 30d;
-        add_header Cache-Control "public, immutable";
-    }
-
-    # Paid files. The app serves these after checking the purchase.
-    location /media/commerce/downloads/ {
-        return 404;
-    }
-
-    location /media/ {
-        alias /app/media/;
-        expires 7d;
-    }
-
-    location / {
-        proxy_pass http://web;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_redirect off;
-    }
-}
-```
-
-If using Cloudflare for SSL, you can keep the simpler HTTP-only config and let Cloudflare handle TLS termination — Cloudflare sends `X-Forwarded-Proto`, which the prod nginx config passes through.
+If you use Cloudflare for DNS, set the record to "DNS only". With its proxy on, the sign-in lockout may see Cloudflare's address instead of the visitor's.
 
 ## 3b. Deploying with Coolify
 
-`docker-compose.prod.yml` works unchanged as a Coolify Docker Compose resource:
+`docker-compose.prod.yml` works as a Coolify Docker Compose application:
 
-1. **New resource → Docker Compose**, pointed at this repository; set **Docker Compose Location** to `/docker-compose.prod.yml`.
-2. Set the domain on the **nginx** service (port 80). Coolify's proxy terminates TLS and forwards the `X-Forwarded-*` headers; leave nginx's host ports commented out.
-3. Define environment variables in the Coolify UI (it writes them to the `.env` the compose file references). The container filesystem is ephemeral, so a wizard-written `.env` inside a container is lost on redeploy — generate values with the wizard locally and paste them in.
+1. Create an application from this Git repository with the **Docker Compose** build pack, and set the compose location to `/docker-compose.prod.yml`. Turn on **Preserve Repository During Deployment**: nginx reads its config from a file in the repository, which may otherwise be missing on the server.
+2. Set the domain on the **nginx** service (port 80). Coolify's proxy terminates TLS and forwards the `X-Forwarded-*` headers. Don't add `docker-compose.server.yml` here.
+3. Define environment variables in the Coolify UI (it writes them to the `.env` the compose file references). The container filesystem is ephemeral, so an `.env` written inside a container is lost on redeploy.
 4. `POSTGRES_PASSWORD` must match the password inside `DATABASE_URL` (see §2).
 5. Coolify's scheduled-backup UI covers databases it manages as standalone resources — **not** the Postgres inside this compose stack. Keep the pg_dump cron from the Backups section, or split the database out into a Coolify-managed Postgres and point `DATABASE_URL` at it.
 
@@ -206,9 +190,13 @@ Deploys trigger on git push (webhook) or the Deploy button. Every deploy re-runs
 
 ## 4. Build and Start
 
+On a plain server:
+
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml -f docker-compose.server.yml up -d --build
 ```
+
+Use both files every time you run `up`. Without the second one, nginx is recreated with no published port and the site goes offline. On Coolify, press Deploy.
 
 On every start the web container runs `check --deploy` → `migrate --noinput` → `collectstatic --noinput` before gunicorn. A misconfigured `.env` aborts the boot with a named check error (§5b) instead of starting a broken site.
 
@@ -221,17 +209,13 @@ This starts:
 
 ## 5. Initialize the Database
 
-Migrations and collectstatic run automatically at every container start. If you ran `manage.py setup` in step 2 with the bootstrap section enabled, superuser / starter-page seed / Django Q schedules are already done too. If you skipped that section, run them manually:
+Migrations and collectstatic run automatically at every container start. Run the rest once, in this order. On Coolify, use the `web` container's terminal and start each command at `python`.
 
 ```bash
 docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser
 docker compose -f docker-compose.prod.yml exec web python manage.py seed_data --pages    # taxonomy + CMS pages, no sample profiles
-docker compose -f docker-compose.prod.yml exec web python manage.py setup_schedules      # weekly digest, daily expiration, daily reminder
-```
+docker compose -f docker-compose.prod.yml exec web python manage.py setup_schedules      # recurring jobs (§8)
 
-Always-needed steps:
-
-```bash
 # Tell Wagtail the site's address (reads WAGTAILADMIN_BASE_URL; starts as localhost)
 docker compose -f docker-compose.prod.yml exec web python manage.py set_wagtail_site
 
@@ -260,7 +244,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py check --depl
 | `oilregion.W008` | `SENTRY_DSN` not set — errors only surface in logs |
 | `oilregion.W011` | `WAGTAILADMIN_BASE_URL` is still localhost or has no `https://` — links in emails, including buyers' download links, won't work |
 
-Errors block startup; warnings are advisory. The wizard normally handles all of these, so failures usually mean someone hand-edited `.env` after the fact.
+Errors block startup; warnings are advisory. Fix the setting named in the error, then start the stack again.
 
 ## 6. Geocode Addresses
 
@@ -305,24 +289,30 @@ docker compose -f docker-compose.prod.yml exec db pg_dump -U oilregion oilregion
 docker compose -f docker-compose.prod.yml exec -T db psql -U oilregion oilregion < backup_20260504.sql
 ```
 
-Consider automating with cron:
+Uploads live in the `media` volume and need their own backup:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T web tar czf - /app/media > media_$(date +%Y%m%d).tar.gz
+```
+
+Run both every night. Create `/backups`, then add these with `crontab -e`:
 
 ```cron
 0 3 * * * cd /path/to/oilregionindie.com && docker compose -f docker-compose.prod.yml exec -T db pg_dump -U oilregion oilregion | gzip > /backups/oilregion_$(date +\%Y\%m\%d).sql.gz
+30 3 * * * cd /path/to/oilregionindie.com && docker compose -f docker-compose.prod.yml exec -T web tar czf - /app/media > /backups/media_$(date +\%Y\%m\%d).tar.gz
 ```
 
-Also back up the `media/` volume (user uploads):
+On Coolify, replace `docker compose -f docker-compose.prod.yml exec -T db` with `docker exec <container>`, using the name shown by `docker ps`. That name can change when you deploy, so check that backups still run afterwards.
 
-```bash
-docker compose -f docker-compose.prod.yml exec web tar czf /tmp/media_backup.tar.gz /app/media
-docker cp $(docker compose -f docker-compose.prod.yml ps -q web):/tmp/media_backup.tar.gz ./media_backup_$(date +%Y%m%d).tar.gz
-```
+These jobs never delete old files, so remove them on a schedule that suits your disk. Keep encrypted copies off the server: they contain people's personal data. Test a restore before you rely on them.
 
 ### Updates
 
 ```bash
 git pull
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml -f docker-compose.server.yml up -d --build
+docker compose -f docker-compose.prod.yml restart nginx    # it keeps its old config otherwise
+docker compose -f docker-compose.prod.yml exec web python manage.py setup_schedules
 docker compose -f docker-compose.prod.yml exec web python manage.py update_index
 ```
 
@@ -332,6 +322,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py update_index
 
 - Check logs: `docker compose -f docker-compose.prod.yml logs -f web`
 - Check worker: `docker compose -f docker-compose.prod.yml logs -f worker`
+- Each service keeps at most 50 MB of logs (five 10 MB files), set in `docker-compose.prod.yml`. Older lines are dropped.
 - Dashboard: `https://oilregionindie.com/dashboard/` (pending reviews, reports, metrics)
 
 ### Scheduled Tasks
@@ -340,6 +331,8 @@ The Django Q worker handles:
 - **Weekly email digests** — Monday, summarizing activity from followed profiles
 - **Daily booking expiration** — expires pending requests older than 30 days
 - **Daily verification reminders** — reminds users who haven't verified after 24 hours
+- **Daily geocoding** — places new addresses on the map
+- **Daily data retention** — removes old change history and notifications
 
 Verify tasks are running:
 
@@ -352,7 +345,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py shell -c "fr
 When you're ready to remove the demo banner and badges:
 
 1. Set `SOFT_LAUNCH=False` in `.env`
-2. Restart: `docker compose -f docker-compose.prod.yml up -d` (on Coolify: redeploy, or restart the app after changing the variable in the UI)
+2. Apply it: `docker compose -f docker-compose.prod.yml -f docker-compose.server.yml up -d` (on Coolify: redeploy)
 3. Optionally delete seed data profiles from Django admin (real profiles will have replaced them)
 
 ## 9. Running More Than One Hub
@@ -393,7 +386,7 @@ There are two ways to run several on one server:
    ```
 
    Don't add or change this on a hub that is already running. It would start with new, empty volumes. The old data would still exist under the old name.
-3. Only one container can use port 80. On each hub's nginx service, publish a different local port, such as `"127.0.0.1:8081:80"`, and have a reverse proxy on the server send each domain to its port. The proxy must set `X-Forwarded-Proto` and `X-Forwarded-For` (see §3).
+3. Only one container can use port 80. Give each hub its own `HUB_PORT` in `.env`, such as `8081`, and add a block to the Caddyfile that sends its domain to that port (see §3).
 
 ### Setting up the new hub
 
@@ -447,6 +440,8 @@ Redis has 16 numbers (0 to 15) by default.
 `docker-compose.prod.yml` still starts its own `db` and `redis` containers, and still needs `POSTGRES_PASSWORD`, even when the URLs point elsewhere. They sit unused.
 
 ## Troubleshooting
+
+**nginx won't start on Coolify:** If its log says the config is a directory, the file was missing when the container was created and Docker made an empty directory in its place. Turn on **Preserve Repository During Deployment**, delete that directory on the server, and redeploy.
 
 **Emails not sending:** Check Modoboa logs and verify EMAIL_HOST_PASSWORD is correct. Test with:
 ```bash
