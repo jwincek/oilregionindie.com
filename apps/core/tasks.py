@@ -2,16 +2,15 @@
 Django Q async tasks for the core app.
 """
 
-from apps.core.digest import send_all_digests
-
 
 def send_weekly_digests():
     """
-    Task for Django Q scheduler — sends weekly digests.
-    Schedule this via Django Q's Schedule model or admin.
+    Old path of apps.hub.tasks.send_weekly_digests. Django Q stores a job's
+    path in the database, so schedules created before the move still call this
+    one. Rerunning setup_schedules updates them.
     """
-    sent, skipped = send_all_digests()
-    return f"Sent {sent} digests, skipped {skipped}"
+    from apps.hub.tasks import send_weekly_digests as moved_task
+    return moved_task()
 
 
 def remind_unverified_users():

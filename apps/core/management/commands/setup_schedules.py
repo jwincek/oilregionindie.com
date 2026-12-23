@@ -17,7 +17,7 @@ class Command(BaseCommand):
         schedule, created = Schedule.objects.update_or_create(
             name="weekly-email-digest",
             defaults={
-                "func": "apps.core.tasks.send_weekly_digests",
+                "func": "apps.hub.tasks.send_weekly_digests",
                 "schedule_type": Schedule.WEEKLY,
                 "repeats": -1,
             },

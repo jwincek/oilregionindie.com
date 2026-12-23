@@ -1,5 +1,5 @@
 """
-Tests for apps.core.digest — the weekly digest pipeline:
+Tests for apps.hub.digest — the weekly digest pipeline:
 
   compile_digest(user_profile, since)   gathers recent activity
   send_digest(user_profile, since)      compiles + renders + emails
@@ -25,7 +25,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.community.models import CommunityPost
-from apps.core.digest import compile_digest, send_all_digests, send_digest
+from apps.hub.digest import compile_digest, send_all_digests, send_digest
 from apps.core.models import UserProfile
 from apps.creators.tests.helpers import make_creator, make_user
 from apps.events.tests.helpers import make_event, make_event_slot

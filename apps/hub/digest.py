@@ -11,7 +11,9 @@ from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from .models import UserProfile
+from apps.community.models import CommunityPost
+from apps.core.models import UserProfile
+from apps.events.models import Event
 
 
 def compile_digest(user_profile, since):
@@ -19,9 +21,6 @@ def compile_digest(user_profile, since):
     Gather recent activity for a user's followed creators and venues.
     Returns a dict of activity sections, or None if there's nothing to report.
     """
-    from apps.community.models import CommunityPost
-    from apps.events.models import Event
-
     followed_creators = user_profile.followed_creators.all()
     followed_venues = user_profile.followed_venues.all()
 
@@ -85,7 +84,7 @@ def send_digest(user_profile, since=None):
         "site_name": site_name,
         **activity,
     }
-    text_body = render_to_string("core/emails/digest.txt", context)
+    text_body = render_to_string("hub/emails/digest.txt", context)
 
     send_mail(
         subject=subject,

@@ -96,14 +96,14 @@ Visit http://localhost (nginx proxies to the app).
 ### Key directories
 
 - `config/` — Django settings, root URL configuration
-- `apps/core/` — Shared models (UserProfile, Notification, Report, BlockedWord, ProfileView, Address), notifications, digest, geocoding, image optimization, middleware, template tags, **theming engine** ([theming.py](apps/core/theming.py)), **faceted filter helpers** ([facets.py](apps/core/facets.py)), **deploy-time checks** ([checks.py](apps/core/checks.py))
+- `apps/core/` — Shared models (UserProfile, Notification, Report, BlockedWord, ProfileView, Address), notifications, geocoding, image optimization, middleware, template tags, **theming engine** ([theming.py](apps/core/theming.py)), **faceted filter helpers** ([facets.py](apps/core/facets.py)), **deploy-time checks** ([checks.py](apps/core/checks.py))
 - `apps/creators/` — Creator profiles, the directory, media/social link management, stats
 - `apps/venues/` — Venue profiles, directory, social links, contacts
 - `apps/events/` — Events, calendar, time slots, booking requests, feedback, endorsements
 - `apps/commerce/` — Products, product groups, orders, Stripe Connect, digital downloads
 - `apps/community/` — Discussion posts, tags, likes
 - `apps/pages/` — Wagtail CMS page models, **SiteBranding settings snippet**, context processors
-- `apps/hub/` — Pages that combine several apps: the map, RSS feeds, sitemap
+- `apps/hub/` — Whatever combines several apps: search, the map, RSS feeds, sitemap, admin dashboard, email digest
 - `themes/` — Filesystem themes; each subdirectory is `theme.json` + optional `theme.css` + optional `templates/`
 - `templates/` — All HTML templates (Django template language + HTMX + Alpine.js)
 - `static/` — JavaScript (searchable selects), SVG icons, favicon
