@@ -9,6 +9,8 @@ from wagtail.fields import RichTextField
 
 from apps.creators.models import CreatorProfile
 
+from .storage import paid_file_storage
+
 
 class Product(models.Model):
     """Something a creator sells: digital music, artwork, jewelry, merch."""
@@ -38,7 +40,9 @@ class Product(models.Model):
 
     # Digital delivery
     is_digital = models.BooleanField(default=False)
-    file = models.FileField(upload_to="commerce/downloads/", blank=True)
+    file = models.FileField(
+        upload_to="commerce/downloads/", storage=paid_file_storage, blank=True,
+    )
 
     # Inventory (null = unlimited, for digital products)
     inventory_count = models.PositiveIntegerField(

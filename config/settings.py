@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -285,6 +286,10 @@ STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
+    # Files people pay for. Never put these in the public bucket.
+    "paid_files": {
+        "BACKEND": "apps.commerce.storage.PaidFileSystemStorage",
+    },
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
@@ -314,6 +319,24 @@ if env("AWS_STORAGE_BUCKET_NAME", default=""):
     # Give a same-named upload a new name, as local storage does. The
     # default replaces the existing file, even another user's.
     AWS_S3_FILE_OVERWRITE = False
+
+    # Paid files need a bucket with no public access. Without one they stay
+    # on the server's own disk.
+    AWS_PRIVATE_BUCKET_NAME = env("AWS_PRIVATE_BUCKET_NAME", default="")
+    if AWS_PRIVATE_BUCKET_NAME == AWS_STORAGE_BUCKET_NAME:
+        raise ImproperlyConfigured(
+            "AWS_PRIVATE_BUCKET_NAME must not be the public AWS_STORAGE_BUCKET_NAME."
+        )
+    if AWS_PRIVATE_BUCKET_NAME:
+        STORAGES["paid_files"] = {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": AWS_PRIVATE_BUCKET_NAME,
+                "default_acl": None,
+                "custom_domain": None,
+                "querystring_auth": True,  # links are signed and expire
+            },
+        }
 
 # ---------------------------------------------------------------------------
 # Stripe

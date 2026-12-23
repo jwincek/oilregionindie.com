@@ -8,6 +8,7 @@ urlpatterns = [
     # Creator product management
     path("my-products/", views.my_products, name="my_products"),
     path("my-products/add/", views.create_product, name="create_product"),
+    path("my-products/file/<path:name>", views.product_file, name="product_file"),
     path("my-products/<uuid:pk>/edit/", views.edit_product, name="edit_product"),
     path("my-products/<uuid:pk>/images/", views.product_images, name="product_images"),
     path("my-products/<uuid:pk>/images/add/", views.add_product_image, name="add_product_image"),

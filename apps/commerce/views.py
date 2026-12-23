@@ -4,7 +4,7 @@ import logging
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core import signing
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -372,6 +372,19 @@ def edit_product(request, pk):
         "profile": profile,
         "product": product,
     })
+
+
+@login_required
+@require_GET
+def product_file(request, name):
+    """Let a seller, or staff, open the file attached to a product."""
+    products = Product.objects.filter(file=name)
+    if not request.user.is_staff:
+        products = products.filter(creator__user=request.user)
+    product = products.first()
+    if product is None:
+        raise Http404
+    return FileResponse(product.file.open("rb"), as_attachment=True)
 
 
 @login_required

@@ -169,6 +169,11 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
+    # Paid files. The app serves these after checking the purchase.
+    location /media/commerce/downloads/ {
+        return 404;
+    }
+
     location /media/ {
         alias /app/media/;
         expires 7d;
