@@ -8,12 +8,9 @@ Absolute URLs use WAGTAILADMIN_BASE_URL (the site's canonical base),
 so no request is needed.
 """
 
-from django.conf import settings
 from django.utils.html import strip_tags
 
-
-def site_url(path):
-    return settings.WAGTAILADMIN_BASE_URL.rstrip("/") + (path or "")
+from .site_url import site_url
 
 
 def _image(img):

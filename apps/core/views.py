@@ -8,6 +8,7 @@ from .forms import ProfileAvailabilityForm
 from .models import (
     ModerationEvent, Notification, ProfileAvailability, Report, UserProfile,
 )
+from .site_url import site_url
 
 
 def suspended(request):
@@ -403,9 +404,12 @@ def report_content(request):
     admin_emails = [email for _, email in getattr(conf, "ADMINS", [])]
     if admin_emails:
         site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
+        # content_url comes from the form. Only a real path is safe to join to
+        # our domain: "@evil.com" would turn it into a link to evil.com.
+        link = site_url(content_url) if content_url.startswith("/") else content_url
         send_mail(
             subject=f"[{site_name}] New {content_type} report",
-            message=f"A {content_type} has been reported.\n\nReason: {reason}\n\nURL: {content_url}",
+            message=f"A {content_type} has been reported.\n\nReason: {reason}\n\nURL: {link}",
             from_email=None,
             recipient_list=admin_emails,
             fail_silently=True,
@@ -544,7 +548,7 @@ def request_removal(request, profile_type, slug):
         send_mail(
             subject=f"[{site_name}] Removal request: {name}",
             message=(
-                f"A removal request was submitted for {profile_type} '{name}' ({url}).\n\n"
+                f"A removal request was submitted for {profile_type} '{name}' ({site_url(url)}).\n\n"
                 f"Reason: {reason}\n\nFrom: {sender}"
             ),
             from_email=None,
@@ -590,7 +594,7 @@ def request_claim(request, profile_type, slug):
             message=(
                 f"{request.user.username} ({request.user.email}) says the "
                 f"{profile_type} profile \"{name}\" is theirs.\n\n"
-                f"Profile: {profile.get_absolute_url()}\n"
+                f"Profile: {site_url(profile.get_absolute_url())}\n"
                 f"Claim contact on file: {profile.claim_contact_email or '(none)'}\n\n"
                 f"To approve: verify it's really them, then set the profile's "
                 f"user to their account in the Django admin."

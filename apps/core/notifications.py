@@ -4,8 +4,10 @@ Emails and in-app notifications about profile review.
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.urls import reverse
 
 from .models import Notification
+from .site_url import site_url
 
 
 def _profile_type(profile):
@@ -22,6 +24,10 @@ def notify_admin_profile_submitted(profile):
     name = str(profile)
 
     site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
+    admin_path = reverse(
+        f"admin:{profile._meta.app_label}_{profile._meta.model_name}_change",
+        args=[profile.pk],
+    )
     subject = f"[{site_name}] New {profile_type} profile submitted: {name}"
     message = (
         f"A new {profile_type.lower()} profile has been submitted for review.\n\n"
@@ -29,7 +35,7 @@ def notify_admin_profile_submitted(profile):
         f"Slug: {profile.slug}\n"
         f"Submitted by: {profile.user.email if profile.user else '(unclaimed profile)'}\n\n"
         f"Review it in the Django admin:\n"
-        f"  /admin/{profile_type.lower()}s/{profile_type.lower()}profile/{profile.pk}/change/"
+        f"  {site_url(admin_path)}"
     )
 
     # Send to all ADMINS, fall back to DEFAULT_FROM_EMAIL recipient
@@ -74,7 +80,7 @@ def notify_profile_approved(profile):
         message=(
             f"Great news — your {profile_type} profile \"{name}\" has been approved "
             f"and is now visible in the directory.\n\n"
-            f"View your profile: {url}\n\n"
+            f"View your profile: {site_url(url)}\n\n"
             f"You can continue editing your profile, adding media, setting availability, "
             f"and managing social links at any time.\n\n"
             f"Welcome to the community!\n"

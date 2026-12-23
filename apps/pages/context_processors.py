@@ -9,7 +9,7 @@ def site_settings(request):
         "site_branding": branding,
         "SITE_NAME": branding.site_name or getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub"),
         # Canonical absolute base (no trailing slash) for OpenGraph image
-        # URLs — matches apps.core.seo.site_url so OG and JSON-LD agree.
+        # URLs — matches apps.core.site_url so OG and JSON-LD agree.
         "CANONICAL_BASE_URL": getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/"),
         "STRIPE_PUBLIC_KEY": getattr(settings, "STRIPE_PUBLIC_KEY", ""),
         "SOFT_LAUNCH": getattr(settings, "SOFT_LAUNCH", False),
