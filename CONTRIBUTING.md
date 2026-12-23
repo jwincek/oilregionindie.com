@@ -43,6 +43,22 @@ For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `pyt
 3. Run `lint-imports` and `python manage.py test --parallel auto`. If you touched models, also run `python manage.py makemigrations --check --dry-run`.
 4. Open a pull request, with `Fixes #N` if it closes an issue. The test suite (on PostgreSQL) and the production image build must both pass before it can merge.
 
+## Dependencies
+
+`requirements.txt` and `requirements-dev.txt` are lock files: they list the exact version and checksum of every package, so each build installs the same thing. Don't edit them by hand.
+
+To add a dependency or change its range, edit `requirements.in` (needed in production) or `requirements-dev.in` (development and tests), then rebuild both files, in this order:
+
+```bash
+pip install pip-tools
+pip-compile --generate-hashes --strip-extras --allow-unsafe requirements.in
+pip-compile --generate-hashes --strip-extras --allow-unsafe requirements-dev.in
+```
+
+Other packages keep their locked versions. To update one, add `--upgrade-package <name>` to both commands. Use Python 3.13, the version production runs. A test fails if the files get out of step.
+
+Dependabot proposes updates weekly.
+
 ## Project Conventions
 
 These aren't obvious from reading the code and save you from style-nit feedback in code review.

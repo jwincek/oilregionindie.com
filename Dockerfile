@@ -7,7 +7,8 @@ WORKDIR /app
 
 # Python dependencies — every compiled package ships manylinux wheels
 # for this Python version (psycopg[binary] bundles libpq), so no
-# compiler toolchain is installed in the image.
+# compiler toolchain is installed in the image. The file locks exact
+# versions with checksums, which pip verifies.
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 

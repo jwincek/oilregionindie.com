@@ -55,7 +55,8 @@ oilregion-hub/
 ├── static/                 # JS, SVG icons, favicon
 ├── docker-compose.yml
 ├── Dockerfile
-└── requirements.txt
+├── requirements.in         # Dependencies: edit this one
+└── requirements.txt        # Locked versions, generated from it
 ```
 
 ## Tech Stack
