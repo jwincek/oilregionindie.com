@@ -22,13 +22,10 @@ ignored_imports =
     apps.core.tests.** -> apps.**
     # Forwards the digest job's old path, which Django Q stores in the database.
     apps.core.tasks -> apps.hub.tasks
-    # Existing violations, to be worked down. Do not add to this list: put code
-    # that needs a feature app in that app, or in apps.hub if it combines
-    # several. The linter fails on entries that no longer match anything, so
-    # delete each one as its import goes away.
+    # The setup wizard configures the whole site, branding included.
     apps.core.management.commands.setup -> apps.pages.models
-    apps.core.views -> apps.creators.models
-    apps.core.views -> apps.venues.models
+    # Both of the above are deliberate. Rather than add to them, put code that
+    # needs a feature app in that app, or in apps.hub if it combines several.
 
 [importlinter:contract:hub-is-the-top]
 name = nothing imports hub

@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
@@ -9,6 +9,7 @@ from .forms import ProfileAvailabilityForm
 from .models import (
     ModerationEvent, Notification, ProfileAvailability, Report, UserProfile,
 )
+from .profile_types import all_profile_types, get_profile_type
 from .site_url import site_url
 
 
@@ -28,6 +29,19 @@ def welcome(request):
 
 
 # ---------------------------------------------------------------------------
+# Profiles of any registered type
+# ---------------------------------------------------------------------------
+
+
+def _get_profile_or_404(profile_type, slug, **filters):
+    """The profile with this slug, for a type key such as "creator"."""
+    kind = get_profile_type(profile_type)
+    if kind is None:
+        raise Http404
+    return get_object_or_404(kind.model, slug=slug, **filters)
+
+
+# ---------------------------------------------------------------------------
 # Follow / Unfollow
 # ---------------------------------------------------------------------------
 
@@ -36,67 +50,47 @@ def welcome(request):
 @require_POST
 def follow_creator(request, slug):
     """Follow or unfollow a creator profile."""
-    from apps.creators.models import CreatorProfile
-    creator = get_object_or_404(CreatorProfile, slug=slug, publish_status="published")
-    if creator.user and is_blocked_between(request.user, creator.user):
-        return redirect(creator.get_absolute_url())
-    profile = request.user.profile
-
-    if profile.followed_creators.filter(pk=creator.pk).exists():
-        profile.followed_creators.remove(creator)
-        following = False
-    else:
-        profile.followed_creators.add(creator)
-        following = True
-        # Create notification for the creator
-        Notification.objects.create(
-            recipient=creator.user,
-            actor=request.user,
-            notification_type=Notification.NotificationType.FOLLOW,
-            message=f"{profile.get_display_name()} started following you",
-            url=creator.get_absolute_url(),
-        )
-
-    if request.htmx:
-        return render(request, "includes/_follow_button.html", {
-            "target": creator,
-            "following": following,
-            "follow_url_name": "follow_creator",
-        })
-    return redirect(creator.get_absolute_url())
+    creator = _get_profile_or_404("creator", slug, publish_status="published")
+    return _toggle_follow(request, "creator", creator, followed="you")
 
 
 @login_required
 @require_POST
 def follow_venue(request, slug):
     """Follow or unfollow a venue profile."""
-    from apps.venues.models import VenueProfile
-    venue = get_object_or_404(VenueProfile, slug=slug, publish_status="published")
-    if venue.user and is_blocked_between(request.user, venue.user):
-        return redirect(venue.get_absolute_url())
-    profile = request.user.profile
+    venue = _get_profile_or_404("venue", slug, publish_status="published")
+    return _toggle_follow(request, "venue", venue, followed=str(venue))
 
-    if profile.followed_venues.filter(pk=venue.pk).exists():
-        profile.followed_venues.remove(venue)
+
+def _toggle_follow(request, profile_type, target, followed):
+    """Follow or unfollow ``target``. ``followed`` is how the owner's
+    notification refers to it: "Ann started following <followed>"."""
+    if target.user and is_blocked_between(request.user, target.user):
+        return redirect(target.get_absolute_url())
+    profile = request.user.profile
+    follows = getattr(profile, get_profile_type(profile_type).follow_field)
+
+    if follows.filter(pk=target.pk).exists():
+        follows.remove(target)
         following = False
     else:
-        profile.followed_venues.add(venue)
+        follows.add(target)
         following = True
         Notification.objects.create(
-            recipient=venue.user,
+            recipient=target.user,
             actor=request.user,
             notification_type=Notification.NotificationType.FOLLOW,
-            message=f"{profile.get_display_name()} started following {venue.name}",
-            url=f"/venues/{venue.slug}/",
+            message=f"{profile.get_display_name()} started following {followed}",
+            url=target.get_absolute_url(),
         )
 
     if request.htmx:
         return render(request, "includes/_follow_button.html", {
-            "target": venue,
+            "target": target,
             "following": following,
-            "follow_url_name": "follow_venue",
+            "follow_url_name": f"follow_{profile_type}",
         })
-    return redirect(venue.get_absolute_url())
+    return redirect(target.get_absolute_url())
 
 
 # ---------------------------------------------------------------------------
@@ -126,52 +120,37 @@ def _toggle_block(request, owner):
 
 def _sever_follows(user_a, user_b):
     """Remove any follow relationships between two users, both directions."""
-    from apps.creators.models import CreatorProfile
-    from apps.venues.models import VenueProfile
-
-    a, b = user_a.profile, user_b.profile
-    a_creators = CreatorProfile.objects.filter(user=user_a)
-    a_venues = VenueProfile.objects.filter(user=user_a)
-    b_creators = CreatorProfile.objects.filter(user=user_b)
-    b_venues = VenueProfile.objects.filter(user=user_b)
-    a.followed_creators.remove(*b_creators)
-    a.followed_venues.remove(*b_venues)
-    b.followed_creators.remove(*a_creators)
-    b.followed_venues.remove(*a_venues)
+    for kind in all_profile_types():
+        for follower, owner in ((user_a, user_b), (user_b, user_a)):
+            follows = getattr(follower.profile, kind.follow_field)
+            follows.remove(*kind.model.objects.filter(user=owner))
 
 
 @login_required
 @require_POST
 def block_creator(request, slug):
     """Block or unblock the owner of a creator profile."""
-    from apps.creators.models import CreatorProfile
-    creator = get_object_or_404(CreatorProfile, slug=slug, publish_status="published")
-    if not creator.user or creator.user == request.user:
-        from django.http import Http404
-        raise Http404
-    blocked = _toggle_block(request, creator.user)
-    if request.htmx:
-        return render(request, "includes/_block_button.html", {
-            "target": creator, "blocked": blocked, "block_url_name": "block_creator",
-        })
-    return redirect(creator.get_absolute_url())
+    return _block_profile_owner(request, "creator", slug)
 
 
 @login_required
 @require_POST
 def block_venue(request, slug):
     """Block or unblock the owner of a venue profile."""
-    from apps.venues.models import VenueProfile
-    venue = get_object_or_404(VenueProfile, slug=slug, publish_status="published")
-    if not venue.user or venue.user == request.user:
-        from django.http import Http404
+    return _block_profile_owner(request, "venue", slug)
+
+
+def _block_profile_owner(request, profile_type, slug):
+    target = _get_profile_or_404(profile_type, slug, publish_status="published")
+    if not target.user or target.user == request.user:
         raise Http404
-    blocked = _toggle_block(request, venue.user)
+    blocked = _toggle_block(request, target.user)
     if request.htmx:
         return render(request, "includes/_block_button.html", {
-            "target": venue, "blocked": blocked, "block_url_name": "block_venue",
+            "target": target, "blocked": blocked,
+            "block_url_name": f"block_{profile_type}",
         })
-    return redirect(venue.get_absolute_url())
+    return redirect(target.get_absolute_url())
 
 
 # ---------------------------------------------------------------------------
@@ -211,10 +190,7 @@ def add_availability(request, profile_type, slug):
         form = ProfileAvailabilityForm(request.POST, profile_type=profile_type)
         if form.is_valid():
             avail = form.save(commit=False)
-            if profile_type == "creator":
-                avail.creator = profile
-            else:
-                avail.venue = profile
+            setattr(avail, profile_type, profile)
             avail.save()
             return render(request, "includes/_availability_list.html",
                           _get_availability_context(profile, profile_type))
@@ -269,13 +245,8 @@ def delete_availability(request, profile_type, slug, pk):
 
 
 def _get_editable_profile(request, profile_type, slug):
-    """Get a creator or venue profile the user can edit."""
-    if profile_type == "creator":
-        from apps.creators.models import CreatorProfile
-        profile = get_object_or_404(CreatorProfile, slug=slug)
-    else:
-        from apps.venues.models import VenueProfile
-        profile = get_object_or_404(VenueProfile, slug=slug)
+    """Get a profile the user can edit, or None if they can't."""
+    profile = _get_profile_or_404(profile_type, slug)
     if not profile.can_be_edited_by(request.user):
         return None
     return profile
@@ -478,21 +449,6 @@ def submit_feedback(request):
 # ---------------------------------------------------------------------------
 
 
-def _resolve_profile(profile_type, slug):
-    """Return (object, display_name, url) for a creator/venue slug, or None."""
-    if profile_type == "creator":
-        from apps.creators.models import CreatorProfile
-        obj = CreatorProfile.objects.filter(slug=slug).first()
-        if obj:
-            return obj, obj.display_name, obj.get_absolute_url()
-    elif profile_type == "venue":
-        from apps.venues.models import VenueProfile
-        obj = VenueProfile.objects.filter(slug=slug).first()
-        if obj:
-            return obj, obj.name, obj.get_absolute_url()
-    return None
-
-
 def request_removal(request, profile_type, slug):
     """
     Anonymous-capable removal request for an unclaimed (admin-seeded)
@@ -501,12 +457,9 @@ def request_removal(request, profile_type, slug):
     emails admins, who verify and suppress. No account required (issue #90).
     """
     from django.contrib import messages as msg
-    from django.http import Http404
 
-    resolved = _resolve_profile(profile_type, slug)
-    if resolved is None:
-        raise Http404
-    _obj, name, url = resolved
+    profile = _get_profile_or_404(profile_type, slug)
+    name, url = str(profile), profile.get_absolute_url()
 
     if request.method != "POST":
         return render(request, "core/request_removal.html", {
@@ -580,18 +533,8 @@ def request_claim(request, profile_type, slug):
     from django.contrib import messages
     from django.core.mail import send_mail
 
-    from apps.creators.models import CreatorProfile
-    from apps.venues.models import VenueProfile
-
-    if profile_type == "creator":
-        profile = get_object_or_404(CreatorProfile, slug=slug, user__isnull=True)
-        name = profile.display_name
-    elif profile_type == "venue":
-        profile = get_object_or_404(VenueProfile, slug=slug, user__isnull=True)
-        name = profile.name
-    else:
-        from django.http import Http404
-        raise Http404
+    profile = _get_profile_or_404(profile_type, slug, user__isnull=True)
+    name = str(profile)
 
     admin_emails = [email for _, email in getattr(conf, "ADMINS", [])]
     site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
