@@ -99,6 +99,17 @@ def _confirm(label: str, default: bool = True) -> bool:
     return raw[0] == "y"
 
 
+def _default_base_url(current: str, allowed_hosts: str) -> str:
+    """Keep a real address; otherwise suggest one from the allowed hosts."""
+    if current and "localhost" not in current:
+        return current
+    for host in allowed_hosts.split(","):
+        host = host.strip().lstrip(".")
+        if host and host not in ("*", "localhost", "127.0.0.1"):
+            return f"https://{host}"
+    return current or "http://localhost:8000"
+
+
 class Command(BaseCommand):
     help = "Interactive setup wizard for first-time deploy and reconfiguration."
 
@@ -144,6 +155,12 @@ class Command(BaseCommand):
         env.set("DJANGO_ALLOWED_HOSTS", _prompt(
             "Allowed hosts (comma-separated)",
             env.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1"),
+        ))
+        env.set("WAGTAILADMIN_BASE_URL", _prompt(
+            "Site address, used for links in emails (with https://)",
+            _default_base_url(
+                env.get("WAGTAILADMIN_BASE_URL"), env.get("DJANGO_ALLOWED_HOSTS"),
+            ),
         ))
 
         soft_default = env.get("SOFT_LAUNCH", "False").lower() in ("true", "1", "yes")

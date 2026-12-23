@@ -135,6 +135,8 @@ WAGTAIL_SITE_NAME=Oil Region Creative Hub
 WAGTAILADMIN_BASE_URL=https://oilregionindie.com
 ```
 
+`WAGTAILADMIN_BASE_URL` is the site's public address. Links in emails are built from it, so include `https://`.
+
 ## 3. TLS / Reverse Proxy
 
 Production uses `docker/nginx.prod.conf`, which serves static/media and passes the upstream proxy's `X-Forwarded-Proto` / `X-Forwarded-For` headers through to Django (falling back to its own values when reached directly). Django trusts that header for HTTPS detection (`SECURE_PROXY_SSL_HEADER` in settings), so whatever terminates TLS must set it.
@@ -248,6 +250,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py check --depl
 | `oilregion.W005` / `W006` | Stripe keys are in test mode (`sk_test_*` / `pk_test_*`) — intentional during soft launch |
 | `oilregion.W007` | Cloudflare Turnstile not configured — signups unprotected from bots |
 | `oilregion.W008` | `SENTRY_DSN` not set — errors only surface in logs |
+| `oilregion.W011` | `WAGTAILADMIN_BASE_URL` is still localhost or has no `https://` — links in emails, including buyers' download links, won't work |
 
 Errors block startup; warnings are advisory. The wizard normally handles all of these, so failures usually mean someone hand-edited `.env` after the fact.
 
