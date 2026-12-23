@@ -9,6 +9,7 @@ urlpatterns = [
     path("calendar/", views.calendar_view, name="calendar"),
     path("past/", views.past, name="past"),
     path("create/", views.create, name="create"),
+    path("my-events/", views.my_events, name="my_events"),
     # Series (festivals, pop-up crawls) — before the slug catch-all
     path("series/<slug:slug>/", views.series_detail, name="series_detail"),
     # Booking requests

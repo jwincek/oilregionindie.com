@@ -16,6 +16,7 @@
             {% if event.is_published %}You can manage this event.{% else %}<strong>Draft.</strong> Only its organizers can see this page.{% endif %}
         </span>
         <span class="flex gap-4">
+            <a href="{% url 'events:my_events' %}" class="text-brand-600 font-medium hover:underline">My events</a>
             <a href="{% url 'events:edit' event.slug %}" class="text-brand-600 font-medium hover:underline">Edit</a>
             <a href="{% url 'events:duplicate' event.slug %}" class="text-brand-600 font-medium hover:underline">Duplicate</a>
         </span>

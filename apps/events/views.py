@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden
@@ -257,6 +258,23 @@ def past(request):
     ).select_related("venue").order_by("-start_datetime")
 
     return render(request, "events/past.html", {"events": events})
+
+
+@login_required
+@require_GET
+def my_events(request):
+    """The user's own events: drafts, upcoming, and past."""
+    now = timezone.now()
+    events = Event.editable_by(request.user).select_related("venue")
+    published = events.filter(is_published=True)
+    # An event still under way counts as upcoming.
+    not_over = Q(start_datetime__gte=now) | Q(end_datetime__gte=now)
+    past_events = published.exclude(not_over).order_by("-start_datetime")
+    return render(request, "events/my_events.html", {
+        "drafts": events.filter(is_published=False),
+        "upcoming": published.filter(not_over),
+        "past_page": Paginator(past_events, 20).get_page(request.GET.get("page")),
+    })
 
 
 @login_required
