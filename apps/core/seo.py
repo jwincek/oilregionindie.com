@@ -12,7 +12,10 @@ from .site_url import site_url
 
 
 def image_url(img):
-    return site_url(img.url) if img else None
+    """Full address of an uploaded image. Object storage already gives one."""
+    if not img:
+        return None
+    return img.url if img.url.startswith(("http://", "https://")) else site_url(img.url)
 
 
 def postal_address(addr):

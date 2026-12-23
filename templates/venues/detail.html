@@ -6,7 +6,7 @@
 {% block meta_description %}{{ venue.name }} — {{ venue.get_venue_type_display }} in {{ venue.city }}, {{ venue.state }}{% endblock %}
 {% block og_title %}{{ venue.name }}{% endblock %}
 {% block og_description %}{{ venue.get_venue_type_display }} in {{ venue.city }}, {{ venue.state }}{% endblock %}
-{% block og_image %}{% if venue.profile_image %}{{ CANONICAL_BASE_URL }}{{ venue.profile_image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image %}{% if venue.profile_image %}{% absolute_image_url venue.profile_image %}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block structured_data %}{% structured_data_script venue %}{% endblock %}
 
 {% block content %}

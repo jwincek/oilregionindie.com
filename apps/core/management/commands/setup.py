@@ -256,6 +256,11 @@ class Command(BaseCommand):
         env.set("AWS_S3_REGION_NAME", _prompt(
             "AWS_S3_REGION_NAME", env.get("AWS_S3_REGION_NAME", "us-east-1"),
         ))
+        env.set("AWS_S3_CUSTOM_DOMAIN", _prompt(
+            "AWS_S3_CUSTOM_DOMAIN (public domain for files; needed for R2, "
+            "otherwise optional)",
+            env.get("AWS_S3_CUSTOM_DOMAIN"),
+        ))
 
     # --------------------------------------------------------------- branding
     def _branding(self):
