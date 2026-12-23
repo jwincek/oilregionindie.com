@@ -9,7 +9,7 @@ A step-by-step guide to running Oil Region Creative Hub locally for development.
 - Git
 - (Optional) Docker and Docker Compose for containerized setup
 
-No JavaScript build tools are required. The frontend uses Tailwind CSS via CDN, HTMX, Alpine.js, and Leaflet.js — all loaded from script tags. Leaflet is included in `static/vendor/`.
+No JavaScript build tools are required. The frontend uses Tailwind CSS via CDN, HTMX, Alpine.js, and Leaflet.js — all loaded from script tags. Everything except Tailwind is included in `static/vendor/`.
 
 ## Local Setup
 
