@@ -280,7 +280,7 @@ def stats(request):
 
     profile = get_object_or_404(CreatorProfile, user=request.user)
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
 
     # View counts for the last 30 days

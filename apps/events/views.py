@@ -174,7 +174,7 @@ def calendar_view(request):
     from datetime import date
 
     # Get year/month from query params, default to current
-    today = timezone.now().date()
+    today = timezone.localdate()
     try:
         year = int(request.GET.get("year", today.year))
         month = int(request.GET.get("month", today.month))
@@ -182,7 +182,7 @@ def calendar_view(request):
         year, month = today.year, today.month
 
     # Clamp to reasonable range
-    if year < 2020 or year > 2030:
+    if year < 2020 or year > today.year + 5:
         year = today.year
     month = max(1, min(12, month))
 
@@ -202,7 +202,7 @@ def calendar_view(request):
     # Group events by day
     events_by_day = {}
     for event in events:
-        day = event.start_datetime.day
+        day = timezone.localtime(event.start_datetime).day
         events_by_day.setdefault(day, []).append(event)
 
     # Build calendar grid

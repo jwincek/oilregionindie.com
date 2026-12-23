@@ -3,12 +3,13 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
-from django.utils.text import slugify
 
 from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
 from wagtail.search import index
 
+from apps.core.image_utils import MAX_POSTER_SIZE, optimize_upload
+from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
 
@@ -50,18 +51,21 @@ class EventSeries(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.title)
-            slug = base_slug
-            counter = 1
-            while EventSeries.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-                slug = f"{base_slug}-{counter}"
-                counter += 1
-            self.slug = slug
+            self.slug = unique_slug(
+                self, self.title, EventSeries.objects.all(), fallback="series",
+            )
+        optimize_upload(self.poster_image, MAX_POSTER_SIZE)
         super().save(*args, **kwargs)
 
 
 class Event(index.Indexed, models.Model):
     """A concert, art show, maker market, festival, or other gathering."""
+
+    # First parts of the other addresses under /events/ (see urls.py).
+    RESERVED_SLUGS = frozenset({
+        "bookings", "calendar", "create", "endorse", "endorsement",
+        "my-events", "past", "series",
+    })
 
     class EventType(models.TextChoices):
         CONCERT = "concert", "Concert"
@@ -279,13 +283,11 @@ class Event(index.Indexed, models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.title)
-            slug = base_slug
-            counter = 1
-            while Event.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-                slug = f"{base_slug}-{counter}"
-                counter += 1
-            self.slug = slug
+            self.slug = unique_slug(
+                self, self.title, Event.objects.all(),
+                fallback="event", reserved=self.RESERVED_SLUGS,
+            )
+        optimize_upload(self.poster_image, MAX_POSTER_SIZE)
         super().save(*args, **kwargs)
 
     def can_be_edited_by(self, user):
@@ -674,5 +676,5 @@ class EventView(models.Model):
     def record_view(cls, event):
         """Increment today's view count for an event."""
         from django.utils import timezone
-        obj, _ = cls.objects.get_or_create(event=event, date=timezone.now().date())
+        obj, _ = cls.objects.get_or_create(event=event, date=timezone.localdate())
         cls.objects.filter(pk=obj.pk).update(count=models.F("count") + 1)

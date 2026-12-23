@@ -5,13 +5,13 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator, URLValidator
 from django.db import models
 from django.urls import reverse
-from django.utils.text import slugify
 
 from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
 from wagtail.search import index
 
 from apps.core.models import Address, PublishableProfile, SocialPlatform
+from apps.core.slugs import unique_slug
 
 from .seo import venue_ld
 
@@ -37,7 +37,7 @@ class Amenity(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name, Amenity.objects.all(), fallback="amenity")
         super().save(*args, **kwargs)
 
 
@@ -51,6 +51,8 @@ class VenueProfile(PublishableProfile, index.Indexed):
     A venue, gallery, cafe, bar, or community space that hosts events.
     Inherits slug, images, publishing, Stripe, and permissions from PublishableProfile.
     """
+
+    RESERVED_SLUGS = frozenset({"setup"})  # /venues/setup/
 
     class VenueType(models.TextChoices):
         BAR = "bar", "Bar"

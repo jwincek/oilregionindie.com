@@ -119,6 +119,10 @@ class VenueProfileForm(forms.ModelForm):
             self.save_m2m()
         return venue
 
+    def clean_name(self):
+        # Used in email subjects, which can't contain line breaks.
+        return " ".join(self.cleaned_data["name"].split())
+
     def clean_description(self):
         value = self.cleaned_data.get("description", "")
         if value:

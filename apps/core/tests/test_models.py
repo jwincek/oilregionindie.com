@@ -212,17 +212,17 @@ class UserProfileModelTest(TestCase):
         self.assertEqual(user.profile.get_display_name(), "Jerome")
         self.assertEqual(str(user.profile), "Jerome")
 
-    def test_display_name_falls_back_to_email_prefix(self):
+    def test_display_name_falls_back_to_username_not_email(self):
         user = User.objects.create_user(
-            username="fallback", email="jerome.wincek@example.com", password="test123"
+            username="fallback", email="private.person@example.com", password="test123"
         )
-        self.assertEqual(user.profile.get_display_name(), "jerome.wincek")
+        self.assertEqual(user.profile.get_display_name(), "fallback")
 
-    def test_display_name_falls_back_to_user_pk(self):
+    def test_display_name_hides_an_email_used_as_username(self):
         user = User.objects.create_user(
-            username="noemail", email="", password="test123"
+            username="someone@example.com", email="someone@example.com", password="test123"
         )
-        self.assertIn("User", user.profile.get_display_name())
+        self.assertEqual(user.profile.get_display_name(), "someone")
 
     def test_defaults(self):
         user = User.objects.create_user(

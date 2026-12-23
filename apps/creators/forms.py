@@ -71,6 +71,10 @@ class CreatorProfileForm(forms.ModelForm):
             )
         return value
 
+    def clean_display_name(self):
+        # Used in email subjects, which can't contain line breaks.
+        return " ".join(self.cleaned_data["display_name"].split())
+
     def clean_other_skills(self):
         return self._check_blocked_words("other_skills")
 

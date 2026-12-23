@@ -1,9 +1,11 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
-from django.utils.text import slugify
 from wagtail.search import index
+
+from apps.core.slugs import unique_slug
 
 
 class Tag(models.Model):
@@ -20,7 +22,7 @@ class Tag(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            self.slug = unique_slug(self, self.name, Tag.objects.all(), fallback="tag")
         super().save(*args, **kwargs)
 
 
@@ -78,3 +80,8 @@ class CommunityPost(index.Indexed, models.Model):
 
     def __str__(self):
         return self.title or f"Post by {self.author}"
+
+    @property
+    def was_edited(self):
+        # Both times are set separately on the first save, a moment apart.
+        return self.updated_at - self.created_at > timedelta(seconds=5)
