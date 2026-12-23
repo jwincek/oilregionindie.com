@@ -26,6 +26,7 @@ urlpatterns = [
     # Events (slug-based — must be last)
     path("<slug:slug>/", views.detail, name="detail"),
     path("<slug:slug>/edit/", views.edit, name="edit"),
+    path("<slug:slug>/duplicate/", views.duplicate, name="duplicate"),
     path("<slug:slug>/rsvp/", views.rsvp, name="rsvp"),
     path("<slug:slug>/ics/", views.event_ics, name="ics"),
     # Lineup management (HTMX)
