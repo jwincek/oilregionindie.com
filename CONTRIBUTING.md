@@ -53,7 +53,7 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 - **Function-based views**, not class-based. Match what's there.
 - **HTMX partials are prefixed with `_`** (e.g., `_creator_list.html`). Views check `request.htmx` to decide which template to render.
 - **Reusable template includes live in `templates/includes/`** — `_follow_button.html`, `_report_button.html`, `_searchable_select.html`, `_multi_select.html`, `_availability_list.html`, `_unpublished_reminder.html`.
-- **Notifications** — use `apps.core.models.Notification` for in-app, `apps.core.notifications` for email.
+- **Notifications** — create in-app ones with `apps.core.models.Notification`. Functions that send them, with any email, live in the `notifications.py` of the app they concern: `apps.events` for bookings and events, `apps.core` for profile review.
 - **Image optimization** — `apps.core.image_utils.optimize_image()` auto-resizes uploads in model `save()` methods.
 - **Prices in cents** — stored as integers, exposed as dollars via form proxy fields (`price_dollars`, `shipping_dollars`, `bundle_price_dollars`).
 - **Seed data is idempotent** — `seed_data` uses `get_or_create` for taxonomy.
