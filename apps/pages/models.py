@@ -25,6 +25,9 @@ class SiteBranding(BaseGenericSetting):
     later under Settings → Site branding.
     """
 
+    # Every page may show these, so load them with the settings.
+    select_related = ["logo", "og_image"]
+
     site_name = models.CharField(
         max_length=120,
         default="Oil Region Creative Hub",
@@ -40,7 +43,8 @@ class SiteBranding(BaseGenericSetting):
     tagline = models.CharField(
         max_length=200,
         blank=True,
-        help_text="Short phrase used in social/OG meta tags.",
+        help_text="Describes the site in search results and under shared links, "
+                  "on pages without a description of their own.",
     )
     origin_story = models.TextField(
         blank=True,
@@ -59,6 +63,8 @@ class SiteBranding(BaseGenericSetting):
         null=True, blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
+        help_text="Replaces the site name in the menu bar, which is dark. "
+                  "Shown up to 40 pixels high.",
     )
     og_image = models.ForeignKey(
         "wagtailimages.Image",

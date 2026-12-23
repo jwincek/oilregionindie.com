@@ -1,10 +1,16 @@
+{% load wagtailimages_tags %}
 <nav class="bg-ink-800 text-white" x-data="{ mobileOpen: false }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
             <!-- Logo / Brand -->
             <div class="flex items-center">
                 <a href="/" class="font-display font-bold text-xl text-brand-300 hover:text-brand-200 transition">
+                    {% if site_branding.logo %}
+                    {% image site_branding.logo max-440x80 as logo %}
+                    <img src="{{ logo.url }}" width="{{ logo.width }}" height="{{ logo.height }}" alt="{{ SITE_NAME }}" class="h-10 w-auto max-w-[220px] object-contain">
+                    {% else %}
                     {{ SITE_NAME }}
+                    {% endif %}
                 </a>
             </div>
 
