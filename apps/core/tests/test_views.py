@@ -272,6 +272,29 @@ class AvailabilityViewsTest(TestCase):
             ProfileAvailability.objects.filter(pk=avail.pk).exists()
         )
 
+    def _someone_elses_flag(self):
+        other = make_creator(user=self.stranger)
+        return ProfileAvailability.objects.create(
+            creator=other, availability_type=self.avail_type, note="theirs",
+        )
+
+    def test_edit_404_for_another_profiles_flag(self):
+        flag = self._someone_elses_flag()
+        self.client.force_login(self.owner)
+        r = self.client.post(self.url_edit(flag.pk), {
+            "availability_type": self.avail_type.pk, "note": "changed",
+        })
+        self.assertEqual(r.status_code, 404)
+        flag.refresh_from_db()
+        self.assertEqual(flag.note, "theirs")
+
+    def test_delete_404_for_another_profiles_flag(self):
+        flag = self._someone_elses_flag()
+        self.client.force_login(self.owner)
+        r = self.client.post(self.url_delete(flag.pk))
+        self.assertEqual(r.status_code, 404)
+        self.assertTrue(ProfileAvailability.objects.filter(pk=flag.pk).exists())
+
     def test_delete_403_for_non_owner(self):
         avail = ProfileAvailability.objects.create(
             creator=self.creator, availability_type=self.avail_type,

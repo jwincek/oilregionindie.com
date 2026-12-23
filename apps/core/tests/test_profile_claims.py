@@ -153,3 +153,39 @@ class AdoptGuestMembershipsActionTest(TestCase):
         self.assertEqual(matching.guest_name, "")
         duplicate_guest.refresh_from_db()
         self.assertIsNone(duplicate_guest.member)  # skipped — real row exists
+
+
+class UnclaimedProfileInteractionTest(TestCase):
+    """An unclaimed profile has no owner to notify. These actions still work."""
+
+    def setUp(self):
+        self.creator = make_unclaimed_creator()
+        self.venue = make_unclaimed_venue()
+        self.user = make_user()
+        self.client.force_login(self.user)
+
+    def test_can_follow_creator(self):
+        r = self.client.post(reverse("follow_creator", args=[self.creator.slug]))
+        self.assertRedirects(r, self.creator.get_absolute_url())
+        self.assertIn(self.creator, self.user.profile.followed_creators.all())
+
+    def test_can_follow_venue(self):
+        r = self.client.post(reverse("follow_venue", args=[self.venue.slug]))
+        self.assertRedirects(r, self.venue.get_absolute_url())
+        self.assertIn(self.venue, self.user.profile.followed_venues.all())
+
+    def test_can_endorse_venue(self):
+        mine = make_creator(user=self.user)
+        r = self.client.post(
+            reverse("events:endorse", args=[mine.slug, self.venue.slug]), {"body": "Great room"},
+        )
+        self.assertRedirects(r, self.venue.get_absolute_url())
+        self.assertEqual(self.venue.endorsements.count(), 1)
+
+    def test_can_endorse_creator(self):
+        mine = make_venue(user=self.user)
+        r = self.client.post(
+            reverse("events:endorse", args=[self.creator.slug, mine.slug]), {"body": "Great set"},
+        )
+        self.assertRedirects(r, self.creator.get_absolute_url())
+        self.assertEqual(self.creator.endorsements.count(), 1)

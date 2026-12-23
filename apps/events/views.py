@@ -758,9 +758,9 @@ def endorse(request, creator_slug, venue_slug):
             endorsement.author = request.user
             endorsement.save()
 
-            # Notify the other party
+            # Notify the other party, unless their profile is unclaimed
             from apps.core.models import Notification
-            if is_creator_side:
+            if is_creator_side and venue.user:
                 Notification.objects.create(
                     recipient=venue.user,
                     actor=request.user,
@@ -768,7 +768,7 @@ def endorse(request, creator_slug, venue_slug):
                     message=f"{creator.display_name} endorsed {venue.name}",
                     url=f"/venues/{venue.slug}/",
                 )
-            else:
+            elif not is_creator_side and creator.user:
                 Notification.objects.create(
                     recipient=creator.user,
                     actor=request.user,
