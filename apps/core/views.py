@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .blocks import is_blocked_between
 from .forms import ProfileAvailabilityForm
 from .models import (
-    ModerationEvent, Notification, ProfileAvailability, Report, UserProfile,
+    ModerationEvent, Notification, Report, UserProfile,
 )
 from .profile_types import all_profile_types, get_profile_type
 from .site_url import site_url
@@ -76,13 +76,14 @@ def _toggle_follow(request, profile_type, target, followed):
     else:
         follows.add(target)
         following = True
-        Notification.objects.create(
-            recipient=target.user,
-            actor=request.user,
-            notification_type=Notification.NotificationType.FOLLOW,
-            message=f"{profile.get_display_name()} started following {followed}",
-            url=target.get_absolute_url(),
-        )
+        if target.user:  # unclaimed profiles have no owner to notify
+            Notification.objects.create(
+                recipient=target.user,
+                actor=request.user,
+                notification_type=Notification.NotificationType.FOLLOW,
+                message=f"{profile.get_display_name()} started following {followed}",
+                url=target.get_absolute_url(),
+            )
 
     if request.htmx:
         return render(request, "includes/_follow_button.html", {
@@ -211,7 +212,7 @@ def edit_availability(request, profile_type, slug, pk):
     if profile is None:
         from django.http import HttpResponseForbidden
         return HttpResponseForbidden()
-    avail = get_object_or_404(ProfileAvailability, pk=pk)
+    avail = get_object_or_404(profile.availabilities, pk=pk)
 
     if request.method == "POST":
         form = ProfileAvailabilityForm(request.POST, instance=avail, profile_type=profile_type)
@@ -238,7 +239,7 @@ def delete_availability(request, profile_type, slug, pk):
     if profile is None:
         from django.http import HttpResponseForbidden
         return HttpResponseForbidden()
-    avail = get_object_or_404(ProfileAvailability, pk=pk)
+    avail = get_object_or_404(profile.availabilities, pk=pk)
     avail.delete()
     return render(request, "includes/_availability_list.html",
                   _get_availability_context(profile, profile_type))
