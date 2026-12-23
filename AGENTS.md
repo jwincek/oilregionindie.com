@@ -39,7 +39,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 
 - **`main` is PR-only.** Work on a branch. Both CI checks (test suite, production image build) must pass.
 - **Views are function-based.** HTMX partials are templates prefixed with `_`; views check `request.htmx` to choose one.
-- **There is no JavaScript build step.** Libraries load from CDNs, except Leaflet, which is in `static/vendor/`.
+- **There is no JavaScript build step.** HTMX, Alpine.js, and Leaflet are in `static/vendor/`; only Tailwind loads from a CDN.
 - **Do not add debounced `keyup` search.** It misbehaves on iOS/Safari. Text inputs submit explicitly; auto-submit on a `<select>` `change` is fine.
 - **Money is integer cents** (`price_cents`). Forms expose dollars through proxy fields.
 - **Dependencies are locked.** Edit `requirements.in` or `requirements-dev.in`, never the generated `.txt` files, then rebuild both (see Dependencies in [CONTRIBUTING.md](CONTRIBUTING.md)).

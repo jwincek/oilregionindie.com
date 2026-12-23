@@ -87,7 +87,7 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 - **Prices in cents** — stored as integers, exposed as dollars via form proxy fields (`price_dollars`, `shipping_dollars`, `bundle_price_dollars`).
 - **Seed data is idempotent** — `seed_data` uses `get_or_create` for taxonomy.
 - **Tests alongside apps** — each app has a `tests/` directory. The creators, venues, events, and commerce apps have a `helpers.py` of `make_*` factory functions; use those rather than building objects by hand.
-- **No JavaScript build step.** HTMX, Alpine.js, and Tailwind load from CDNs; Leaflet is served from `static/vendor/`. The only custom JS is `static/js/searchable-select.js`.
+- **No JavaScript build step.** HTMX, Alpine.js, and Leaflet are served from `static/vendor/`, and Tailwind loads from a CDN. To update a vendored library, add the new version's files and licence in a new folder, change the templates that use it, and delete the old folder. Dependabot doesn't watch these. The only custom JS is `static/js/searchable-select.js`.
 - **Default to `--parallel auto`** when running tests. The suite is parallel-safe (1,000+ tests, usually in under a minute).
 - **Measure coverage when adding tests.** Project ships a [.coveragerc](.coveragerc) tuned for parallel runs. Workflow: `coverage run manage.py test --parallel auto && coverage combine && coverage report`. Generate browsable HTML with `coverage html` (output goes to `htmlcov/`, gitignored).
 - **No debounced search inputs.** `keyup` triggers with a delay misbehave on iOS/Safari. Text search submits explicitly; auto-submit on a `<select>` `change` is fine.

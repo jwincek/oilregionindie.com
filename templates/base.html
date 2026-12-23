@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{% load theme_tags seo wagtailimages_tags %}
+{% load static theme_tags seo wagtailimages_tags %}
 <html lang="en" class="h-full">
 <head>
     <meta charset="utf-8">
@@ -103,11 +103,11 @@
     </script>
 
     <!-- HTMX -->
-    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="{% static 'vendor/htmx-2.0.4/htmx.min.js' %}"></script>
 
     <!-- Alpine.js (searchable-select must load before Alpine) -->
-    <script src="/static/js/searchable-select.js?v=2"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="{% static 'js/searchable-select.js' %}"></script>
+    <script defer src="{% static 'vendor/alpinejs-3.14.8/alpine.min.js' %}"></script>
 
     {% block extra_head %}{% endblock %}
     {% block structured_data %}{% endblock %}
