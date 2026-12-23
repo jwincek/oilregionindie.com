@@ -37,13 +37,17 @@ services:
     ports: ["127.0.0.1:8080:80"]
 ```
 
+**Keep `-p oilregion-smoke` on every command.** Without it, this stack gets the
+same project name as the dev stack and shares its volumes, so the `down -v` at the
+end would delete the dev database and uploaded media.
+
 ```bash
-POSTGRES_PASSWORD=x docker compose -f docker-compose.prod.yml -f <smoke> build
-POSTGRES_PASSWORD=x docker compose -f docker-compose.prod.yml -f <smoke> up -d --wait --wait-timeout 300
+POSTGRES_PASSWORD=x docker compose -p oilregion-smoke -f docker-compose.prod.yml -f <smoke> build
+POSTGRES_PASSWORD=x docker compose -p oilregion-smoke -f docker-compose.prod.yml -f <smoke> up -d --wait --wait-timeout 300
 # nginx requires the forwarded-proto header or Django SSL-redirects the request:
 curl -s -o /dev/null -w "%{http_code}\n" -H "Host: oilregion.test" -H "X-Forwarded-Proto: https" http://127.0.0.1:8080/
 # tear down (the -v drops the throwaway volumes):
-POSTGRES_PASSWORD=x docker compose -f docker-compose.prod.yml -f <smoke> down -v
+POSTGRES_PASSWORD=x docker compose -p oilregion-smoke -f docker-compose.prod.yml -f <smoke> down -v
 ```
 
 ## Path B — headless browser (for actual UI behavior)
@@ -74,5 +78,5 @@ itself as "Map container is already initialized" in the console.
 
 ## Adapting to a similar project
 
-Swap the smoke env vars, the compose file names, the ports, and the venv path.
+Swap the smoke env vars, the `-p` project name, the compose file names, the ports, and the venv path.
 Path B is project-agnostic apart from the dev-server command and URLs.
