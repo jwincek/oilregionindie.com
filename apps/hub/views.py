@@ -2,8 +2,10 @@
 Views that combine several feature apps: global search and the admin dashboard.
 """
 
+import logging
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -12,6 +14,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 from wagtail.search.backends import get_search_backend
+from wagtail.search.query import And, PlainText
 
 from apps.community.models import CommunityPost
 from apps.core.models import Report
@@ -19,10 +22,35 @@ from apps.creators.models import CreatorProfile
 from apps.events.models import BookingRequest, Event
 from apps.venues.models import VenueProfile
 
+logger = logging.getLogger(__name__)
+
 
 # ---------------------------------------------------------------------------
 # Global search
 # ---------------------------------------------------------------------------
+
+
+def _search_posts(backend, query, limit=8):
+    """
+    Posts containing every word, best match first, then partial matches
+    ("guitar" in "guitars"), newest first. The index only knows whole words,
+    and doesn't know posts made before update_index was last run.
+    """
+    posts = CommunityPost.objects.filter(parent__isnull=True)
+    # One subquery per word. A single PlainText(operator="and") would score a
+    # post near zero when its words are split between the title and the body.
+    words = [w for w in query.split() if any(c.isalnum() for c in w)][:10]
+    try:
+        ranked = list(
+            backend.search(And([PlainText(w) for w in words]), posts)[:limit]
+        ) if words else []
+    except Exception:
+        logger.exception("Post search index failed; using partial matches only")
+        ranked = []
+    partial = posts.filter(
+        Q(title__icontains=query) | Q(body__icontains=query)
+    ).exclude(pk__in=[post.pk for post in ranked]).order_by("-created_at")
+    return ranked + list(partial[:limit - len(ranked)])
 
 
 @require_GET
@@ -74,13 +102,8 @@ def search(request):
                 Q(title__icontains=query) | Q(description__icontains=query)
             ).select_related("venue").distinct()[:8]
 
-        # Community posts aren't Wagtail-indexed, use ORM search
-        results["posts"] = CommunityPost.objects.filter(
-            parent__isnull=True,
-        ).filter(
-            Q(title__icontains=query)
-            | Q(body__icontains=query)
-        ).select_related("author")[:8]
+        if settings.FEATURE_COMMUNITY:
+            results["posts"] = _search_posts(backend, query)
 
     total = sum(len(r) for r in results.values())
 
