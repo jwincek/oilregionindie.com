@@ -199,7 +199,10 @@ AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.5  # hours
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True
-AXES_LOCKOUT_TEMPLATE = None  # 403 with default body; branded page: issue #28
+# Trying again while locked out doesn't restart the 30 minutes.
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+AXES_USERNAME_CALLABLE = "apps.core.lockout.lockout_username"
+AXES_LOCKOUT_CALLABLE = "apps.core.lockout.lockout_response"
 
 # Data retention (issue #93). Routine change-history and stale notifications
 # age out on these windows; safety facts persist durably in ModerationEvent.
@@ -207,9 +210,6 @@ AXES_LOCKOUT_TEMPLATE = None  # 403 with default body; branded page: issue #28
 HISTORY_RETENTION_DAYS = env.int("HISTORY_RETENTION_DAYS", default=180)
 NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=90)
 RESOLVED_REPORT_RETENTION_DAYS = env.int("RESOLVED_REPORT_RETENTION_DAYS", default=365)
-# Allauth posts the identifier as "login" (it accepts either email or
-# username). Tell axes to pull the tracking key from that field.
-AXES_USERNAME_FORM_FIELD = "login"
 # Behind the production proxy chain REMOTE_ADDR is always nginx's container
 # IP. Without this, every visitor shares one lockout bucket and 5 bad
 # passwords lock a username out for everyone (trivial account-lockout DoS).

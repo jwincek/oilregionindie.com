@@ -1,53 +1,79 @@
 """
-Smoke test for django-axes brute-force lockout.
-
-We trust axes' own test suite to verify the lockout mechanics; this
-test exists just to confirm the wiring (INSTALLED_APPS, middleware
-order, authentication backend) holds together in *our* configuration
-and that a burst of failed logins against allauth's endpoint actually
-triggers axes' lockout response.
+Brute-force lockout, tested through allauth's real sign-in form: the parts
+that depend on our configuration, not axes' own mechanics.
 """
 
+from datetime import timedelta
+
+from axes.models import AccessAttempt
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 User = get_user_model()
 
 
 @override_settings(
-    # Allauth's signup confirmation is mandatory in production settings —
-    # we just want a user we can fail to authenticate against.
     ACCOUNT_EMAIL_VERIFICATION="none",
+    # allauth has its own short limit, which would hide whether axes works.
+    ACCOUNT_RATE_LIMITS=False,
 )
 class AxesLockoutTest(TestCase):
     def setUp(self):
-        from axes.utils import reset
-        reset()
-        self.addCleanup(reset)
-        self.user = User.objects.create_user(
-            username="locktest", email="locktest@example.com",
-            password="correct-password",
+        for name in ("LockTest", "other"):
+            User.objects.create_user(
+                username=name, email=f"{name.lower()}@example.com", password="correct-password",
+            )
+
+    def sign_in(self, login="LockTest", password="correct-password", **extra):
+        return self.client.post(
+            reverse("account_login"), {"login": login, "password": password}, **extra,
         )
 
-    def test_burst_of_failed_logins_triggers_lockout(self):
-        """Beyond AXES_FAILURE_LIMIT failures, allauth's login endpoint
-        must return a 4xx lockout response (axes uses 429 by default;
-        we accept any 403/429 to be tolerant of axes-version drift)."""
-        from axes.models import AccessAttempt
-        responses = []
-        # Two attempts past the limit — guarantees at least one is blocked
-        # regardless of whether axes locks at the limit-th or limit+1-th.
-        for _ in range(settings.AXES_FAILURE_LIMIT + 2):
-            responses.append(self.client.post(
-                reverse("account_login"),
-                {"login": "locktest", "password": "wrong"},
-            ).status_code)
-        # At least one response was a lockout response.
-        self.assertTrue(
-            any(code in (403, 429) for code in responses),
-            f"No lockout response observed in {responses}",
+    def fail(self, times, login="LockTest"):
+        for _ in range(times):
+            response = self.sign_in(login, "wrong")
+        return response
+
+    def signed_in(self):
+        return "_auth_user_id" in self.client.session
+
+    def test_lockout_page(self):
+        self.assertEqual(self.fail(settings.AXES_FAILURE_LIMIT - 1).status_code, 200)
+        response = self.fail(1)
+        self.assertTemplateUsed(response, "account/lockout.html")
+        self.assertContains(response, "30 minutes", status_code=429)
+        self.assertContains(response, reverse("account_reset_password"), status_code=429)
+
+    def test_correct_password_is_refused_while_locked(self):
+        self.fail(settings.AXES_FAILURE_LIMIT)
+        for login in ("LockTest", "locktest", "LockTest@example.com"):
+            self.assertEqual(self.sign_in(login).status_code, 429, login)
+            self.assertFalse(self.signed_in())
+
+    def test_username_and_email_share_one_count(self):
+        self.fail(settings.AXES_FAILURE_LIMIT - 1, "locktest")
+        self.assertEqual(self.fail(1, "locktest@example.com").status_code, 429)
+
+    def test_other_accounts_and_addresses_are_not_locked(self):
+        self.fail(settings.AXES_FAILURE_LIMIT)
+        self.assertEqual(self.sign_in("other").status_code, 302)
+        self.client.logout()
+        self.assertEqual(self.sign_in(REMOTE_ADDR="203.0.113.9").status_code, 302)
+
+    def test_retrying_does_not_extend_the_wait(self):
+        self.fail(settings.AXES_FAILURE_LIMIT)
+        AccessAttempt.objects.update(attempt_time=timezone.now() - timedelta(minutes=29))
+        self.assertEqual(self.fail(1).status_code, 429)
+        AccessAttempt.objects.update(
+            attempt_time=AccessAttempt.objects.get().attempt_time - timedelta(minutes=2),
         )
-        # And axes recorded the failures (so wiring is correct).
-        self.assertTrue(AccessAttempt.objects.exists())
+        self.sign_in()
+        self.assertTrue(self.signed_in())
+
+    def test_signing_in_clears_the_count(self):
+        self.fail(settings.AXES_FAILURE_LIMIT - 1, "locktest@example.com")
+        self.sign_in()
+        self.assertFalse(AccessAttempt.objects.exists())
