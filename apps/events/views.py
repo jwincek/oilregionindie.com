@@ -9,7 +9,6 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
-from apps.core.notifications import notify_booking_status_changed
 from apps.core.throttle import effective_limit, too_many_recent
 
 from .forms import (
@@ -19,6 +18,10 @@ from .forms import (
 from .models import (
     BookingFeedback, BookingRequest, Endorsement, Event, EventRSVP, EventSlot,
     EventView,
+)
+from .notifications import (
+    notify_booking_status_changed, notify_event_relocated,
+    notify_event_status_changed, notify_lineup_change,
 )
 
 
@@ -294,7 +297,6 @@ def edit(request, slug):
             if event.status != old_status and event.status in (
                 Event.Status.CANCELLED, Event.Status.POSTPONED,
             ):
-                from apps.core.notifications import notify_event_status_changed
                 notify_event_status_changed(event)
             # ... or moves somewhere else (issue #44). Snapshot where it
             # was so the listing can say "moved from X".
@@ -302,7 +304,6 @@ def edit(request, slug):
             if old_location and new_location and new_location != old_location:
                 event.previous_location = old_location
                 event.save(update_fields=["previous_location"])
-                from apps.core.notifications import notify_event_relocated
                 notify_event_relocated(event, old_location)
             return redirect("events:detail", slug=event.slug)
     else:
@@ -353,7 +354,6 @@ def add_slot(request, slug):
             slot = form.save(commit=False)
             slot.event = event
             slot.save()
-            from apps.core.notifications import notify_lineup_change
             notify_lineup_change(slot, "added", actor=request.user)
             return render(request, "events/_lineup.html", _lineup_context(event))
     else:
@@ -384,7 +384,6 @@ def edit_slot(request, slug, pk):
                 slot.status == EventSlot.Status.CANCELLED
                 and old_slot_status != EventSlot.Status.CANCELLED
             ):
-                from apps.core.notifications import notify_lineup_change
                 notify_lineup_change(slot, "cancelled", actor=request.user)
             return render(request, "events/_lineup.html", _lineup_context(event))
     else:
@@ -405,7 +404,6 @@ def delete_slot(request, slug, pk):
     if err:
         return err
     slot = get_object_or_404(EventSlot, pk=pk, event=event)
-    from apps.core.notifications import notify_lineup_change
     notify_lineup_change(slot, "removed", actor=request.user)
     slot.delete()
     return render(request, "events/_lineup.html", _lineup_context(event))

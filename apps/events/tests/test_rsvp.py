@@ -7,11 +7,11 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.core.models import Notification
-from apps.core.notifications import (
-    _event_notify_users, notify_event_relocated, notify_event_status_changed,
-)
 from apps.creators.tests.helpers import make_user
 from apps.events.models import Event, EventRSVP
+from apps.events.notifications import (
+    _event_notify_users, notify_event_relocated, notify_event_status_changed,
+)
 from apps.events.tests.helpers import make_event
 from apps.venues.tests.helpers import make_venue
 
