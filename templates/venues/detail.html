@@ -183,7 +183,7 @@
                         <a href="mailto:{{ contact.value }}" class="text-sm text-brand-600 hover:underline">{{ contact.value }}</a>
                         {% elif contact.method == "phone" %}
                         <a href="tel:{{ contact.value }}" class="text-sm text-brand-600 hover:underline">{{ contact.value }}</a>
-                        {% elif contact.method == "form" %}
+                        {% elif contact.method == "form" and contact.has_web_address %}
                         <a href="{{ contact.value }}" target="_blank" rel="noopener" class="text-sm text-brand-600 hover:underline">Contact Form</a>
                         {% endif %}
                         {% if contact.name %}

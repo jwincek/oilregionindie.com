@@ -222,6 +222,7 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_SIGNUP_REDIRECT_URL = "/welcome/"
 LOGIN_REDIRECT_URL = "/"
 ACCOUNT_LOGOUT_REDIRECT_URL = "/"
+ACCOUNT_ADAPTER = "apps.core.adapters.AccountAdapter"
 ACCOUNT_FORMS = {"signup": "apps.core.forms.TurnstileSignupForm"}
 
 # ---------------------------------------------------------------------------
