@@ -14,30 +14,38 @@ forbidden_modules =
     apps.commerce
     apps.community
     apps.pages
+    apps.hub
 # Imports inside functions count too: they avoid the circular-import crash,
 # not the dependency.
 ignored_imports =
     # Tests may build whatever fixtures they need.
     apps.core.tests.** -> apps.**
     # Existing violations, to be worked down. Do not add to this list: put code
-    # that needs a feature app in that app instead. The linter fails on entries
-    # that no longer match anything, so delete each one as its import goes away.
+    # that needs a feature app in that app, or in apps.hub if it combines
+    # several. The linter fails on entries that no longer match anything, so
+    # delete each one as its import goes away.
     apps.core.digest -> apps.community.models
     apps.core.digest -> apps.events.models
-    apps.core.feeds -> apps.events.models
-    apps.core.feeds -> apps.pages.models
     apps.core.management.commands.setup -> apps.pages.models
-    apps.core.map_views -> apps.creators.models
-    apps.core.map_views -> apps.events.models
-    apps.core.map_views -> apps.venues.models
     apps.core.notifications -> apps.creators.models
     apps.core.seo -> apps.creators.models
     apps.core.seo -> apps.events.models
     apps.core.seo -> apps.venues.models
-    apps.core.sitemaps -> apps.creators.models
-    apps.core.sitemaps -> apps.events.models
-    apps.core.sitemaps -> apps.venues.models
     apps.core.views -> apps.community.models
     apps.core.views -> apps.creators.models
     apps.core.views -> apps.events.models
     apps.core.views -> apps.venues.models
+
+[importlinter:contract:hub-is-the-top]
+name = nothing imports hub
+type = forbidden
+source_modules =
+    apps.core
+    apps.creators
+    apps.venues
+    apps.events
+    apps.commerce
+    apps.community
+    apps.pages
+forbidden_modules =
+    apps.hub

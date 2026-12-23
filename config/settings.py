@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "apps.commerce",
     "apps.community",
     "apps.pages",
+    "apps.hub",
 ]
 
 if DEBUG:

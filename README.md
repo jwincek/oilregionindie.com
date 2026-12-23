@@ -33,12 +33,12 @@ docker compose exec web python manage.py setup
 
 ```
 oilregion-hub/
-├── config/                 # Settings, URLs, sitemaps
+├── config/                 # Settings, URLs
 ├── apps/
 │   ├── core/               # UserProfile, Notification, Report, BlockedWord,
 │   │                         ProfileView, Address, Availability, theming,
 │   │                         facets, checks, digest, geocoding, image
-│   │                         optimization, feeds, middleware
+│   │                         optimization, middleware
 │   ├── creators/           # CreatorProfile, Discipline, Skill, Genre,
 │   │                         MediaItem, Memberships, Social Links, Embeds
 │   ├── venues/             # VenueProfile, VenueContact, VenueArea, Amenity
@@ -46,8 +46,9 @@ oilregion-hub/
 │   │                         BookingFeedback, Endorsement
 │   ├── commerce/           # Product, ProductGroup, Order, Stripe Connect
 │   ├── community/          # CommunityPost, Tag, likes
-│   └── pages/              # Wagtail CMS: HomePage, ContentPage, Blog,
-│                             SiteBranding settings snippet
+│   ├── pages/              # Wagtail CMS: HomePage, ContentPage, Blog,
+│   │                         SiteBranding settings snippet
+│   └── hub/                # Cross-app pages: map, RSS feeds, sitemap
 ├── themes/                 # Filesystem-based themes (default, midnight, …)
 ├── templates/              # Django templates + HTMX partials
 ├── static/                 # JS, SVG icons, favicon
