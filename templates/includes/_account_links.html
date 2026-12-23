@@ -1,0 +1,25 @@
+{# Signed-in links, shared by the desktop dropdown and the phone menu. #}
+{% if user.creator_profile %}
+<a href="{% url 'creators:edit' %}" class="{{ link_class }}">Edit Profile</a>
+<a href="{% url 'creators:stats' %}" class="{{ link_class }}">Profile Stats</a>
+{% else %}
+<a href="{% url 'creators:setup' %}" class="{{ link_class }}">Create Profile</a>
+{% endif %}
+<a href="{% url 'notifications' %}" class="{{ link_class }}">
+    Notifications{% if unread_notification_count %} <span class="bg-brand-600 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ unread_notification_count }}</span>{% endif %}
+</a>
+{% if user.creator_profile or user.venue_profiles.exists %}
+<a href="{% url 'events:booking_inbox' %}" class="{{ link_class }}">
+    Booking Requests{% if pending_booking_count %} <span class="bg-amber-500 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ pending_booking_count }}</span>{% endif %}
+</a>
+<a href="{% url 'events:create' %}" class="{{ link_class }}">Create Event</a>
+{% endif %}
+<a href="{% url 'events:my_events' %}" class="{{ link_class }}">My Events</a>
+{% if user.creator_profile and FEATURE_COMMERCE %}
+<a href="{% url 'commerce:my_products' %}" class="{{ link_class }}">My Products</a>
+{% endif %}
+<a href="{% url 'preferences' %}" class="{{ link_class }}">Preferences</a>
+{% if user.is_staff %}
+<a href="{% url 'admin_dashboard' %}" class="{{ link_class }}">Dashboard</a>
+{% endif %}
+<a href="{% url 'account_logout' %}" class="{{ link_class }}">Sign Out</a>

@@ -29,30 +29,7 @@
                     </button>
                     <div x-show="open" @click.away="open = false" x-transition
                          class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
-                        {% if user.creator_profile %}
-                        <a href="{% url 'creators:edit' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Edit Profile</a>
-                        <a href="{% url 'creators:stats' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Profile Stats</a>
-                        {% else %}
-                        <a href="{% url 'creators:setup' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Create Profile</a>
-                        {% endif %}
-                        <a href="{% url 'notifications' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">
-                            Notifications{% if unread_notification_count %} <span class="bg-brand-600 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ unread_notification_count }}</span>{% endif %}
-                        </a>
-                        {% if user.creator_profile or user.venue_profiles.exists %}
-                        <a href="{% url 'events:booking_inbox' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">
-                            Booking Requests{% if pending_booking_count %} <span class="bg-amber-500 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ pending_booking_count }}</span>{% endif %}
-                        </a>
-                        <a href="{% url 'events:create' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Create Event</a>
-                        {% endif %}
-                        <a href="{% url 'events:my_events' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">My Events</a>
-                        {% if user.creator_profile and FEATURE_COMMERCE %}
-                        <a href="{% url 'commerce:my_products' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">My Products</a>
-                        {% endif %}
-                        <a href="{% url 'preferences' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Preferences</a>
-                        {% if user.is_staff %}
-                        <a href="{% url 'admin_dashboard' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Dashboard</a>
-                        {% endif %}
-                        <a href="{% url 'account_logout' %}" class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50">Sign Out</a>
+                        {% include "includes/_account_links.html" with link_class="block px-4 py-2 text-sm text-ink-700 hover:bg-brand-50" %}
                     </div>
                 </div>
                 {% else %}
@@ -62,7 +39,7 @@
             </div>
 
             <!-- Mobile menu button -->
-            <button @click="mobileOpen = !mobileOpen" class="md:hidden text-ink-100 hover:text-white">
+            <button @click="mobileOpen = !mobileOpen" aria-label="Menu" :aria-expanded="mobileOpen" class="md:hidden text-ink-100 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path x-show="!mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     <path x-show="mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -78,9 +55,13 @@
             <a href="{% url 'venues:directory' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Venues</a>
             <a href="{% url 'events:listing' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Events</a>
             {% if FEATURE_COMMUNITY %}<a href="{% url 'community:index' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Community</a>{% endif %}
+            <a href="{% url 'map' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Map</a>
+            <a href="{% url 'search' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Search</a>
             {% if user.is_authenticated %}
-            <a href="{% url 'events:my_events' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">My Events</a>
-            <a href="{% url 'account_logout' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Sign Out</a>
+            <div class="border-t border-ink-700 pt-2 space-y-2">
+                <p class="text-ink-300 text-xs truncate">{{ user.get_short_name|default:user.email }}</p>
+                {% include "includes/_account_links.html" with link_class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1" %}
+            </div>
             {% else %}
             <a href="{% url 'account_login' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Sign In</a>
             <a href="{% url 'account_signup' %}" class="block text-brand-300 hover:text-brand-200 text-sm font-medium py-1">Join</a>
