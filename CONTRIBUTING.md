@@ -59,6 +59,19 @@ Other packages keep their locked versions. To update one, add `--upgrade-package
 
 Dependabot proposes updates weekly.
 
+## Releases
+
+For maintainers. Publishing a GitHub release runs the full test suite and boots the production stack from that tag. If both pass, it publishes an image for x86-64 and ARM servers to the GitHub Container Registry.
+
+1. Make sure `main` passes CI and has been deployed somewhere for a real check.
+2. Draft a release on GitHub with a new tag on `main`, such as `v0.2.0`. Before 1.0, raise the middle number for anything that needs action when upgrading, and the last number for fixes.
+3. Generate the notes, then write **Before you upgrade** at the top: new or changed settings, commands to run, moved templates, and migrations that are slow or can't be undone. Write "Nothing to do" if that's the case.
+4. Publish it, and check that the Release workflow finishes.
+
+For a trial run, use a tag such as `v0.2.0-rc.1` and mark it as a pre-release. It doesn't become `latest`.
+
+After the first release, check that the package is public, or other people can't download it: open it from the repository's Packages list, then Package settings.
+
 ## Project Conventions
 
 These aren't obvious from reading the code and save you from style-nit feedback in code review.

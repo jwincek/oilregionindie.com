@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release.yml runs these checks before publishing an image.
+  workflow_call:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -57,6 +62,8 @@ jobs:
       # "works in the venv, breaks in the image" failures (missing deps,
       # .dockerignore mistakes, base-image drift).
       - run: docker build -t oilregion-hub:ci .
+      # Then boot the whole production stack and check that it answers.
+      - run: docker/smoke-test.sh
 
   # Deploy chain (enable when the Coolify instance exists):
   # deploy:
