@@ -1,2 +1,4 @@
 # Third-party files, kept byte-for-byte as published.
 static/vendor/** -text -diff linguist-vendored
+# Built by scripts/build_css.py.
+static/css/site.css linguist-generated

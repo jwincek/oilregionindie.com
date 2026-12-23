@@ -14,6 +14,7 @@ python manage.py test apps.events.tests.test_rsvp       # one module, while iter
 python manage.py test --parallel auto                   # full suite, before a PR
 python manage.py makemigrations --check --dry-run       # after any model change
 lint-imports                                            # after adding an import between apps
+python scripts/build_css.py                             # after changing Tailwind classes
 ```
 
 Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQL, so avoid SQLite-only behavior.
@@ -39,7 +40,8 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 
 - **`main` is PR-only.** Work on a branch. Both CI checks (test suite, production image build) must pass.
 - **Views are function-based.** HTMX partials are templates prefixed with `_`; views check `request.htmx` to choose one.
-- **There is no JavaScript build step.** HTMX, Alpine.js, and Leaflet are in `static/vendor/`; only Tailwind loads from a CDN.
+- **There is no JavaScript build step.** HTMX, Alpine.js, and Leaflet are in `static/vendor/`. Don't load scripts from other sites.
+- **Rebuild the CSS after changing classes.** Run `python scripts/build_css.py` and commit `static/css/site.css`; never edit that file. CI fails if it is out of date. Write class names out in full, because Tailwind finds them by reading the files.
 - **Do not add debounced `keyup` search.** It misbehaves on iOS/Safari. Text inputs submit explicitly; auto-submit on a `<select>` `change` is fine.
 - **Money is integer cents** (`price_cents`). Forms expose dollars through proxy fields.
 - **Dependencies are locked.** Edit `requirements.in` or `requirements-dev.in`, never the generated `.txt` files, then rebuild both (see Dependencies in [CONTRIBUTING.md](CONTRIBUTING.md)).

@@ -51,6 +51,8 @@ jobs:
       # App boundaries (.importlinter). Lives in this job because it is already
       # a required check, and runs first because it takes seconds.
       - run: lint-imports
+      # Fails if a template uses a class that static/css/site.css doesn't have.
+      - run: python scripts/build_css.py --check
       - run: python manage.py test
 
   docker-build:

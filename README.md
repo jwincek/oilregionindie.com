@@ -65,7 +65,7 @@ oilregion-hub/
 |-----------|-----------|
 | Backend | Python 3.13, Django 5.2 LTS |
 | CMS | Wagtail 7.4 LTS |
-| Frontend | HTMX + Alpine.js, served by the site; Tailwind CSS (CDN) |
+| Frontend | HTMX + Alpine.js + Tailwind CSS, all served by the site |
 | Database | PostgreSQL (SQLite for dev) |
 | Payments | Stripe Connect Express |
 | Search | Wagtail full-text search (PostgreSQL) with ORM fallback |

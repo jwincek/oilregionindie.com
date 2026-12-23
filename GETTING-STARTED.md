@@ -9,7 +9,7 @@ A step-by-step guide to running Oil Region Creative Hub locally for development.
 - Git
 - (Optional) Docker and Docker Compose for containerized setup
 
-No JavaScript build tools are required. The frontend uses Tailwind CSS via CDN, HTMX, Alpine.js, and Leaflet.js — all loaded from script tags. Everything except Tailwind is included in `static/vendor/`.
+You don't need Node or any JavaScript build tools. HTMX, Alpine.js, Leaflet, and the built Tailwind stylesheet are all included. If you change the styling in templates, rebuild the stylesheet with `python scripts/build_css.py` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Local Setup
 
@@ -151,7 +151,7 @@ The whole commerce surface can be turned off with `FEATURE_COMMERCE=False` — s
 
 ### How theming works
 
-The `themes/` directory holds one folder per theme. Each theme is `theme.json` (metadata: name, version, author, description) plus an optional `theme.css` that overrides the CSS variables in [base.html](templates/base.html) (`--color-brand-50`…`--color-brand-900`, `--color-ink-*`, `--font-sans`, `--font-display`). Tailwind utilities like `bg-brand-500` and `text-ink-800` read those variables, so a theme can repaint the entire site with a few dozen lines of CSS — no template edits required.
+The `themes/` directory holds one folder per theme. Each theme is `theme.json` (metadata: name, version, author, description) plus an optional `theme.css` that overrides the CSS variables in [base.html](templates/base.html) (`--color-brand-50`…`--color-brand-900`, `--color-ink-*`, `--font-sans`, `--font-display`). Tailwind utilities like `bg-brand-500` and `text-ink-800` read those variables, so a theme can repaint the entire site with a few dozen lines of CSS — no template edits required. If your theme does override templates and uses new Tailwind classes, run `python scripts/build_css.py` and commit the result.
 
 Optional `themes/<name>/templates/` lets a theme override individual Django templates (e.g., a different `base.html` or footer). The [ActiveThemeLoader](apps/core/theming.py) sits at the front of the template-loader chain.
 
