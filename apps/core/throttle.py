@@ -6,7 +6,12 @@ authenticated, so per-user counting over ``created_at`` is the meaningful
 axis, and the database is shared across gunicorn workers where the default
 LocMemCache is not. This keeps the feed defended against volume spam
 without adding a dependency or a cache-consistency assumption.
+
+The exception is too_many_attempts(), for actions with no row to count:
+anonymous forms and calls to other services. Production shares its cache
+through Redis; without Redis, each worker keeps its own count.
 """
+from django.core.cache import cache
 from django.utils import timezone
 
 # Accounts younger than this get the stricter limits — the burst-and-burn
@@ -41,3 +46,18 @@ def is_duplicate(model, window, **fields):
     """
     cutoff = timezone.now() - window
     return model.objects.filter(created_at__gte=cutoff, **fields).exists()
+
+
+def too_many_attempts(action, who, limit, seconds):
+    """
+    Count one attempt at ``action`` by ``who`` (a user's pk or an IP address).
+    True once there have been more than ``limit`` within ``seconds``.
+    """
+    key = f"throttle:{action}:{who}"
+    if cache.add(key, 1, seconds):
+        return limit < 1
+    try:
+        return cache.incr(key) > limit
+    except ValueError:  # expired between the two calls
+        cache.set(key, 1, seconds)
+        return limit < 1

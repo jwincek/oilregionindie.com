@@ -4,6 +4,7 @@ import logging
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -21,6 +22,14 @@ from .models import Order, OrderItem, Product, ProductGroup, ProductGroupItem, P
 
 logger = logging.getLogger(__name__)
 
+MAX_QUANTITY = 100
+
+
+def _require_visible_shop(request, creator):
+    """A creator's shop goes public with their profile, once it is approved."""
+    if not creator.is_published and not creator.can_be_edited_by(request.user):
+        raise Http404
+
 
 @require_GET
 def product_detail(request, creator_slug, product_slug):
@@ -31,13 +40,16 @@ def product_detail(request, creator_slug, product_slug):
         slug=product_slug,
         is_active=True,
     )
+    _require_visible_shop(request, product.creator)
     return render(request, "commerce/product_detail.html", {"product": product})
 
 
 @require_POST
 def create_checkout(request, product_id):
     """Create a Stripe Checkout Session and redirect to it."""
-    product = get_object_or_404(Product, id=product_id, is_active=True)
+    product = get_object_or_404(
+        Product, id=product_id, is_active=True, creator__publish_status="published",
+    )
 
     if not product.creator.can_accept_payments:
         return render(request, "commerce/payment_unavailable.html", {"product": product})
@@ -45,7 +57,15 @@ def create_checkout(request, product_id):
     if not product.in_stock:
         return render(request, "commerce/out_of_stock.html", {"product": product})
 
-    quantity = int(request.POST.get("quantity", 1))
+    try:
+        quantity = int(request.POST.get("quantity", 1))
+    except ValueError:
+        quantity = 0
+    available = product.inventory_count
+    limit = MAX_QUANTITY if available is None else min(available, MAX_QUANTITY)
+    if not 1 <= quantity <= limit:
+        messages.error(request, f"Please choose a quantity from 1 to {limit}.")
+        return redirect(product.get_absolute_url())
     buyer_email = request.user.email if request.user.is_authenticated else None
 
     success_url = request.build_absolute_uri(
@@ -181,9 +201,13 @@ def stripe_webhook(request):
         logger.exception("Webhook signature verification failed")
         return HttpResponse(status=400)
 
-    if event["type"] == "checkout.session.completed":
+    if event["type"] in (
+        "checkout.session.completed", "checkout.session.async_payment_succeeded",
+    ):
         session = event["data"]["object"]
         _handle_checkout_completed(session)
+    elif event["type"] == "checkout.session.async_payment_failed":
+        _handle_async_payment_failed(event["data"]["object"])
     elif event["type"] == "payment_intent.payment_failed":
         intent = event["data"]["object"]
         _handle_payment_failed(intent)
@@ -195,21 +219,38 @@ def stripe_webhook(request):
 
 
 def _handle_checkout_completed(session):
-    """Mark order as paid after successful checkout."""
-    order = Order.objects.prefetch_related("items__product").filter(
-        stripe_checkout_session_id=session["id"]
-    ).first()
-    if order:
-        order.status = Order.Status.PAID
-        order.stripe_payment_id = session.get("payment_intent", "")
-        order.buyer_email = session.get("customer_details", {}).get("email", order.buyer_email)
+    """
+    Fulfil an order once its payment has arrived.
+
+    Some payment methods, such as bank debits, finish checkout before the
+    money does. Stripe says so with payment_status "unpaid" and sends
+    async_payment_succeeded later.
+    """
+    if session.get("payment_status") == "unpaid":
+        logger.info("Checkout %s finished; waiting for its payment", session["id"])
+        return
+
+    with transaction.atomic():
+        # Stripe can deliver an event more than once, or late. The lock and
+        # the status check keep a repeat from taking stock twice or giving
+        # back access that a refund removed.
+        order = Order.objects.select_for_update().filter(
+            stripe_checkout_session_id=session["id"],
+            status__in=[Order.Status.PENDING, Order.Status.FAILED],
+        ).first()
+        if order is None:
+            return
+
+        order.stripe_payment_id = session.get("payment_intent") or ""
+        customer = session.get("customer_details") or {}
+        order.buyer_email = customer.get("email") or order.buyer_email
 
         # Store shipping address for physical items
-        shipping = session.get("shipping_details")
+        # (newer Stripe API versions nest it under collected_information)
+        collected = session.get("collected_information") or {}
+        shipping = session.get("shipping_details") or collected.get("shipping_details")
         if shipping:
             order.shipping_address = shipping
-
-        order.save()
 
         # Process each item: auto-fulfill digital, decrement inventory for physical
         all_fulfilled = True
@@ -227,12 +268,18 @@ def _handle_checkout_completed(session):
                 product.inventory_count = max(0, product.inventory_count - item.quantity)
                 product.save(update_fields=["inventory_count"])
 
-        if all_fulfilled:
-            order.status = Order.Status.FULFILLED
-        order.save(update_fields=["status"])
-        logger.info("Order %s marked as %s", order.id, order.status)
+        order.status = Order.Status.FULFILLED if all_fulfilled else Order.Status.PAID
+        order.save()
 
-        _send_download_email(order)
+    logger.info("Order %s marked as %s", order.id, order.status)
+    _send_download_email(order)
+
+
+def _handle_async_payment_failed(session):
+    """A delayed payment, such as a bank debit, did not go through."""
+    Order.objects.filter(
+        stripe_checkout_session_id=session["id"], status=Order.Status.PENDING,
+    ).update(status=Order.Status.FAILED)
 
 
 def _send_download_email(order):
@@ -588,6 +635,7 @@ def group_detail(request, creator_slug, group_slug):
         slug=group_slug,
         is_active=True,
     )
+    _require_visible_shop(request, group.creator)
     return render(request, "commerce/group_detail.html", {"group": group})
 
 

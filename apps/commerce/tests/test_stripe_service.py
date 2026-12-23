@@ -124,7 +124,7 @@ class ConstructWebhookEventTest(TestCase):
         result = stripe_service.construct_webhook_event(
             b'{"hello": "world"}', "t=1,v1=sig",
         )
-        self.assertEqual(result, {"type": "test.event"})
+        self.assertEqual(result, {"hello": "world"})
         mock_construct.assert_called_once_with(
             b'{"hello": "world"}', "t=1,v1=sig", "whsec_test_value",
         )

@@ -1,6 +1,8 @@
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import EmailValidator, URLValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -231,6 +233,27 @@ class VenueContact(models.Model):
 
     class Meta:
         ordering = ["sort_order", "contact_type", "method"]
+
+    def clean(self):
+        """The public page turns the value into a link, so check it is one."""
+        super().clean()
+        validate = {
+            self.Method.EMAIL: EmailValidator("Enter a valid email address."),
+            self.Method.FORM: URLValidator(
+                schemes=["http", "https"],
+                message="Enter a full web address, starting with https://",
+            ),
+        }.get(self.method)
+        if validate and self.value:
+            try:
+                validate(self.value)
+            except ValidationError as error:
+                raise ValidationError({"value": error.messages})
+
+    @property
+    def has_web_address(self):
+        """Whether a contact form link is safe to print, for older rows."""
+        return self.value.lower().startswith(("https://", "http://"))
 
     def __str__(self):
         name_str = f" ({self.name})" if self.name else ""

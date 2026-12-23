@@ -7,6 +7,7 @@ This module handles all Stripe interactions:
 - Processing webhooks for payment confirmation
 """
 
+import json
 import logging
 
 import stripe
@@ -142,10 +143,15 @@ def create_checkout_session(product, quantity, success_url, cancel_url, buyer_em
 
 
 def construct_webhook_event(payload, sig_header):
-    """Verify and construct a Stripe webhook event."""
-    return stripe.Webhook.construct_event(
+    """Verify a Stripe webhook event and return it as plain dicts."""
+    if not settings.STRIPE_WEBHOOK_SECRET:
+        # Anyone could sign a message with a blank secret.
+        raise ValueError("STRIPE_WEBHOOK_SECRET is not set")
+    stripe.Webhook.construct_event(
         payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
     )
+    # Not the library's own object: recent versions of it have no .get().
+    return json.loads(payload)
 
 
 def create_login_link(account_id):

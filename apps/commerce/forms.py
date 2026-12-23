@@ -13,6 +13,7 @@ class ProductForm(forms.ModelForm):
     price_dollars = forms.DecimalField(
         max_digits=7,
         decimal_places=2,
+        min_value=0,
         widget=forms.NumberInput(attrs={
             "class": "form-input",
             "placeholder": "0.00",
@@ -26,6 +27,7 @@ class ProductForm(forms.ModelForm):
         required=False,
         max_digits=7,
         decimal_places=2,
+        min_value=0,
         widget=forms.NumberInput(attrs={
             "class": "form-input",
             "placeholder": "0.00",
@@ -107,6 +109,7 @@ class ProductGroupForm(forms.ModelForm):
     bundle_price_dollars = forms.DecimalField(
         max_digits=7,
         decimal_places=2,
+        min_value=0,
         widget=forms.NumberInput(attrs={
             "class": "form-input",
             "placeholder": "0.00",

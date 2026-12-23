@@ -10,7 +10,9 @@ from .models import (
     ModerationEvent, Notification, Report, UserProfile,
 )
 from .profile_types import all_profile_types, get_profile_type
+from .request_ip import client_ip
 from .site_url import site_url
+from .throttle import effective_limit, too_many_attempts, too_many_recent
 
 
 def suspended(request):
@@ -340,7 +342,7 @@ def report_content(request):
     from django.contrib import messages as msg
 
     content_type = request.POST.get("content_type", "")
-    content_id = request.POST.get("content_id", "")
+    content_id = request.POST.get("content_id", "")[:200]
     content_url = request.POST.get("content_url", "")
     reason = request.POST.get("reason", "").strip()
 
@@ -350,12 +352,13 @@ def report_content(request):
         require_https=request.is_secure(),
     ) else "/"
 
+    if content_type not in Report.ContentType.values:
+        content_type = ""
     if not reason or not content_type or not content_id:
         msg.error(request, "Please provide a reason for your report.")
         return redirect(return_to)
 
     from datetime import timedelta
-    from apps.core.throttle import effective_limit, too_many_recent
     if too_many_recent(Report, timedelta(hours=1),
                        effective_limit(request.user, 10, 5),
                        reporter=request.user):
@@ -366,7 +369,7 @@ def report_content(request):
         reporter=request.user,
         content_type=content_type,
         content_id=content_id,
-        content_url=content_url,
+        content_url=content_url[:500],
         reason=reason,
     )
     ModerationEvent.log(
@@ -403,6 +406,9 @@ def report_content(request):
 # ---------------------------------------------------------------------------
 
 
+FEEDBACK_TYPES = ("bug", "feature", "general")
+
+
 @require_POST
 def submit_feedback(request):
     """Handle inline feedback form submission from the feedback page."""
@@ -410,12 +416,19 @@ def submit_feedback(request):
     from django.conf import settings as conf
     from django.core.mail import send_mail
 
-    feedback_type = request.POST.get("feedback_type", "general")
+    feedback_type = request.POST.get("feedback_type", "")
+    if feedback_type not in FEEDBACK_TYPES:
+        feedback_type = "general"
     body = request.POST.get("body", "").strip()
     email = request.POST.get("email", "").strip()
 
     if not body:
         msg.error(request, "Please describe your feedback.")
+        return redirect("/feedback/")
+
+    # Anyone can use this form, and each message emails the admins.
+    if too_many_attempts("feedback", client_ip(request), 5, 3600):
+        msg.error(request, "You've sent several messages recently. Please wait a while before sending more.")
         return redirect("/feedback/")
 
     sender = email or (request.user.email if request.user.is_authenticated else "anonymous")
@@ -459,7 +472,8 @@ def request_removal(request, profile_type, slug):
     """
     from django.contrib import messages as msg
 
-    profile = _get_profile_or_404(profile_type, slug)
+    # Only what is public can need taking down, and a draft's name is private.
+    profile = _get_profile_or_404(profile_type, slug, publish_status="published")
     name, url = str(profile), profile.get_absolute_url()
 
     if request.method != "POST":
@@ -472,15 +486,9 @@ def request_removal(request, profile_type, slug):
         msg.success(request, "Thank you. Your request has been submitted and will be reviewed.")
         return redirect(url)
 
-    # Light per-IP throttle — anonymous, so cache-keyed by client IP.
-    from django.core.cache import cache
-    from apps.core.request_ip import client_ip
-    key = f"removal_req:{client_ip(request)}"
-    count = cache.get(key, 0)
-    if count >= 5:
+    if too_many_attempts("removal", client_ip(request), 5, 3600):
         msg.error(request, "You've submitted several removal requests recently. Please wait before submitting more.")
         return redirect(url)
-    cache.set(key, count + 1, 3600)
 
     reason = request.POST.get("reason", "").strip()
     email = request.POST.get("email", "").strip()
@@ -537,6 +545,10 @@ def request_claim(request, profile_type, slug):
     profile = _get_profile_or_404(profile_type, slug, user__isnull=True)
     name = str(profile)
 
+    if too_many_attempts("claim", request.user.pk, 5, 3600):
+        messages.error(request, "You've sent several claim requests recently. Please wait before sending more.")
+        return redirect(profile.get_absolute_url())
+
     admin_emails = [email for _, email in getattr(conf, "ADMINS", [])]
     site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
     if admin_emails:
@@ -570,4 +582,7 @@ def geocode_search(request):
     it proxies public geocoding data, and both the admin form and a profile
     owner's edit form need it."""
     from apps.core.geocoding import search_candidates
+    # The geocoding services can cut off the whole site for overuse.
+    if too_many_attempts("geocode", request.user.pk, 60, 600):
+        return JsonResponse({"results": []})
     return JsonResponse({"results": search_candidates(request.GET.get("q", ""))})
