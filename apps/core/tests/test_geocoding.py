@@ -1,5 +1,6 @@
 """Geocoding logs must identify an address by id, never by its text."""
 
+import logging
 from unittest.mock import Mock, patch
 
 import httpx
@@ -45,3 +46,8 @@ class GeocodingLogPrivacyTest(TestCase):
                 self.assertEqual(search_candidates("210 Private St, Hiddenville"), [])
         self.assertEqual(logs.records[0].levelname, "ERROR")
         self.assert_no_address(logs)
+
+    def test_httpx_does_not_log_request_urls(self):
+        # httpx logs each URL at INFO, and geocoding URLs hold the address.
+        self.assertFalse(logging.getLogger("httpx").isEnabledFor(logging.INFO))
+        self.assertTrue(logging.getLogger("httpx").isEnabledFor(logging.WARNING))
