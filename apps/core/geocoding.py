@@ -8,6 +8,8 @@ Fallback: OpenStreetMap Nominatim, for anything Census can't match —
 including non-US addresses, so an international fork still geocodes.
 
 Both are polite-use APIs; callers rate-limit the batch loop.
+
+Log the address id, never the address: errors logged here go to Sentry.
 """
 
 import logging
@@ -39,7 +41,7 @@ def _census_lookup(query):
             c = matches[0]["coordinates"]  # x = longitude, y = latitude
             return c["y"], c["x"]
     except Exception:
-        logger.exception("Census geocoding failed for: %s", query)
+        logger.exception("Census geocoding failed")
     return None
 
 
@@ -61,7 +63,7 @@ def _nominatim_lookup(query, country):
         if results:
             return results[0]["lat"], results[0]["lon"]
     except Exception:
-        logger.exception("Nominatim geocoding failed for: %s", query)
+        logger.exception("Nominatim geocoding failed")
     return None
 
 
@@ -87,13 +89,12 @@ def geocode_address(address_obj):
         source = "nominatim"
 
     if coords is None:
-        logger.warning("No geocoding results for: %s", query)
+        logger.warning("No geocoding results for address %s", address_obj.pk)
         return False
 
     address_obj.latitude, address_obj.longitude = coords
     address_obj.save(update_fields=["latitude", "longitude"])
-    logger.info("Geocoded (%s) %s: %s, %s",
-                source, query, address_obj.latitude, address_obj.longitude)
+    logger.info("Geocoded address %s (%s)", address_obj.pk, source)
     return True
 
 
@@ -129,7 +130,7 @@ def search_candidates(query, limit=6):
             for r in resp.json()
         ]
     except Exception:
-        logger.exception("Geocode search failed for: %s", query)
+        logger.exception("Geocode search failed")
         return []
 
 
