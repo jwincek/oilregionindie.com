@@ -2,6 +2,8 @@ import json
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -14,6 +16,7 @@ from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
 
+from .embeds import clean_embed, fetch_embed, render_media_embed
 from .forms import CreatorProfileForm, CreatorSocialLinkForm, MediaItemForm
 from .models import CreatorProfile, CreatorSocialLink, Discipline, Genre, MediaItem, Skill, media_type_for
 
@@ -425,6 +428,24 @@ def add_media(request):
     if request.htmx:
         return render(request, "creators/_media_form.html", {"form": form})
     return render(request, "creators/add_media.html", {"form": form})
+
+
+@login_required
+@require_GET
+def preview_embed(request):
+    """Show the player a media link will get, before it is saved (HTMX)."""
+    get_object_or_404(CreatorProfile, user=request.user)
+    url = request.GET.get("embed_url", "").strip()
+    try:
+        URLValidator(schemes=["http", "https"])(url)
+    except ValidationError:
+        return render(request, "creators/_media_preview.html", {"invalid": True})
+    data = fetch_embed(url) or {}
+    return render(request, "creators/_media_preview.html", {
+        "title": data.get("title", ""),
+        "has_player": bool(clean_embed(data.get("html"))),
+        "preview": render_media_embed(data.get("html"), url),
+    })
 
 
 @login_required

@@ -13,6 +13,7 @@ urlpatterns = [
     # Media (HTMX)
     path("media/", views.media_items, name="media_items"),
     path("media/add/", views.add_media, name="add_media"),
+    path("media/preview/", views.preview_embed, name="preview_embed"),
     path("media/bulk-upload/", views.bulk_upload_media, name="bulk_upload_media"),
     path("media/<uuid:pk>/edit/", views.edit_media, name="edit_media"),
     path("media/<uuid:pk>/delete/", views.delete_media, name="delete_media"),

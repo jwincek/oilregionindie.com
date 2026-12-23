@@ -277,12 +277,24 @@ def my_events(request):
     })
 
 
+EVENT_LIMIT_MESSAGE = "You've created a lot of events recently. Please wait a bit before adding more."
+
+
+def _too_many_events(user):
+    """One hourly allowance, shared by creating and duplicating."""
+    return too_many_recent(
+        Event, timedelta(hours=1), effective_limit(user, 30, 10), created_by=user,
+    )
+
+
 @login_required
 def create(request):
     """Create a new event."""
     if request.method == "POST":
         form = EventForm(request.POST, request.FILES)
-        if form.is_valid():
+        if form.is_valid() and _too_many_events(request.user):
+            form.add_error(None, EVENT_LIMIT_MESSAGE)
+        elif form.is_valid():
             event = form.save(commit=False)
             event.created_by = request.user
             if hasattr(request.user, "creator_profile"):
@@ -350,10 +362,8 @@ def duplicate(request, slug):
         initial=duplication.initial_data(source),
     )
     if request.method == "POST" and form.is_valid():
-        if too_many_recent(Event, timedelta(hours=1),
-                           effective_limit(request.user, 30, 10),
-                           created_by=request.user):
-            form.add_error(None, "You've created a lot of events recently. Please wait a bit before adding more.")
+        if _too_many_events(request.user):
+            form.add_error(None, EVENT_LIMIT_MESSAGE)
         else:
             with transaction.atomic():
                 event = form.save(commit=False)

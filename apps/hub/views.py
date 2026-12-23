@@ -9,8 +9,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 from wagtail.search.backends import get_search_backend
@@ -18,6 +19,7 @@ from wagtail.search.query import And, PlainText
 
 from apps.community.models import CommunityPost
 from apps.core.models import Report
+from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
 from apps.events.models import BookingRequest, Event
 from apps.venues.models import VenueProfile
@@ -159,3 +161,18 @@ def admin_dashboard(request):
         "recent_users": recent_users,
         "metrics": metrics,
     })
+
+
+# ---------------------------------------------------------------------------
+# robots.txt
+# ---------------------------------------------------------------------------
+
+
+@require_GET
+def robots_txt(request):
+    # The Sitemap line has to be a full address; crawlers may skip a path.
+    sitemap = site_url(reverse("django.contrib.sitemaps.views.sitemap"))
+    return HttpResponse(
+        f"User-agent: *\nAllow: /\nSitemap: {sitemap}\n",
+        content_type="text/plain",
+    )

@@ -3,11 +3,12 @@ from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
 from apps.creators.embeds import clean_embed, refresh_embed, render_media_embed
 from apps.creators.forms import MediaItemForm
 
-from .helpers import make_creator, make_media_item
+from .helpers import make_creator, make_media_item, make_user
 
 YOUTUBE = "https://www.youtube.com/embed/abc?feature=oembed&x=1"
 
@@ -112,3 +113,44 @@ class SaveEmbedTest(TestCase):
         item.refresh_from_db()
         self.assertIn("<iframe", item.embed_html)
         self.assertNotIn("script", item.embed_html)
+
+
+class PreviewTest(TestCase):
+    def setUp(self):
+        self.creator = make_creator()
+        self.client.force_login(self.creator.user)
+
+    def preview(self, url, html=None):
+        data = html and {"html": html, "title": "<b>Song</b>"}
+        with mock.patch("apps.creators.views.fetch_embed", return_value=data) as fetch:
+            r = self.client.get(reverse("creators:preview_embed"), {"embed_url": url})
+        return r, fetch
+
+    def test_shows_a_clean_player(self):
+        r, _ = self.preview(
+            "https://youtu.be/abc", f'<iframe src="{YOUTUBE}"></iframe><script>bad()</script>',
+        )
+        self.assertContains(r, "https://www.youtube.com/embed/abc")
+        self.assertContains(r, "&lt;b&gt;Song")
+        self.assertNotContains(r, "script")
+
+    def test_says_when_it_will_be_a_link(self):
+        for html in (None, '<iframe src="https://example.com/p"></iframe>'):
+            r, _ = self.preview("https://example.com/song", html)
+            self.assertContains(r, "show it as a link")
+            self.assertContains(r, 'href="https://example.com/song"')
+
+    def test_bad_address_is_not_fetched(self):
+        for url in ("", "song", "javascript:bad()"):
+            r, fetch = self.preview(url)
+            self.assertContains(r, "full web address")
+            fetch.assert_not_called()
+
+    def test_needs_a_creator_profile(self):
+        self.client.force_login(make_user())
+        self.assertEqual(self.preview("https://youtu.be/abc")[0].status_code, 404)
+
+    def test_form_no_longer_asks_another_site(self):
+        r = self.client.get(reverse("creators:add_media"), HTTP_HX_REQUEST="true")
+        self.assertContains(r, reverse("creators:preview_embed"))
+        self.assertNotContains(r, "noembed")

@@ -2,7 +2,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
-from django.http import HttpResponse
 from django.urls import include, path
 
 from wagtail import urls as wagtail_urls
@@ -19,15 +18,12 @@ from apps.core.views import (
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed
 from apps.hub.map_views import map_view
 from apps.hub.sitemaps import sitemaps
-from apps.hub.views import admin_dashboard, search
+from apps.hub.views import admin_dashboard, robots_txt, search
 
 urlpatterns = [
     # SEO
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
-    path("robots.txt", lambda r: HttpResponse(
-        "User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n",
-        content_type="text/plain",
-    )),
+    path("robots.txt", robots_txt, name="robots_txt"),
     # RSS feeds
     path("feeds/events/", UpcomingEventsFeed(), name="events_feed"),
     path("feeds/blog/", BlogFeed(), name="blog_feed"),
