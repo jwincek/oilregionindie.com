@@ -13,6 +13,7 @@ collects messages without leaving files in /tmp/oilregion-emails/.
 
 from django.core import mail
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from apps.core.models import Notification
 from apps.core.notifications import (
@@ -23,7 +24,10 @@ from apps.creators.tests.helpers import make_creator, make_user
 from apps.venues.tests.helpers import make_venue
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WAGTAILADMIN_BASE_URL="https://hub.test",
+)
 class NotifyAdminProfileSubmittedTest(TestCase):
     def setUp(self):
         mail.outbox.clear()
@@ -40,7 +44,7 @@ class NotifyAdminProfileSubmittedTest(TestCase):
         self.assertIn("Sender Creator", msg.subject)
         self.assertSetEqual(set(msg.to), {"a@example.com", "b@example.com"})
         # Message body contains the admin URL pointing at the right model.
-        self.assertIn("/admin/creators/creatorprofile/", msg.body)
+        self.assertIn(f"https://hub.test{reverse('admin:creators_creatorprofile_change', args=[c.pk])}", msg.body)
 
     @override_settings(ADMINS=[("Admin", "a@example.com")])
     def test_venue_profile_emails_admins_with_venue_subject(self):
@@ -50,7 +54,7 @@ class NotifyAdminProfileSubmittedTest(TestCase):
         msg = mail.outbox[0]
         self.assertIn("Venue", msg.subject)
         self.assertIn("Sender Venue", msg.subject)
-        self.assertIn("/admin/venues/venueprofile/", msg.body)
+        self.assertIn(f"https://hub.test{reverse('admin:venues_venueprofile_change', args=[v.pk])}", msg.body)
 
     @override_settings(ADMINS=[],
                        DEFAULT_FROM_EMAIL="fallback@example.com")
@@ -61,7 +65,10 @@ class NotifyAdminProfileSubmittedTest(TestCase):
         self.assertEqual(mail.outbox[0].to, ["fallback@example.com"])
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    WAGTAILADMIN_BASE_URL="https://hub.test",
+)
 class NotifyProfileApprovedTest(TestCase):
     def setUp(self):
         mail.outbox.clear()
@@ -81,6 +88,7 @@ class NotifyProfileApprovedTest(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [owner.email])
         self.assertIn("approved", mail.outbox[0].body.lower())
+        self.assertIn(f"https://hub.test{c.get_absolute_url()}", mail.outbox[0].body)
 
     def test_venue_approval_uses_venue_url_and_name(self):
         owner = make_user()
@@ -90,3 +98,4 @@ class NotifyProfileApprovedTest(TestCase):
         self.assertIn("Approved Venue", notif.message)
         self.assertEqual(notif.url, v.get_absolute_url())
         self.assertIn("approved", mail.outbox[0].body.lower())
+        self.assertIn(f"https://hub.test{v.get_absolute_url()}", mail.outbox[0].body)
