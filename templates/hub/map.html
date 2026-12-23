@@ -173,10 +173,15 @@
 
     map.addLayer(clusters);
 
-    // Fit bounds if we have markers
+    // Keep the widest view regional: zoomed out further, a local directory
+    // is one dot on a continent. Pins spread wider than that still all fit.
+    var minZoom = 8;
     if (markers.length > 1) {
-        map.fitBounds(clusters.getBounds().pad(0.1));
+        var bounds = clusters.getBounds().pad(0.1);
+        minZoom = Math.min(minZoom, map.getBoundsZoom(bounds));
+        map.fitBounds(bounds);
     }
+    map.setMinZoom(minZoom);
 })();
 </script>
 {% endblock %}
