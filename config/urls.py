@@ -14,7 +14,7 @@ from apps.core.views import (
     block_venue, delete_account, delete_availability, edit_availability,
     follow_creator, follow_venue, geocode_search, mark_all_read,
     notification_inbox, preferences, report_content, request_claim,
-    request_removal, submit_feedback, suspended, toggle_like, welcome,
+    request_removal, submit_feedback, suspended, welcome,
 )
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed
 from apps.hub.map_views import map_view
@@ -51,15 +51,13 @@ urlpatterns = [
     path("availability/<str:profile_type>/<slug:slug>/add/", add_availability, name="add_availability"),
     path("availability/<str:profile_type>/<slug:slug>/<uuid:pk>/edit/", edit_availability, name="edit_availability"),
     path("availability/<str:profile_type>/<slug:slug>/<uuid:pk>/delete/", delete_availability, name="delete_availability"),
-    # Follow / Like / Notifications
     # Map
     path("map/", map_view, name="map"),
-    # Follow / Like / Notifications
+    # Follow / Block / Notifications
     path("follow/creator/<slug:slug>/", follow_creator, name="follow_creator"),
     path("follow/venue/<slug:slug>/", follow_venue, name="follow_venue"),
     path("block/creator/<slug:slug>/", block_creator, name="block_creator"),
     path("block/venue/<slug:slug>/", block_venue, name="block_venue"),
-    path("like/<uuid:pk>/", toggle_like, name="toggle_like"),
     path("notifications/", notification_inbox, name="notifications"),
     path("notifications/mark-all-read/", mark_all_read, name="mark_all_read"),
     path("preferences/", preferences, name="preferences"),

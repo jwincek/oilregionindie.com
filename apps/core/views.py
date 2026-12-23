@@ -280,45 +280,6 @@ def _get_editable_profile(request, profile_type, slug):
 
 
 # ---------------------------------------------------------------------------
-# Likes
-# ---------------------------------------------------------------------------
-
-
-@login_required
-@require_POST
-def toggle_like(request, pk):
-    """Like or unlike a community post."""
-    from apps.community.models import CommunityPost
-    post = get_object_or_404(CommunityPost, pk=pk)
-
-    if post.liked_by.filter(pk=request.user.pk).exists():
-        post.liked_by.remove(request.user)
-        liked = False
-    else:
-        post.liked_by.add(request.user)
-        liked = True
-        # Notify the post author (don't notify yourself)
-        if post.author != request.user:
-            display_name = request.user.profile.get_display_name()
-            Notification.objects.create(
-                recipient=post.author,
-                actor=request.user,
-                notification_type=Notification.NotificationType.LIKE,
-                message=f"{display_name} liked your post{': ' + post.title if post.title else ''}",
-                url=f"/community/{post.pk}/",
-            )
-
-    if request.htmx:
-        return render(request, "community/_like_button.html", {
-            "post": post,
-            "liked": liked,
-        })
-    # Redirect to parent post if this is a reply
-    target_pk = post.parent.pk if post.parent else post.pk
-    return redirect("community:detail", pk=target_pk)
-
-
-# ---------------------------------------------------------------------------
 # Notifications
 # ---------------------------------------------------------------------------
 
