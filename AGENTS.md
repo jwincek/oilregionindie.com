@@ -22,13 +22,13 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 
 | Path | Owns |
 |---|---|
-| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`), moderation, search, digests, theming |
+| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`), moderation, theming |
 | `apps/creators`, `apps/venues` | Profiles and directories |
 | `apps/events` | Events, lineups, RSVPs, booking requests |
 | `apps/commerce` | Products, orders, Stripe Connect (behind `FEATURE_COMMERCE`) |
 | `apps/community` | Posts, replies, tags (behind `FEATURE_COMMUNITY`) |
 | `apps/pages` | Wagtail pages and the `SiteBranding` settings |
-| `apps/hub` | Pages that combine several apps: map, RSS feeds, sitemap. No models |
+| `apps/hub` | Whatever combines several apps: search, map, RSS feeds, sitemap, admin dashboard, email digest. No models |
 | `themes/` | Theme metadata, CSS variables, template overrides |
 
 Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The existing violations are listed as exceptions in `.importlinter`: do not add to that list, and delete an entry when you remove its last import. Code that needs one feature app belongs in that app; code that combines several belongs in `apps/hub`, which nothing else may import.
@@ -50,6 +50,7 @@ Feature apps may import `apps.core`; `apps.core` must not import feature apps, e
 - **Seeded pages live in two places.** Editing page content in `apps/creators/management/commands/seed_data.py` affects only fresh databases. Existing pages must be synced separately: see `.claude/skills/sync-seeded-pages/SKILL.md`.
 - **Account deletion must erase history.** `django-simple-history` rows survive `user.delete()`; `purge_user_history` in `apps/core/tasks.py` removes them. It matches users by field name (`user_fields`), so if a model with history points to a user through a new field name, add that name there.
 - **`ModerationEvent` is the durable safety record.** Pruning and account deletion leave it alone on purpose.
+- **Scheduled task paths are stored in the database.** Django Q calls tasks by dotted path. If you move one, leave a forwarder at the old path, as `apps/core/tasks.py` does for the digest, and update `setup_schedules`.
 - **Passing tests do not prove the page works.** For template, JavaScript, Wagtail, or production-config changes, follow `.claude/skills/verify/SKILL.md`.
 
 ## Tests

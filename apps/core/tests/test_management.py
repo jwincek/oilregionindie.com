@@ -2,10 +2,9 @@
 Tests for apps.core management commands, async tasks, and the
 geocoding helper:
 
-  apps.core.tasks                   — send_weekly_digests + remind_unverified_users
+  apps.core.tasks                   — remind_unverified_users, old digest path
   apps.core.geocoding               — geocode_address + geocode_all_pending
   setup_schedules command           — registers Django Q recurring schedules
-  send_digests command              — CLI wrapper for the digest pipeline
   remind_unverified command         — CLI wrapper for verification reminders
   geocode_addresses command         — CLI wrapper for geocode_all_pending
 
@@ -23,39 +22,27 @@ from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from django.utils.module_loading import import_string
 from django_q.models import Schedule
 
-from apps.community.models import CommunityPost
 from apps.core import tasks as core_tasks
 from apps.core.geocoding import geocode_address, geocode_all_pending, search_candidates
 from apps.core.models import Address
-from apps.creators.tests.helpers import make_creator, make_user
 
 User = get_user_model()
 
 
 # ---------------------------------------------------------------------------
-# apps.core.tasks.send_weekly_digests
+# apps.core.tasks.send_weekly_digests (old path, kept for stored schedules)
 # ---------------------------------------------------------------------------
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class SendWeeklyDigestsTaskTest(TestCase):
-    def test_returns_summary_string_with_counts(self):
-        mail.outbox.clear()
-        fan = make_user()
-        creator_user = make_user()
-        creator = make_creator(user=creator_user)
-        fan.profile.followed_creators.add(creator)
-        CommunityPost.objects.create(
-            author=creator_user, title="Real post", body="b",
-        )
-        # A second user with no follows — counted in `skipped`.
-        make_user()
-        result = core_tasks.send_weekly_digests()
-        self.assertIn("Sent 1", result)
-        self.assertIn("skipped", result)
-        self.assertEqual(len(mail.outbox), 1)
+class OldDigestTaskPathTest(TestCase):
+    def test_schedule_stored_before_the_move_still_runs(self):
+        """Django Q resolves the stored string, so resolve it the same way."""
+        task = import_string("apps.core.tasks.send_weekly_digests")
+        with mock.patch("apps.hub.tasks.send_all_digests", return_value=(2, 1)):
+            self.assertEqual(task(), "Sent 2 digests, skipped 1")
 
 
 # ---------------------------------------------------------------------------
@@ -152,54 +139,6 @@ class RemindUnverifiedCommandTest(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# send_digests command (the CLI; underlying digest is tested elsewhere)
-# ---------------------------------------------------------------------------
-
-
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
-class SendDigestsCommandTest(TestCase):
-    def setUp(self):
-        mail.outbox.clear()
-        self.fan = make_user()
-        self.creator_user = make_user()
-        self.creator = make_creator(user=self.creator_user)
-        self.fan.profile.followed_creators.add(self.creator)
-
-    def test_dry_run_reports_counts_without_sending(self):
-        CommunityPost.objects.create(
-            author=self.creator_user, title="Activity", body="b",
-        )
-        out = StringIO()
-        call_command("send_digests", "--dry-run", stdout=out)
-        self.assertEqual(len(mail.outbox), 0)
-        text = out.getvalue()
-        self.assertIn("would send 1", text)
-        self.assertIn(self.fan.email, text)
-
-    def test_default_run_sends_digests(self):
-        CommunityPost.objects.create(
-            author=self.creator_user, title="Activity", body="b",
-        )
-        out = StringIO()
-        call_command("send_digests", stdout=out)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("sent 1", out.getvalue())
-
-    def test_days_flag_passes_window_to_digest(self):
-        # Post created 10 days ago — outside default 7d window.
-        old_post = CommunityPost.objects.create(
-            author=self.creator_user, title="Old", body="b",
-        )
-        CommunityPost.objects.filter(pk=old_post.pk).update(
-            created_at=timezone.now() - timedelta(days=10),
-        )
-        # --days 30 → activity is in range.
-        out = StringIO()
-        call_command("send_digests", "--days", "30", stdout=out)
-        self.assertIn("sent 1", out.getvalue())
-
-
-# ---------------------------------------------------------------------------
 # setup_schedules command
 # ---------------------------------------------------------------------------
 
@@ -238,7 +177,7 @@ class SetupSchedulesCommandTest(TestCase):
         Schedule.objects.all().delete()
         call_command("setup_schedules", stdout=StringIO())
         digest = Schedule.objects.get(name="weekly-email-digest")
-        self.assertEqual(digest.func, "apps.core.tasks.send_weekly_digests")
+        self.assertEqual(digest.func, "apps.hub.tasks.send_weekly_digests")
         self.assertEqual(digest.schedule_type, Schedule.WEEKLY)
         expire = Schedule.objects.get(name="daily-booking-expiration")
         self.assertEqual(expire.func, "apps.events.tasks.expire_old_bookings")

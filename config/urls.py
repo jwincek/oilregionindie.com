@@ -10,15 +10,16 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
 
 from apps.core.views import (
-    add_availability, admin_dashboard, availability_list, block_creator,
+    add_availability, availability_list, block_creator,
     block_venue, delete_account, delete_availability, edit_availability,
     follow_creator, follow_venue, geocode_search, mark_all_read,
     notification_inbox, preferences, report_content, request_claim,
-    request_removal, search, submit_feedback, suspended, toggle_like, welcome,
+    request_removal, submit_feedback, suspended, toggle_like, welcome,
 )
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed
 from apps.hub.map_views import map_view
 from apps.hub.sitemaps import sitemaps
+from apps.hub.views import admin_dashboard, search
 
 urlpatterns = [
     # SEO

@@ -37,7 +37,7 @@ oilregion-hub/
 ├── apps/
 │   ├── core/               # UserProfile, Notification, Report, BlockedWord,
 │   │                         ProfileView, Address, Availability, theming,
-│   │                         facets, checks, digest, geocoding, image
+│   │                         facets, checks, geocoding, image
 │   │                         optimization, middleware
 │   ├── creators/           # CreatorProfile, Discipline, Skill, Genre,
 │   │                         MediaItem, Memberships, Social Links, Embeds
@@ -48,7 +48,8 @@ oilregion-hub/
 │   ├── community/          # CommunityPost, Tag, likes
 │   ├── pages/              # Wagtail CMS: HomePage, ContentPage, Blog,
 │   │                         SiteBranding settings snippet
-│   └── hub/                # Cross-app pages: map, RSS feeds, sitemap
+│   └── hub/                # Cross-app features: search, map, RSS feeds,
+│                             sitemap, admin dashboard, email digest
 ├── themes/                 # Filesystem-based themes (default, midnight, …)
 ├── templates/              # Django templates + HTMX partials
 ├── static/                 # JS, SVG icons, favicon

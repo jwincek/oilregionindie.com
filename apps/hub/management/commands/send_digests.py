@@ -12,8 +12,8 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.core.digest import compile_digest, send_all_digests
 from apps.core.models import UserProfile
+from apps.hub.digest import compile_digest, send_all_digests
 
 
 class Command(BaseCommand):
