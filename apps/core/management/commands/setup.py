@@ -1,5 +1,7 @@
 """
-Interactive setup wizard for first-time deploy and reconfiguration.
+Interactive setup wizard for development.
+
+In production, write .env by hand: see DEPLOYMENT.md section 2.
 
 Walks through three sections:
   - Infrastructure  → writes .env (database, secret key, email, Stripe, …)
@@ -111,7 +113,7 @@ def _default_base_url(current: str, allowed_hosts: str) -> str:
 
 
 class Command(BaseCommand):
-    help = "Interactive setup wizard for first-time deploy and reconfiguration."
+    help = "Interactive setup wizard for development (production: see DEPLOYMENT.md)."
 
     def add_arguments(self, parser):
         parser.add_argument("--skip-infrastructure", action="store_true",

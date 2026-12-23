@@ -157,7 +157,7 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 - Cloudflare Turnstile on signup
 
 ### Platform Operations
-- Interactive setup wizard (`manage.py setup`) for first-deploy and reconfiguration
+- Interactive setup wizard (`manage.py setup`) for local setup and reconfiguration
 - Deploy-time invariant checks (`manage.py check --deploy`) — placeholder secrets, default ALLOWED_HOSTS, dev email backend, Stripe key validity, Turnstile recommended
 - Admin dashboard with pending reviews, open reports, recent signups, and key metrics
 - Profile approval with creator notification on publish
@@ -171,7 +171,7 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 ## Management Commands
 
 ```bash
-python manage.py setup                  # Interactive first-deploy / reconfiguration wizard
+python manage.py setup                  # Interactive setup / reconfiguration wizard
 python manage.py check --deploy         # Production-readiness invariant checks
 python manage.py seed_data              # Taxonomy only (safe to re-run)
 python manage.py seed_data --pages      # Taxonomy + Wagtail pages (production)
@@ -217,7 +217,7 @@ The wizard writes these for you. See [.env.example](.env.example) for the full l
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions and areas where help is needed. For setup, see [GETTING-STARTED.md](GETTING-STARTED.md); for deployment, see [DEPLOYMENT.md](DEPLOYMENT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions and areas where help is needed. For setup, see [GETTING-STARTED.md](GETTING-STARTED.md); for deployment, see [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## License
 

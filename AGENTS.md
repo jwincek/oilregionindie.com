@@ -63,5 +63,5 @@ Tests live in each app's `tests/` directory. Reuse the `make_*` factories in `he
 
 - Conventions and wanted work: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Local setup: [GETTING-STARTED.md](GETTING-STARTED.md)
-- Production: [DEPLOYMENT.md](DEPLOYMENT.md)
+- Production: [DEPLOYMENT.md](DEPLOYMENT.md), [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md)
 - Landing a change: `.claude/skills/ship/SKILL.md`
