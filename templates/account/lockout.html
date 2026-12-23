@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Sign-in Paused — {{ SITE_NAME }}{% endblock %}
+{% block main_class %}min-h-screen flex items-center justify-center px-4 py-12{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-md text-center">
+    <div class="bg-white rounded-xl shadow-sm border border-ink-100 p-8">
+        <h1 class="text-xl font-semibold text-ink-800 mb-2">Too many sign-in attempts</h1>
+        <p class="text-sm text-ink-600 leading-relaxed">
+            To protect this account, we've paused sign-in for {{ cooloff_minutes }} minutes.
+            After that, you can try again as usual.
+        </p>
+        <p class="mt-4 text-sm text-ink-600 leading-relaxed">
+            Not sure of your password? Reset it now, then sign in with the new one
+            once the {{ cooloff_minutes }} minutes are up.
+        </p>
+
+        <a href="{% url 'account_reset_password' %}"
+           class="inline-block mt-6 px-4 py-2 bg-ink-800 text-white rounded-md text-sm font-medium hover:bg-ink-700 transition">
+            Reset password
+        </a>
+        <p class="mt-4">
+            <a href="/" class="text-sm text-brand-600 font-medium hover:text-brand-700 transition">Go to the home page</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

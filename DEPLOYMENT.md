@@ -276,7 +276,7 @@ This uses OpenStreetMap's Nominatim API (free, rate-limited to 1 request/second)
 
 ### Security defaults already in place
 
-- **Brute-force lockout** via django-axes. 5 failed logins from a `(username, ip)` pair trigger a 30-minute cooloff. Override with `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` in `config/settings.py` if 5/30 doesn't suit you. Cleared on successful login.
+- **Brute-force lockout** via django-axes. 5 failed logins from a `(username, ip)` pair trigger a 30-minute cooloff. Override with `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` in `config/settings.py` if 5/30 doesn't suit you. Cleared on successful login. It covers the admin login too; to unlock someone early, run `python manage.py axes_reset_username <username>` with the username in lowercase.
 - **Audit trails** via django-simple-history on UserProfile, Report, CreatorProfile, VenueProfile, BookingRequest. Every save records who-changed-what; admins can browse history and revert via the "History" button on each admin change form.
 
 ### Branding and theming
