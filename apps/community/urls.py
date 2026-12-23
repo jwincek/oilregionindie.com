@@ -11,4 +11,5 @@ urlpatterns = [
     path("<uuid:pk>/edit/", views.edit, name="edit"),
     path("<uuid:pk>/delete/", views.delete, name="delete"),
     path("<uuid:pk>/reply/", views.reply, name="reply"),
+    path("<uuid:pk>/like/", views.toggle_like, name="toggle_like"),
 ]

@@ -1,5 +1,5 @@
 """
-Tests for apps.core.views — the cross-app surfaces (follow, like,
+Tests for apps.core.views — the cross-app surfaces (follow,
 notifications, preferences, reports, feedback) plus
 the availability-management HTMX endpoints and the post-signup welcome
 interstitial.
@@ -13,7 +13,6 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.community.models import CommunityPost
 from apps.core.models import (
     AvailabilityType, Notification, ProfileAvailability, Report, UserProfile,
 )
@@ -280,71 +279,6 @@ class AvailabilityViewsTest(TestCase):
         self.client.force_login(self.stranger)
         r = self.client.post(self.url_delete(avail.pk))
         self.assertEqual(r.status_code, 403)
-
-
-# ---------------------------------------------------------------------------
-# toggle_like
-# ---------------------------------------------------------------------------
-
-
-class ToggleLikeViewTest(TestCase):
-    def setUp(self):
-        self.author = make_user()
-        self.fan = make_user()
-        self.post = CommunityPost.objects.create(
-            author=self.author, title="A post", body="Body",
-        )
-
-    def url(self, pk=None):
-        return reverse("toggle_like", kwargs={"pk": pk or self.post.pk})
-
-    def test_login_required(self):
-        r = self.client.post(self.url())
-        self.assertEqual(r.status_code, 302)
-
-    def test_first_like_adds_user_and_notifies_author(self):
-        self.client.force_login(self.fan)
-        self.client.post(self.url())
-        self.assertTrue(self.post.liked_by.filter(pk=self.fan.pk).exists())
-        n = Notification.objects.get(recipient=self.author)
-        self.assertEqual(n.notification_type,
-                         Notification.NotificationType.LIKE)
-        self.assertIn("A post", n.message)
-
-    def test_self_like_does_not_notify(self):
-        self.client.force_login(self.author)
-        self.client.post(self.url())
-        self.assertEqual(
-            Notification.objects.filter(recipient=self.author).count(), 0
-        )
-
-    def test_second_like_unlikes(self):
-        self.post.liked_by.add(self.fan)
-        self.client.force_login(self.fan)
-        self.client.post(self.url())
-        self.assertFalse(self.post.liked_by.filter(pk=self.fan.pk).exists())
-
-    def test_htmx_returns_like_button_partial(self):
-        self.client.force_login(self.fan)
-        r = self.client.post(self.url(), HTTP_HX_REQUEST="true")
-        self.assertTemplateUsed(r, "community/_like_button.html")
-
-    def test_non_htmx_redirects_to_post_detail(self):
-        self.client.force_login(self.fan)
-        r = self.client.post(self.url())
-        self.assertRedirects(r, reverse("community:detail",
-                                        kwargs={"pk": self.post.pk}))
-
-    def test_liking_a_reply_redirects_to_parent(self):
-        """Likes on replies should land the user back on the parent
-        post's detail page, not the reply's pk (which 404s)."""
-        reply = CommunityPost.objects.create(
-            author=make_user(), parent=self.post, body="Reply body",
-        )
-        self.client.force_login(self.fan)
-        r = self.client.post(self.url(reply.pk))
-        self.assertRedirects(r, reverse("community:detail",
-                                        kwargs={"pk": self.post.pk}))
 
 
 # ---------------------------------------------------------------------------

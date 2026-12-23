@@ -31,7 +31,6 @@ ignored_imports =
     apps.core.seo -> apps.creators.models
     apps.core.seo -> apps.events.models
     apps.core.seo -> apps.venues.models
-    apps.core.views -> apps.community.models
     apps.core.views -> apps.creators.models
     apps.core.views -> apps.venues.models
 

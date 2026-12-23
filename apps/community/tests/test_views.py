@@ -1,5 +1,6 @@
 """
-Tests for apps.community.views — index, detail, create, edit, delete, reply.
+Tests for apps.community.views — index, detail, create, edit, delete, reply,
+toggle_like.
 
 Coverage target: every branch in views.py, including the filter
 permutations on the index, the parent__isnull=True guard that prevents
@@ -386,3 +387,68 @@ class CommunityReplyTest(TestCase):
                          {"body": "this contains blockedterm"})
         self.assertFalse(CommunityPost.objects.filter(parent=parent).exists())
         self.assertFalse(Notification.objects.exists())
+
+
+# ---------------------------------------------------------------------------
+# toggle_like
+# ---------------------------------------------------------------------------
+
+
+class ToggleLikeViewTest(TestCase):
+    def setUp(self):
+        self.author = make_user()
+        self.fan = make_user()
+        self.post = CommunityPost.objects.create(
+            author=self.author, title="A post", body="Body",
+        )
+
+    def url(self, pk=None):
+        return reverse("community:toggle_like", kwargs={"pk": pk or self.post.pk})
+
+    def test_login_required(self):
+        r = self.client.post(self.url())
+        self.assertEqual(r.status_code, 302)
+
+    def test_first_like_adds_user_and_notifies_author(self):
+        self.client.force_login(self.fan)
+        self.client.post(self.url())
+        self.assertTrue(self.post.liked_by.filter(pk=self.fan.pk).exists())
+        n = Notification.objects.get(recipient=self.author)
+        self.assertEqual(n.notification_type,
+                         Notification.NotificationType.LIKE)
+        self.assertIn("A post", n.message)
+
+    def test_self_like_does_not_notify(self):
+        self.client.force_login(self.author)
+        self.client.post(self.url())
+        self.assertEqual(
+            Notification.objects.filter(recipient=self.author).count(), 0
+        )
+
+    def test_second_like_unlikes(self):
+        self.post.liked_by.add(self.fan)
+        self.client.force_login(self.fan)
+        self.client.post(self.url())
+        self.assertFalse(self.post.liked_by.filter(pk=self.fan.pk).exists())
+
+    def test_htmx_returns_like_button_partial(self):
+        self.client.force_login(self.fan)
+        r = self.client.post(self.url(), HTTP_HX_REQUEST="true")
+        self.assertTemplateUsed(r, "community/_like_button.html")
+
+    def test_non_htmx_redirects_to_post_detail(self):
+        self.client.force_login(self.fan)
+        r = self.client.post(self.url())
+        self.assertRedirects(r, reverse("community:detail",
+                                        kwargs={"pk": self.post.pk}))
+
+    def test_liking_a_reply_redirects_to_parent(self):
+        """Likes on replies should land the user back on the parent
+        post's detail page, not the reply's pk (which 404s)."""
+        reply = CommunityPost.objects.create(
+            author=make_user(), parent=self.post, body="Reply body",
+        )
+        self.client.force_login(self.fan)
+        r = self.client.post(self.url(reply.pk))
+        self.assertRedirects(r, reverse("community:detail",
+                                        kwargs={"pk": self.post.pk}))
