@@ -13,6 +13,7 @@ python manage.py runserver
 python manage.py test apps.events.tests.test_rsvp       # one module, while iterating
 python manage.py test --parallel auto                   # full suite, before a PR
 python manage.py makemigrations --check --dry-run       # after any model change
+lint-imports                                            # after adding an import between apps
 ```
 
 Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQL, so avoid SQLite-only behavior.
@@ -29,7 +30,7 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 | `apps/pages` | Wagtail pages and the `SiteBranding` settings |
 | `themes/` | Theme metadata, CSS variables, template overrides |
 
-Feature apps import `apps.core.models` at module level, so `apps/core/models.py` must not import them back at module level. Elsewhere in `core`, imports of feature apps are usually placed inside the function to avoid cycles.
+Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The existing violations are listed as exceptions in `.importlinter`: do not add to that list, and delete an entry when you remove its last import. Code that needs a feature app belongs in that app.
 
 ## Rules
 

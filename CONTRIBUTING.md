@@ -40,7 +40,7 @@ For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `pyt
 
 1. For anything beyond a small fix, open an issue first so the reasoning is recorded.
 2. Create a branch and make your change, with tests.
-3. Run `python manage.py test --parallel auto`. If you touched models, also run `python manage.py makemigrations --check --dry-run`.
+3. Run `lint-imports` and `python manage.py test --parallel auto`. If you touched models, also run `python manage.py makemigrations --check --dry-run`.
 4. Open a pull request, with `Fixes #N` if it closes an issue. The test suite (on PostgreSQL) and the production image build must both pass before it can merge.
 
 ## Project Conventions
@@ -49,6 +49,7 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 
 - **Apps live in `apps/`.** Each Django app is a subdirectory.
 - **Shared models in `apps/core/`** — `PublishableProfile` (abstract base for creator/venue profiles), Notification, Report, BlockedWord, ProfileView, Address.
+- **`core` does not import feature apps.** `lint-imports` checks this in CI. The exceptions in [.importlinter](.importlinter) are existing debt to work down, not a list to extend.
 - **Function-based views**, not class-based. Match what's there.
 - **HTMX partials are prefixed with `_`** (e.g., `_creator_list.html`). Views check `request.htmx` to decide which template to render.
 - **Reusable template includes live in `templates/includes/`** — `_follow_button.html`, `_report_button.html`, `_searchable_select.html`, `_multi_select.html`, `_availability_list.html`, `_unpublished_reminder.html`.
