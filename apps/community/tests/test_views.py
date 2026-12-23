@@ -425,6 +425,18 @@ class ToggleLikeViewTest(TestCase):
             Notification.objects.filter(recipient=self.author).count(), 0
         )
 
+    def test_like_does_not_notify_when_author_blocked_the_fan(self):
+        self.author.profile.blocked_users.add(self.fan)
+        self.client.force_login(self.fan)
+        self.client.post(self.url())
+        self.assertFalse(Notification.objects.filter(recipient=self.author).exists())
+
+    def test_like_does_not_notify_when_fan_blocked_the_author(self):
+        self.fan.profile.blocked_users.add(self.author)
+        self.client.force_login(self.fan)
+        self.client.post(self.url())
+        self.assertFalse(Notification.objects.filter(recipient=self.author).exists())
+
     def test_second_like_unlikes(self):
         self.post.liked_by.add(self.fan)
         self.client.force_login(self.fan)
