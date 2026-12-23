@@ -6,6 +6,8 @@
 django-debug-toolbar>=9.0.0
 django-extensions>=4.1
 coverage>=7.15.2
+# Enforces the app boundaries in .importlinter (run: lint-imports)
+import-linter>=2.18
 # Without tblib, a test failure under --parallel crashes the runner with
 # "cannot pickle 'traceback' object" instead of reporting the failure
 tblib>=3.2.2

@@ -43,6 +43,9 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements-dev.txt
+      # App boundaries (.importlinter). Lives in this job because it is already
+      # a required check, and runs first because it takes seconds.
+      - run: lint-imports
       - run: python manage.py test
 
   docker-build:

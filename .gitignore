@@ -28,6 +28,7 @@ tmp_emails/
 .coverage.*
 htmlcov/
 coverage.xml
+.import_linter_cache/
 
 # IDE
 .vscode/
