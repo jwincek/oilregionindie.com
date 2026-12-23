@@ -258,6 +258,8 @@ This uses OpenStreetMap's Nominatim API (free, rate-limited to 1 request/second)
 
 ## 7. Verify
 
+From your own computer, run `python3 scripts/check_site.py oilregionindie.com`. It checks a deployed site from the outside and changes nothing. Then check by hand:
+
 - Visit `https://oilregionindie.com` — you should see the home page
 - Visit `https://oilregionindie.com/cms/` — Wagtail admin
 - Visit `https://oilregionindie.com/dashboard/` — admin dashboard
