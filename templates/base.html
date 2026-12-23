@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{% load theme_tags %}
+{% load theme_tags seo wagtailimages_tags %}
 <html lang="en" class="h-full">
 <head>
     <meta charset="utf-8">
@@ -16,7 +16,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="{% block og_title %}{{ SITE_NAME }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}A community platform for independent musicians, visual artists, makers, venues, and fans.{% endblock %}">
-    <meta property="og:image" content="{% block og_image %}{{ CANONICAL_BASE_URL }}/static/og-image.png{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}{% if site_branding.og_image %}{% image site_branding.og_image fill-1200x630 format-jpeg as og_default %}{% absolute_image_url og_default %}{% else %}{{ CANONICAL_BASE_URL }}/static/og-image.png{% endif %}{% endblock %}">
     <meta property="og:site_name" content="{{ SITE_NAME }}">
     <link rel="alternate" type="application/rss+xml" title="Upcoming Events" href="/feeds/events/">
     <link rel="alternate" type="application/rss+xml" title="Blog" href="/feeds/blog/">
