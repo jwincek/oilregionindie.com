@@ -1,0 +1,12 @@
+# Add this file to run a published release instead of building the image here.
+# Needs Docker Compose 2.24 or later. See Releases in DEPLOYMENT.md.
+#
+#   HUB_VERSION=0.1.0    in .env, matching the git tag you checked out
+#   HUB_IMAGE=...        only if you use another project's images
+x-release: &release
+  image: ${HUB_IMAGE:-ghcr.io/jwincek/oilregionindie.com}:${HUB_VERSION:?Set HUB_VERSION in .env}
+  build: !reset null
+
+services:
+  web: *release
+  worker: *release

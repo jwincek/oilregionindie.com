@@ -318,6 +318,33 @@ docker compose -f docker-compose.prod.yml exec web python manage.py update_index
 
 `check --deploy`, `migrate`, and `collectstatic` all run automatically during startup — an upgrade that introduces a new invariant your `.env` doesn't satisfy aborts the boot with a named check error rather than starting half-configured.
 
+### Releases
+
+Each [release](https://github.com/jwincek/oilregionindie.com/releases) has a version number, notes, and a ready-made image, so your server doesn't have to build one. **Read "Before you upgrade" in the notes first,** and back up.
+
+On a plain server, with Docker Compose 2.24 or later, set the version in `.env` without the `v`:
+
+```bash
+HUB_VERSION=0.1.0
+```
+
+Then check out the matching tag, which has the compose and nginx files for that version, and start it:
+
+```bash
+git fetch --tags
+git checkout v0.1.0
+docker compose -f docker-compose.prod.yml -f docker-compose.server.yml -f docker-compose.release.yml up -d
+docker compose -f docker-compose.prod.yml restart nginx
+```
+
+Finish with `setup_schedules` and `update_index` as in [Updates](#updates). From then on, include all three files every time you run `up`.
+
+To go back to an earlier version, use its tag and number instead. If the newer version changed the database, restore the backup you took before upgrading too: database changes aren't undone automatically.
+
+On Coolify, which uses a single compose file, deploy the release's commit and let it build. The locked dependencies make that build match the release.
+
+If you changed the code or added a theme, keep building your own image. Publishing a release in a fork publishes an image under the fork's name: set `HUB_IMAGE` to use it.
+
 ### Monitoring
 
 - Check logs: `docker compose -f docker-compose.prod.yml logs -f web`
