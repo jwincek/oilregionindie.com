@@ -206,10 +206,9 @@ class BookingRequestForm(forms.ModelForm):
 class BookingResponseForm(forms.Form):
     """Form for responding to a booking request (accept or decline)."""
 
-    action = forms.ChoiceField(
-        choices=[("accept", "Accept"), ("decline", "Decline")],
-        widget=forms.HiddenInput(),
-    )
+    # Sent by the Accept and Decline buttons. Don't render this field too: a
+    # blank hidden input would override whichever button was pressed.
+    action = forms.ChoiceField(choices=[("accept", "Accept"), ("decline", "Decline")])
     response_message = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={

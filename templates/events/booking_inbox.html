@@ -8,14 +8,6 @@
 
     {% include "includes/_unpublished_reminder.html" %}
 
-    {% if messages %}
-    {% for message in messages %}
-    <div class="mb-4 p-4 rounded-md text-sm {% if message.tags == 'success' %}bg-green-50 text-green-800 border border-green-200{% elif message.tags == 'info' %}bg-blue-50 text-blue-800 border border-blue-200{% else %}bg-yellow-50 text-yellow-800 border border-yellow-200{% endif %}">
-        {{ message }}
-    </div>
-    {% endfor %}
-    {% endif %}
-
     <!-- Filters -->
     <div class="bg-white rounded-lg shadow-sm p-4 mb-6">
         <form method="get" class="flex flex-wrap gap-3 items-end">

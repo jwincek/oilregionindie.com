@@ -1,6 +1,7 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
+from apps.core.admin import TellOwnerWhenApproved
 from apps.core.models import ProfileAvailability
 
 from .models import (
@@ -99,7 +100,7 @@ class CreatorAvailabilityInline(admin.TabularInline):
 
 
 @admin.register(CreatorProfile)
-class CreatorProfileAdmin(SimpleHistoryAdmin):
+class CreatorProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
     list_display = ["display_name", "profile_type", "discipline_list", "location", "publish_status", "claimed", "created_at"]
     list_filter = ["publish_status", "profile_type", "disciplines", "created_at"]
     search_fields = ["display_name", "bio", "location", "home_region"]

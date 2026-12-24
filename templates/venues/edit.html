@@ -22,14 +22,6 @@
         {% endif %}
     </div>
 
-    {% if messages %}
-    {% for message in messages %}
-    <div class="mb-4 p-4 rounded-md text-sm {% if message.tags == 'success' %}bg-green-50 text-green-800 border border-green-200{% elif message.tags == 'info' %}bg-blue-50 text-blue-800 border border-blue-200{% else %}bg-yellow-50 text-yellow-800 border border-yellow-200{% endif %}">
-        {{ message }}
-    </div>
-    {% endfor %}
-    {% endif %}
-
     <!-- Profile status banner -->
     {% if venue.is_draft %}
     <div class="mb-6 p-4 rounded-md bg-amber-50 border border-amber-200">
