@@ -18,7 +18,7 @@ from wagtail.search.backends import get_search_backend
 from wagtail.search.query import And, PlainText
 
 from apps.community.models import CommunityPost
-from apps.core.models import Feedback, Report
+from apps.core.models import Feedback, ModerationSettings, ProfileChange, Report
 from apps.core.rich_text import text_contains
 from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
@@ -163,6 +163,9 @@ def admin_dashboard(request):
             awaiting_review=True).select_related("created_by").order_by("created_at"),
         "open_reports": open_reports,
         "new_feedback": Feedback.objects.filter(status=Feedback.Status.NEW)[:10],
+        "changed_profiles": ProfileChange.objects.filter(
+            is_checked=False).select_related("creator", "venue")[:10],
+        "profile_alerts_on": ModerationSettings.load().alert_on_profile_changes,
         "recent_users": recent_users,
         "metrics": metrics,
     })

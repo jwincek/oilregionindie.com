@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
+from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
 
 from .forms import VenueContactForm, VenueProfileForm, VenueSocialLinkForm
@@ -330,7 +331,8 @@ def edit(request, slug):
     if request.method == "POST":
         form = VenueProfileForm(request.POST, request.FILES, instance=venue)
         if form.is_valid():
-            form.save()
+            with watch_profile(venue, request.user):
+                form.save()
             return redirect("venues:detail", slug=venue.slug)
     else:
         form = VenueProfileForm(instance=venue)
@@ -375,7 +377,8 @@ def add_social_link(request, slug):
         if form.is_valid():
             link = form.save(commit=False)
             link.venue = venue
-            link.save()
+            with watch_profile(venue, request.user):
+                link.save()
             return render(request, "venues/_social_links.html", {
                 "venue": venue,
                 "links": venue.social_links.all(),
@@ -400,7 +403,8 @@ def edit_social_link(request, slug, pk):
     if request.method == "POST":
         form = VenueSocialLinkForm(request.POST, instance=link)
         if form.is_valid():
-            form.save()
+            with watch_profile(venue, request.user):
+                form.save()
             return render(request, "venues/_social_links.html", {
                 "venue": venue,
                 "links": venue.social_links.all(),
@@ -423,7 +427,8 @@ def delete_social_link(request, slug, pk):
     if err:
         return err
     link = get_object_or_404(VenueSocialLink, pk=pk, venue=venue)
-    link.delete()
+    with watch_profile(venue, request.user):
+        link.delete()
     return render(request, "venues/_social_links.html", {
         "venue": venue,
         "links": venue.social_links.all(),
@@ -460,7 +465,8 @@ def add_contact(request, slug):
         if form.is_valid():
             contact = form.save(commit=False)
             contact.venue = venue
-            contact.save()
+            with watch_profile(venue, request.user):
+                contact.save()
             return render(request, "venues/_contacts.html", _contact_context(venue))
     else:
         form = VenueContactForm()
@@ -479,7 +485,8 @@ def edit_contact(request, slug, pk):
     if request.method == "POST":
         form = VenueContactForm(request.POST, instance=contact)
         if form.is_valid():
-            form.save()
+            with watch_profile(venue, request.user):
+                form.save()
             return render(request, "venues/_contacts.html", _contact_context(venue))
     else:
         form = VenueContactForm(instance=contact)
@@ -495,5 +502,6 @@ def delete_contact(request, slug, pk):
     if err:
         return err
     contact = get_object_or_404(VenueContact, pk=pk, venue=venue)
-    contact.delete()
+    with watch_profile(venue, request.user):
+        contact.delete()
     return render(request, "venues/_contacts.html", _contact_context(venue))

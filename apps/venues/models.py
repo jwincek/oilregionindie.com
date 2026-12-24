@@ -160,6 +160,10 @@ class VenueProfile(PublishableProfile, index.Indexed):
             return booking_contact.value
         return self.user.email
 
+    def public_links(self):
+        forms = self.contacts.filter(method=VenueContact.Method.FORM, is_public=True)
+        return super().public_links() + [f"Contact form: {c.value}" for c in forms]
+
     @property
     def public_contacts(self):
         """All public contacts grouped by type for display."""

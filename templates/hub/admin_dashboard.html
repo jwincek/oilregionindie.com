@@ -144,6 +144,25 @@
                class="inline-block mt-4 text-xs text-brand-600 hover:underline">All feedback</a>
         </div>
 
+        <!-- Changes to approved profiles -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h2 class="font-semibold text-ink-800 mb-4">Changed Profiles</h2>
+            {% for change in changed_profiles %}
+            <div class="flex items-start justify-between gap-3 py-1.5 border-b border-ink-100 last:border-0">
+                <div class="min-w-0">
+                    <a href="{{ change.profile.get_absolute_url }}" class="text-sm font-medium text-ink-700 hover:underline">{{ change.profile }}</a>
+                    <div class="text-xs text-ink-500 break-words">{{ change.details|truncatechars:240|linebreaksbr }}</div>
+                </div>
+                <a href="{% url 'admin:core_profilechange_change' change.pk %}"
+                   class="text-xs text-brand-600 hover:underline">Review</a>
+            </div>
+            {% empty %}
+            <p class="text-sm text-ink-400">{% if profile_alerts_on %}No approved profile has changed its name, images, or links.{% else %}Alerts are off.{% endif %}</p>
+            {% endfor %}
+            <a href="{% url 'wagtailsettings:edit' 'core' 'moderationsettings' %}"
+               class="inline-block mt-4 text-xs text-brand-600 hover:underline">Turn alerts {{ profile_alerts_on|yesno:"off,on" }}</a>
+        </div>
+
         <!-- Recent signups -->
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h2 class="font-semibold text-ink-800 mb-4">Recent Signups</h2>
