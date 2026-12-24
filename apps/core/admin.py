@@ -5,7 +5,8 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from .models import (
     Address, AvailabilityType, BlockedWord, Feedback, FeedbackTag,
-    ModerationEvent, Notification, ProfileAvailability, Report, UserProfile,
+    ModerationEvent, Notification, ProfileAvailability, ProfileChange, Report,
+    UserProfile,
 )
 from .suspension import set_suspended
 
@@ -175,6 +176,32 @@ class FeedbackAdmin(admin.ModelAdmin):
     @admin.action(description="Mark as not planned")
     def mark_declined(self, request, queryset):
         self._set_status(request, queryset, Feedback.Status.DECLINED)
+
+
+@admin.register(ProfileChange)
+class ProfileChangeAdmin(admin.ModelAdmin):
+    """What changed on approved profiles, for an admin to look over."""
+
+    list_display = ["profile_link", "details", "changed_by", "updated_at", "is_checked"]
+    list_display_links = ["details"]
+    list_editable = ["is_checked"]
+    list_filter = ["is_checked", "updated_at"]
+    list_select_related = ["creator", "venue", "changed_by"]
+    search_fields = ["creator__display_name", "venue__name", "details"]
+    fields = ["profile_link", "details", "changed_by", "created_at", "updated_at", "is_checked"]
+    readonly_fields = ["profile_link", "details", "changed_by", "created_at", "updated_at"]
+    actions = ["mark_checked"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="Profile")
+    def profile_link(self, obj):
+        return format_html('<a href="{}">{}</a>', obj.profile.get_absolute_url(), obj.profile)
+
+    @admin.action(description="Mark as checked")
+    def mark_checked(self, request, queryset):
+        self.message_user(request, f"Checked {queryset.update(is_checked=True)}.")
 
 
 @admin.register(BlockedWord)

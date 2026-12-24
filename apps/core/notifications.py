@@ -120,3 +120,28 @@ def notify_admin_feedback(feedback):
         recipient_list=admin_emails,
         fail_silently=True,
     )
+
+
+def notify_admin_profile_changed(change):
+    """Email the admins that an approved profile's name, images, or links changed."""
+    admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]
+    if not admin_emails:
+        return
+
+    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
+    name = " ".join(str(change.profile).split())
+    send_mail(
+        subject=f"[{site_name}] Approved profile changed: {name}",
+        message=(
+            f"{change.details}\n\n"
+            f"Changed by: {change.changed_by.email}\n"
+            f"See the profile: {site_url(change.profile.get_absolute_url())}\n"
+            f"Mark it as checked: {site_url(reverse('admin:core_profilechange_change', args=[change.pk]))}\n\n"
+            f"Until you do, more changes to this profile are added there, with at most one email a day.\n"
+            f"Turn these alerts off: "
+            f"{site_url(reverse('wagtailsettings:edit', args=['core', 'moderationsettings']))}"
+        ),
+        from_email=None,
+        recipient_list=admin_emails,
+        fail_silently=True,
+    )

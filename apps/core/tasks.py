@@ -88,7 +88,7 @@ def prune_old_data():
     from django.core.management import call_command
     from django.utils import timezone
 
-    from apps.core.models import Feedback, Notification, Report
+    from apps.core.models import Feedback, Notification, ProfileChange, Report
 
     history_days = getattr(settings, "HISTORY_RETENTION_DAYS", 180)
     notif_days = getattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)
@@ -97,6 +97,11 @@ def prune_old_data():
 
     # Routine field-level change-history (simple_history) across all models.
     call_command("clean_old_history", auto=True, days=history_days, verbosity=0)
+
+    # These hold old names and links, so they go when the history does.
+    ProfileChange.objects.filter(
+        updated_at__lt=now - timedelta(days=history_days),
+    ).delete()
 
     notif_deleted, _ = Notification.objects.filter(
         is_read=True, created_at__lt=now - timedelta(days=notif_days),

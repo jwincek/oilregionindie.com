@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
+from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
 
 from .slugs import unique_slug
 
@@ -241,6 +242,13 @@ class PublishableProfile(models.Model):
         if self.header_image:
             optimize_image(self.header_image, MAX_HEADER_SIZE)
         super().save(*args, **kwargs)
+
+    def public_links(self):
+        """Every outside link on the public page, labelled. For profile_changes.py."""
+        links = [f"Website: {self.website}"] if self.website else []
+        return links + [
+            f"{link.get_platform_display()}: {link.url}" for link in self.social_links.all()
+        ]
 
     @property
     def can_accept_payments(self):
@@ -821,3 +829,76 @@ class ProfileAvailability(models.Model):
     def profile(self):
         """Return whichever profile this availability belongs to."""
         return self.creator or self.venue
+
+
+# ---------------------------------------------------------------------------
+# Changes to approved profiles
+# ---------------------------------------------------------------------------
+
+
+@register_setting(icon="warning")
+class ModerationSettings(BaseGenericSetting):
+    """Switches for admins, under Settings > Moderation in the CMS."""
+
+    alert_on_profile_changes = models.BooleanField(
+        "Alert me when an approved profile changes",
+        default=True,
+        help_text="Covers a profile's name, images, and links. Alerts appear on the "
+                  "dashboard, and go by email to the addresses in DJANGO_ADMINS.",
+    )
+
+    class Meta:
+        verbose_name = "Moderation"
+
+
+class ProfileChange(models.Model):
+    """
+    What changed on an approved profile since an admin last checked it. Written
+    by watch_profile() in profile_changes.py.
+    """
+
+    MAX_LINES = 50
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    creator = models.ForeignKey(
+        "creators.CreatorProfile",
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+        related_name="changes",
+    )
+    venue = models.ForeignKey(
+        "venues.VenueProfile",
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+        related_name="changes",
+    )
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="+",
+        help_text="Who made the latest change.",
+    )
+    details = models.TextField()
+    is_checked = models.BooleanField("checked", default=False)
+    emailed_at = models.DateTimeField(null=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"Changes to {self.profile}"
+
+    @property
+    def profile(self):
+        return self.creator or self.venue
+
+    def add(self, lines, user):
+        every = self.details.splitlines() + lines
+        if len(every) > self.MAX_LINES:
+            # The first line shows how the profile started out.
+            every = every[:1] + every[-(self.MAX_LINES - 1):]
+        self.details = "\n".join(every)
+        self.changed_by = user

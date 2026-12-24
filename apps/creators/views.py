@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
+from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
 
 from .embeds import clean_embed, fetch_embed, render_media_embed
@@ -351,7 +352,8 @@ def edit(request):
     if request.method == "POST":
         form = CreatorProfileForm(request.POST, request.FILES, instance=profile)
         if form.is_valid():
-            form.save()
+            with watch_profile(profile, request.user):
+                form.save()
             return redirect("creators:detail", slug=profile.slug)
     else:
         form = CreatorProfileForm(instance=profile)
@@ -558,7 +560,8 @@ def add_social_link(request):
         if form.is_valid():
             link = form.save(commit=False)
             link.creator = profile
-            link.save()
+            with watch_profile(profile, request.user):
+                link.save()
             # Return the full link list so the UI updates
             return render(request, "creators/_social_links.html", {
                 "profile": profile,
@@ -582,7 +585,8 @@ def edit_social_link(request, pk):
     if request.method == "POST":
         form = CreatorSocialLinkForm(request.POST, instance=link)
         if form.is_valid():
-            form.save()
+            with watch_profile(profile, request.user):
+                form.save()
             return render(request, "creators/_social_links.html", {
                 "profile": profile,
                 "links": profile.social_links.all(),
@@ -603,7 +607,8 @@ def delete_social_link(request, pk):
     """Delete a social link via HTMX."""
     profile = get_object_or_404(CreatorProfile, user=request.user)
     link = get_object_or_404(CreatorSocialLink, pk=pk, creator=profile)
-    link.delete()
+    with watch_profile(profile, request.user):
+        link.delete()
     return render(request, "creators/_social_links.html", {
         "profile": profile,
         "links": profile.social_links.all(),

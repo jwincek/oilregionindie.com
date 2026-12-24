@@ -151,6 +151,7 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 
 ### Moderation & Safety
 - Report button on profiles, events, community posts and replies, endorsements, and products
+- Alerts when an approved profile changes its name, images, or links (can be turned off under Settings → Moderation)
 - Admin approval for the first event from a brand-new account
 - Word filter on all user-submitted content
 - Bleach HTML sanitization on all rich text fields
