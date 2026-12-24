@@ -44,7 +44,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 - **Rebuild the CSS after changing classes.** Run `python scripts/build_css.py` and commit `static/css/site.css`; never edit that file. CI fails if it is out of date. Write class names out in full, because Tailwind finds them by reading the files.
 - **Do not add debounced `keyup` search.** It misbehaves on iOS/Safari. Text inputs submit explicitly; auto-submit on a `<select>` `change` is fine.
 - **Money is integer cents** (`price_cents`). Forms expose dollars through proxy fields.
-- **Dependencies are locked.** Edit `requirements.in` or `requirements-dev.in`, never the generated `.txt` files, then rebuild both (see Dependencies in [CONTRIBUTING.md](CONTRIBUTING.md)).
+- **Dependencies are locked.** Edit `requirements.in` or `requirements-dev.in`, never the generated `.txt` files, then rebuild both (see Dependencies in [CONTRIBUTING.md](CONTRIBUTING.md)). Before an upgrade, read [DEPENDENCIES.md](DEPENDENCIES.md) and the open issue labelled `compatibility`; afterwards, add what you learned to that file.
 - **Never hardcode branding.** Site name, tagline, contact email and similar come from `SiteBranding`.
 - **Gate optional features.** Links to commerce or community pages need `{% if FEATURE_COMMERCE %}` or `{% if FEATURE_COMMUNITY %}`, because their URLs do not exist when the flag is off.
 - **User-submitted text** goes through `BlockedWord.check_content()` in the form's `clean_*` method.
@@ -66,6 +66,7 @@ Tests live in each app's `tests/` directory. Reuse the `make_*` factories in `he
 ## More detail
 
 - Conventions and wanted work: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Why packages are capped, and past upgrade attempts: [DEPENDENCIES.md](DEPENDENCIES.md)
 - Local setup: [GETTING-STARTED.md](GETTING-STARTED.md)
 - Production: [DEPLOYMENT.md](DEPLOYMENT.md), [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md)
 - Landing a change: `.claude/skills/ship/SKILL.md`
