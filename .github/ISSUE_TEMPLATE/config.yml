@@ -3,3 +3,6 @@ contact_links:
   - name: Questions & self-hosting help
     url: https://github.com/jwincek/oilregionindie.com/discussions
     about: Ask about running your own hub, deployment, theming, or anything that isn't clearly a bug.
+  - name: Report a security problem
+    url: https://github.com/jwincek/oilregionindie.com/security/policy
+    about: Please report these privately, not in a public issue.
