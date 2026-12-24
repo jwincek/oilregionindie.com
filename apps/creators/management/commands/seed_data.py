@@ -10,6 +10,7 @@ Usage:
 from datetime import time, timedelta
 from time import sleep as sleep_seconds
 
+from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -681,6 +682,12 @@ class Command(BaseCommand):
 
         self.stdout.write(f"  Created {Event.objects.count()} events with {EventSlot.objects.count()} slots")
         self.stdout.write(f"  Created {BookingRequest.objects.count()} booking request")
+
+        # Signing in needs a confirmed email, and nobody can open these inboxes.
+        EmailAddress.objects.bulk_create(
+            EmailAddress(user=user, email=user.email, verified=True, primary=True)
+            for user in User.objects.filter(email__endswith="@oilregion-demo.example")
+        )
 
         # =================================================================
         # AVAILABILITY FLAGS

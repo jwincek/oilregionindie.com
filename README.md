@@ -25,8 +25,10 @@ Visit **http://localhost:8000**. Wagtail admin: **http://localhost:8000/cms/**. 
 ### Docker
 
 ```bash
+cp .env.example .env
 docker compose up -d
 docker compose exec web python manage.py setup
+docker compose up -d    # again, to use your new settings
 ```
 
 ## Project Structure
