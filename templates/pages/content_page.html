@@ -16,7 +16,7 @@
     <p class="text-lg text-ink-500 mb-8">{{ page.subtitle }}</p>
     {% endif %}
 
-    <div class="prose prose-ink max-w-none">
+    <div class="prose max-w-none">
         {% for block in page.body %}
         {% if block.block_type == "heading" %}
         <h2>{{ block.value }}</h2>
