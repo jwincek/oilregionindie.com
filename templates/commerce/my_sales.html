@@ -29,10 +29,10 @@
             <tbody class="divide-y divide-ink-100">
                 {% for item in items %}
                 <tr>
-                    <td class="px-4 py-3 font-medium text-ink-800">{{ item.product.title }}</td>
+                    <td class="px-4 py-3 font-medium text-ink-800">{{ item.title }}</td>
                     <td class="px-4 py-3 text-ink-500">{{ item.order.buyer_email|default:"—" }}</td>
                     <td class="px-4 py-3 text-right text-ink-600">{{ item.quantity }}</td>
-                    <td class="px-4 py-3 text-right text-ink-800">{{ item.product.price_display }}</td>
+                    <td class="px-4 py-3 text-right text-ink-800">{{ item.line_total_display }}</td>
                     <td class="px-4 py-3 text-center">
                         {% if item.is_fulfilled %}
                         <span class="bg-green-100 text-green-700 text-xs px-1.5 py-0.5 rounded">Fulfilled</span>

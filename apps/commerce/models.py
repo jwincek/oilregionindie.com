@@ -246,6 +246,8 @@ class Order(models.Model):
         REFUNDED = "refunded", "Refunded"
         FAILED = "failed", "Failed"
 
+    WAITING_TO_SHIP = (Status.PAID, Status.PARTIALLY_FULFILLED)
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     buyer_email = models.EmailField()
     buyer_user = models.ForeignKey(
@@ -288,16 +290,29 @@ class Order(models.Model):
         self.save(update_fields=["total_cents", "platform_fee_cents"])
 
 
+    @property
+    def can_ship(self):
+        """Paid, with something still to send."""
+        return self.status in self.WAITING_TO_SHIP
+
+
 class OrderItem(models.Model):
     """A single line item within an order."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    # Empty once the seller deletes their account or product. The buyer's
+    # record stays, with the title they bought.
     creator = models.ForeignKey(
-        CreatorProfile, on_delete=models.PROTECT, related_name="order_items"
+        CreatorProfile, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="order_items",
     )
     product = models.ForeignKey(
-        Product, on_delete=models.PROTECT, related_name="order_items"
+        Product, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="order_items",
+    )
+    title = models.CharField(
+        max_length=255, blank=True, help_text="The product's title when it was sold",
     )
     quantity = models.PositiveIntegerField(default=1)
     unit_price_cents = models.PositiveIntegerField(
@@ -318,8 +333,34 @@ class OrderItem(models.Model):
         ordering = ["order__created_at"]
 
     def __str__(self):
-        return f"{self.quantity}x {self.product.title} in Order {self.order_id}"
+        return f"{self.quantity}x {self.title} in Order {self.order_id}"
+
+    def save(self, *args, **kwargs):
+        if not self.title and self.product:
+            self.title = self.product.title
+        super().save(*args, **kwargs)
 
     @property
     def line_total_cents(self):
         return self.unit_price_cents * self.quantity
+
+    @property
+    def unit_price_display(self):
+        return f"${self.unit_price_cents / 100:.2f}"
+
+    @property
+    def line_total_display(self):
+        return f"${self.line_total_cents / 100:.2f}"
+
+
+def unshipped_sales_problem(user):
+    """Someone who still owes a buyer a parcel can't delete their account yet."""
+    waiting = OrderItem.objects.filter(
+        creator__user=user, is_fulfilled=False,
+        order__status__in=Order.WAITING_TO_SHIP,
+    ).count()
+    if waiting:
+        return (
+            "You have paid orders that haven't shipped. Ship or refund them "
+            "first, then delete your account."
+        )

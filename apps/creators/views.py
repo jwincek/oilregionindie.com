@@ -242,6 +242,8 @@ def detail(request, slug):
     return render(request, "creators/detail.html", {
         "creator": creator,
         "is_preview": not creator.is_published,
+        "shop_products": [p for p in creator.products.all() if p.is_active],
+        "shop_groups": creator.product_groups.filter(is_active=True),
         "is_following": is_following,
         "is_blocked": is_blocked,
         "upcoming_events": upcoming_events,

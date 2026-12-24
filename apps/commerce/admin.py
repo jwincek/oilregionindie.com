@@ -21,7 +21,7 @@ class ProductAdmin(admin.ModelAdmin):
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    fields = ["product", "creator", "quantity", "unit_price_cents", "platform_fee_cents", "is_fulfilled"]
+    fields = ["title", "product", "creator", "quantity", "unit_price_cents", "platform_fee_cents", "is_fulfilled"]
     readonly_fields = ["stripe_transfer_id", "download_count"]
 
 

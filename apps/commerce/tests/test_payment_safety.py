@@ -51,7 +51,7 @@ class PaymentEventTest(TestCase):
         self.assertEqual(self.send(), 200)
         self.assertEqual(self.order.status, Order.Status.FULFILLED)
         self.assertEqual(self.order.buyer_email, "buyer@example.com")
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len([m for m in mail.outbox if m.to == ["buyer@example.com"]]), 1)
 
     def test_unpaid_checkout_waits_for_the_money(self):
         self.assertEqual(self.send(payment_status="unpaid"), 200)
@@ -80,7 +80,7 @@ class PaymentEventTest(TestCase):
         self.send()
         self.send()
         self.assertEqual(self.product.inventory_count, 4)
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len([m for m in mail.outbox if m.to == ["buyer@example.com"]]), 1)
 
     def test_late_repeat_does_not_undo_a_refund(self):
         self.send()

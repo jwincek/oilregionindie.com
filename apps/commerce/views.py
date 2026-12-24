@@ -22,6 +22,7 @@ from apps.creators.models import CreatorProfile
 from . import stripe_service
 from .forms import ProductForm, ProductGroupForm, ProductImageForm
 from .models import Order, OrderItem, Product, ProductGroup, ProductGroupItem, ProductImage
+from .notifications import confirm_physical_items, notify_sellers
 
 logger = logging.getLogger(__name__)
 
@@ -141,7 +142,7 @@ def _serve_download(item):
     """
     from django.http import FileResponse, Http404
 
-    if not item.is_fulfilled or not item.product.is_digital or not item.product.file:
+    if not item.is_fulfilled or not item.product or not item.product.is_digital or not item.product.file:
         raise Http404
 
     item.download_count += 1
@@ -259,6 +260,11 @@ def _handle_checkout_completed(session):
         all_fulfilled = True
         for item in order.items.select_related("product").all():
             product = item.product
+            if product is None:
+                # Deleted while the buyer was paying, so someone has to refund it.
+                all_fulfilled = False
+                logger.error("Order %s was paid for a product that is gone", order.id)
+                continue
 
             if product.is_digital:
                 item.is_fulfilled = True
@@ -276,6 +282,8 @@ def _handle_checkout_completed(session):
 
     logger.info("Order %s marked as %s", order.id, order.status)
     _send_download_email(order)
+    confirm_physical_items(order)
+    notify_sellers(order)
 
 
 def _handle_async_payment_failed(session):
@@ -293,7 +301,7 @@ def _send_download_email(order):
     """
     digital_items = [
         item for item in order.items.select_related("product").all()
-        if item.is_fulfilled and item.product.is_digital and item.product.file
+        if item.is_fulfilled and item.product and item.product.is_digital and item.product.file
     ]
     if not digital_items or not order.buyer_email:
         return
@@ -483,6 +491,9 @@ def mark_shipped(request, item_pk):
         return HttpResponseForbidden()
 
     item = get_object_or_404(OrderItem, pk=item_pk, creator=request.user.creator_profile)
+    if item.is_fulfilled or not item.order.can_ship:
+        messages.error(request, "Only an item that is paid for and still waiting can be marked as shipped.")
+        return redirect("commerce:order_detail", pk=item.order.pk)
     tracking = " ".join(request.POST.get("tracking_number", "").split())[:255]
 
     item.is_fulfilled = True
@@ -504,7 +515,7 @@ def mark_shipped(request, item_pk):
         send_mail(
             subject=f"[{site_name}] Your order has shipped!",
             message=(
-                f"Good news — {item.product.title} from {item.creator.display_name} has shipped!\n"
+                f"Good news — {item.title} from {item.creator.display_name} has shipped!\n"
                 f"{tracking_line}\n"
                 f"If you have questions, contact the creator directly.\n\n"
                 f"{site_name}"
@@ -514,7 +525,7 @@ def mark_shipped(request, item_pk):
             fail_silently=True,
         )
 
-    messages.success(request, f'"{item.product.title}" marked as shipped.')
+    messages.success(request, f'"{item.title}" marked as shipped.')
     return redirect("commerce:order_detail", pk=order.pk)
 
 

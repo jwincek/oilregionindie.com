@@ -322,6 +322,12 @@ def delete_account(request):
         msg.error(request, 'Please type "DELETE" to confirm account deletion.')
         return redirect("preferences")
 
+    from apps.core.account_deletion import deletion_problem
+    problem = deletion_problem(request.user)
+    if problem:
+        msg.error(request, problem)
+        return redirect("preferences")
+
     user = request.user
     user_pk = user.pk
     auth_logout(request)

@@ -33,9 +33,9 @@
                     <span class="block font-medium text-ink-700 mt-1">{{ radio.choice_label }}</span>
                     <span class="block text-xs text-ink-500 mt-0.5">
                         {% if radio.data.value == "collection" %}
-                        Items can be purchased individually or as a bundle
+                        Items are also sold on their own
                         {% else %}
-                        Items are only available as a complete set
+                        Items belong together
                         {% endif %}
                     </span>
                 </label>
@@ -48,6 +48,7 @@
                 Bundle Price ($) <span class="text-red-700">*</span>
             </label>
             {{ form.bundle_price_dollars }}
+            <p class="mt-1 text-xs text-ink-500">Shown to buyers. They can't pay for a whole group online yet, so they'll be asked to contact you.</p>
             {% if form.bundle_price_dollars.errors %}<p class="mt-1 text-xs text-red-700">{{ form.bundle_price_dollars.errors.0 }}</p>{% endif %}
         </div>
 

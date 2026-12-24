@@ -152,8 +152,9 @@ class FulfillmentEmailTest(TestCase):
         }
         self.client.post(self.url(), b"{}", content_type="application/json")
 
-        self.assertEqual(len(mail.outbox), 1)
-        body = mail.outbox[0].body
+        to_buyer = [m for m in mail.outbox if m.to == ["guest@example.com"]]
+        self.assertEqual(len(to_buyer), 1)
+        body = to_buyer[0].body
         self.assertIn(product.title, body)
         link = re.search(r"https?://[^/\s]+(/\S*/download/t/\S+)", body)
         self.assertIsNotNone(link)
@@ -178,7 +179,9 @@ class FulfillmentEmailTest(TestCase):
             }},
         }
         self.client.post(self.url(), b"{}", content_type="application/json")
-        self.assertEqual(len(mail.outbox), 0)
+        to_buyer = [m for m in mail.outbox if m.to == ["buyer@example.com"]]
+        self.assertEqual(len(to_buyer), 1)
+        self.assertNotIn("download", to_buyer[0].body)
 
 
 @override_settings(MEDIA_ROOT=MEDIA_TMP)

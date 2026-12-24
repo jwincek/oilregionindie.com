@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 
 from apps.core.models import BlockedWord
@@ -10,14 +12,14 @@ class ProductForm(forms.ModelForm):
     price_dollars = forms.DecimalField(
         max_digits=7,
         decimal_places=2,
-        min_value=0,
+        min_value=Decimal("0.50"),
         widget=forms.NumberInput(attrs={
             "class": "form-input",
             "placeholder": "0.00",
             "step": "0.01",
-            "min": "0",
         }),
         label="Price ($)",
+        error_messages={"min_value": "The lowest price our payment service accepts is $0.50."},
     )
 
     shipping_dollars = forms.DecimalField(
@@ -62,10 +64,17 @@ class ProductForm(forms.ModelForm):
                 self.fields["price_dollars"].initial = self.instance.price_cents / 100
             if self.instance.shipping_cents:
                 self.fields["shipping_dollars"].initial = self.instance.shipping_cents / 100
-        self.fields["is_active"].initial = True
+        if self.instance._state.adding:  # the pk is set before the first save
+            # Not on the "Add product" page. A missing checkbox counts as
+            # unticked, which would hide the new product.
+            del self.fields["is_active"]
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("is_digital"):
+            cleaned["inventory_count"] = None
+            if not cleaned.get("file") and "file" not in self.errors:
+                self.add_error("file", "Add the file buyers will download.")
         price = cleaned.get("price_dollars")
         cleaned["price_cents"] = int(price * 100) if price else 0
         shipping = cleaned.get("shipping_dollars")
@@ -135,6 +144,9 @@ class ProductGroupForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk and self.instance.bundle_price_cents:
             self.fields["bundle_price_dollars"].initial = self.instance.bundle_price_cents / 100
+        if self.instance._state.adding:
+            # As for products: not on the "Create group" page.
+            del self.fields["is_active"]
         self._creator = creator
 
     def clean(self):
