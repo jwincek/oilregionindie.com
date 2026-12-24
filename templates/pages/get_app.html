@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Get the app — {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}Add {{ SITE_NAME }} to your phone's home screen, or follow its events in your own calendar.{% endblock %}
+
+{% block extra_head %}<script src="{% static 'js/get-app.js' %}"></script>{% endblock %}
+
+{% block content %}
+{# Without JavaScript, every device's steps are shown. #}
+<div class="max-w-2xl mx-auto" x-data="getApp">
+    <h1 class="text-3xl font-display font-bold text-ink-800">Keep up with {{ SITE_NAME }}</h1>
+
+    <section class="mt-8 bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-xl font-semibold text-ink-800">Add it to your home screen</h2>
+        <p class="mt-2 text-ink-600">It opens full screen from its own icon, like an app. It's free, there's no app store, and it takes up almost no space.</p>
+
+        <p x-show="installed" style="display: none" class="mt-4 rounded-md bg-green-50 text-green-800 text-sm p-4" role="status">You're all set: it's installed on this device.</p>
+
+        <div x-show="canPrompt && !installed" style="display: none" class="mt-4">
+            <button type="button" @click="install()"
+                    class="bg-ink-800 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
+                Install
+            </button>
+        </div>
+
+        <div x-show="shows('inapp')" class="mt-6">
+            <h3 class="font-semibold text-ink-800">In Facebook, Instagram, or another app</h3>
+            <p class="mt-2 text-ink-600">You need to open this page in your browser first. Tap the menu in the corner (usually three dots), then <strong>Open in browser</strong>. Come back to this page there: <strong>{{ request.get_host }}{% url 'get_app' %}</strong></p>
+        </div>
+
+        <div x-show="shows('ios')" class="mt-6">
+            <h3 class="font-semibold text-ink-800">iPhone or iPad</h3>
+            <ol class="mt-2 list-decimal pl-5 space-y-2 text-ink-600">
+                <li>Tap the <strong>Share</strong> button
+                    <svg class="inline w-5 h-5 align-text-bottom text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>.
+                    If you don't see it, tap the three dots first.</li>
+                <li>Scroll down and tap <strong>Add to Home Screen</strong>
+                    <svg class="inline w-5 h-5 align-text-bottom text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>.</li>
+                <li>Tap <strong>Add</strong>.</li>
+            </ol>
+        </div>
+
+        <div x-show="shows('android') && (showAll || !canPrompt)" class="mt-6">
+            <h3 class="font-semibold text-ink-800">Android</h3>
+            <ol class="mt-2 list-decimal pl-5 space-y-2 text-ink-600">
+                <li>In Chrome, tap the menu
+                    <svg class="inline w-5 h-5 align-text-bottom text-brand-600" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                    in the top corner.</li>
+                <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>, and confirm.</li>
+            </ol>
+        </div>
+
+        <div x-show="shows('computer') && (showAll || !canPrompt)" class="mt-6">
+            <h3 class="font-semibold text-ink-800">Computer</h3>
+            <ul class="mt-2 list-disc pl-5 space-y-2 text-ink-600">
+                <li><strong>Chrome or Edge:</strong> click the install icon at the right end of the address bar, or look for <strong>Install</strong> in the menu.</li>
+                <li><strong>Safari on a Mac:</strong> click <strong>File</strong>, then <strong>Add to Dock</strong>.</li>
+                <li><strong>Other browsers</strong> may not offer this. A bookmark works too.</li>
+            </ul>
+        </div>
+
+        <button type="button" x-show="!showAll" @click="showAll = true" style="display: none"
+                class="mt-6 text-sm text-brand-700 underline hover:text-brand-800">Show steps for other devices</button>
+    </section>
+
+    <section class="mt-6 bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-xl font-semibold text-ink-800">Follow events in your calendar</h2>
+        <p class="mt-2 mb-4 text-ink-600">Every event appears in the calendar you already use, and changes appear there too.</p>
+        <div class="relative flex">{% include "events/_subscribe.html" with panel_side="left-0" %}</div>
+    </section>
+</div>
+{% endblock %}

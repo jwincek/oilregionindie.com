@@ -19,7 +19,7 @@ from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
 from apps.hub.sitemaps import sitemaps
 from apps.hub.views import admin_dashboard, robots_txt, search
-from apps.pages.views import web_manifest
+from apps.pages.views import get_app, web_manifest
 
 urlpatterns = [
     # SEO
@@ -37,6 +37,7 @@ urlpatterns = [
     path("documents/", include(wagtaildocs_urls)),
     # Lets browsers install the site
     path("manifest.webmanifest", web_manifest, name="web_manifest"),
+    path("app/", get_app, name="get_app"),
     # Authentication
     path("accounts/", include("allauth.urls")),
     # Post-signup welcome
