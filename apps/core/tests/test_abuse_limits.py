@@ -35,10 +35,10 @@ class AbuseLimitsTest(TestCase):
         self.assertIn("Something else", mail.outbox[0].subject)
 
     def test_claims_are_limited(self):
-        venue = make_venue()
-        type(venue).objects.filter(pk=venue.pk).update(user=None)
+        venues = [make_venue(name=f"Hall {n}") for n in range(7)]
+        type(venues[0]).objects.update(user=None)
         self.client.force_login(make_user())
-        for _ in range(7):
+        for venue in venues:
             self.client.post(reverse("request_claim", args=["venue", venue.slug]))
         self.assertEqual(len(mail.outbox), 5)
 

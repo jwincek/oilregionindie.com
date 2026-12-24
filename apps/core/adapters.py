@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 from allauth.account.adapter import DefaultAccountAdapter
 from django.conf import settings
+from django.urls import reverse
 
 from .request_ip import client_ip
 
@@ -14,6 +15,9 @@ class AccountAdapter(DefaultAccountAdapter):
         REMOTE_ADDR, which behind nginx is the same address for everyone.
         """
         return client_ip(request)
+
+    def get_password_change_redirect_url(self, request):
+        return reverse("preferences")
 
     # allauth names the site from Django's Site record, which stays
     # "example.com" on a new install. Use the same name as our other emails.

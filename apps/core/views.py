@@ -554,12 +554,38 @@ def request_claim(request, profile_type, slug):
     from django.contrib import messages
     from django.core.mail import send_mail
 
-    profile = _get_profile_or_404(profile_type, slug, user__isnull=True)
+    profile = _get_profile_or_404(
+        profile_type, slug, user__isnull=True, publish_status="published",
+    )
     name = str(profile)
+
+    reason = f"[CLAIM REQUEST] {profile_type}: {name}"
+    if Report.objects.filter(
+        reporter=request.user, content_type="profile", content_id=slug,
+        reason__startswith=reason, status=Report.Status.PENDING,
+    ).exists():
+        messages.info(request, "You've already asked to claim this profile. We'll email you when it's done.")
+        return redirect(profile.get_absolute_url())
 
     if too_many_attempts("claim", request.user.pk, 5, 3600):
         messages.error(request, "You've sent several claim requests recently. Please wait before sending more.")
         return redirect(profile.get_absolute_url())
+
+    # An account can hold only one creator profile, so the admin has to know.
+    own = getattr(request.user, "creator_profile", None) if profile_type == "creator" else None
+    own_note = (
+        f"They already have a creator profile, {own} ({site_url(own.get_absolute_url())}). "
+        f"An account can only have one, so agree with them which to keep.\n\n"
+        if own else ""
+    )
+    Report.objects.create(
+        reporter=request.user, content_type="profile", content_id=slug,
+        content_url=profile.get_absolute_url(),
+        reason=(
+            f"{reason}\n\n{request.user.username} ({request.user.email}) says this profile is theirs.\n"
+            f"Claim contact on file: {profile.claim_contact_email or '(none)'}\n\n{own_note}"
+        ).strip(),
+    )
 
     admin_emails = [email for _, email in getattr(conf, "ADMINS", [])]
     site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
@@ -571,6 +597,7 @@ def request_claim(request, profile_type, slug):
                 f"{profile_type} profile \"{name}\" is theirs.\n\n"
                 f"Profile: {site_url(profile.get_absolute_url())}\n"
                 f"Claim contact on file: {profile.claim_contact_email or '(none)'}\n\n"
+                f"{own_note}"
                 f"To approve: verify it's really them, then set the profile's "
                 f"user to their account in the Django admin."
             ),

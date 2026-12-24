@@ -92,6 +92,29 @@ def notify_profile_approved(profile):
     )
 
 
+def notify_profile_claimed(profile):
+    """Tell someone that the profile they claimed is now theirs."""
+    name, url = str(profile), profile.get_absolute_url()
+    Notification.objects.create(
+        recipient=profile.user,
+        notification_type=Notification.NotificationType.PROFILE_APPROVED,
+        message=f"\"{name}\" is now connected to your account.",
+        url=url,
+    )
+    site_name = settings.WAGTAIL_SITE_NAME
+    send_mail(
+        subject=f"[{site_name}] {name} is now yours",
+        message=(
+            f"We've connected \"{name}\" to your account, so you can edit it and "
+            f"answer booking requests.\n\n"
+            f"Your profile: {site_url(url)}\n\n{site_name}"
+        ),
+        from_email=None,
+        recipient_list=[profile.user.email],
+        fail_silently=True,
+    )
+
+
 def notify_admin_feedback(feedback):
     """Email the admins a new piece of feedback, with links to act on it."""
     admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]

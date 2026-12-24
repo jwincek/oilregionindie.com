@@ -8,14 +8,15 @@ from .models import (
     ModerationEvent, Notification, ProfileAvailability, ProfileChange, Report,
     UserProfile,
 )
-from .notifications import notify_profile_approved
+from .notifications import notify_profile_approved, notify_profile_claimed
 from .suspension import set_suspended
 
 
 class TellOwnerWhenApproved:
     """
     For profile admins: publishing a waiting profile from its edit page tells
-    the owner, just as the "Approve" action on the list does.
+    the owner, just as the "Approve" action on the list does. So does giving
+    an unclaimed profile to the person who claimed it.
     """
 
     def save_model(self, request, obj, form, change):
@@ -23,6 +24,8 @@ class TellOwnerWhenApproved:
         was = form.initial.get("publish_status")
         if change and was in ("draft", "pending") and obj.publish_status == "published":
             notify_profile_approved(obj)
+        elif change and obj.user and obj.is_published and not form.initial.get("user"):
+            notify_profile_claimed(obj)
 
 
 @admin.register(Address)

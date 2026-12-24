@@ -213,14 +213,14 @@
                     </div>
                     {% endif %}
                     <div>
-                        {% if membership.member %}
+                        {% if membership.member.is_published %}
                         <a href="{{ membership.member.get_absolute_url }}"
                            class="text-sm font-medium text-ink-700 hover:text-brand-600 transition">
                             {{ membership.member.display_name }}
                             {% if membership.member|is_demo %}{% demo_badge %}{% endif %}
                         </a>
                         {% else %}
-                        <span class="text-sm font-medium text-ink-700">{{ membership.guest_name }}</span>
+                        <span class="text-sm font-medium text-ink-700">{{ membership.member_name }}</span>
                         {% endif %}
                         {% if membership.role %}
                         <p class="text-xs text-ink-500">{{ membership.role }}</p>
@@ -248,11 +248,15 @@
                     </div>
                     {% endif %}
                     <div>
+                        {% if membership.group.is_published %}
                         <a href="{{ membership.group.get_absolute_url }}"
                            class="text-sm font-medium text-ink-700 hover:text-brand-600 transition">
                             {{ membership.group.display_name }}
                             {% if membership.group|is_demo %}{% demo_badge %}{% endif %}
                         </a>
+                        {% else %}
+                        <span class="text-sm font-medium text-ink-700">{{ membership.group.display_name }}</span>
+                        {% endif %}
                         {% if membership.role %}
                         <p class="text-xs text-ink-500">{{ membership.role }}</p>
                         {% endif %}

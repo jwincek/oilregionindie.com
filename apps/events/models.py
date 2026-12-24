@@ -35,7 +35,10 @@ class EventSeries(models.Model):
     poster_image = models.ImageField(upload_to="events/series/", blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        # A festival's page outlives the admin account that set it up.
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="created_event_series",
     )
     created_at = models.DateTimeField(auto_now_add=True)

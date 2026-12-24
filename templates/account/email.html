@@ -10,7 +10,7 @@
         {% if emailaddresses %}
         <ul class="space-y-3 mb-6">
             {% for emailaddress in emailaddresses %}
-            <li class="flex items-center justify-between bg-ink-50 rounded-lg px-4 py-3">
+            <li class="flex flex-wrap items-center justify-between gap-3 bg-ink-50 rounded-lg px-4 py-3">
                 <div class="flex items-center gap-3">
                     <span class="text-sm text-ink-800">{{ emailaddress.email }}</span>
                     {% if emailaddress.primary %}
@@ -22,15 +22,39 @@
                     <span class="text-xs bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded font-medium">Unverified</span>
                     {% endif %}
                 </div>
+                {% if not emailaddress.primary or not emailaddress.verified %}
+                <form method="post" action="{% url 'account_email' %}" class="flex gap-4 text-sm font-medium">
+                    {% csrf_token %}
+                    <input type="hidden" name="email" value="{{ emailaddress.email }}">
+                    {% if not emailaddress.verified %}
+                    <button type="submit" name="action_send" class="text-brand-600 hover:underline"
+                            aria-label="Send the confirmation email to {{ emailaddress.email }} again">Resend email</button>
+                    {% elif not emailaddress.primary %}
+                    <button type="submit" name="action_primary" class="text-brand-600 hover:underline"
+                            aria-label="Use {{ emailaddress.email }} for this account">Use this one</button>
+                    {% endif %}
+                    {% if not emailaddress.primary %}
+                    <button type="submit" name="action_remove" class="text-red-700 hover:underline"
+                            aria-label="Remove {{ emailaddress.email }}">Remove</button>
+                    {% endif %}
+                </form>
+                {% endif %}
             </li>
             {% endfor %}
         </ul>
         {% endif %}
 
+        <p class="text-sm text-ink-500 mb-6">
+            To change your address, add the new one, open the link we email to it, then come back
+            here and choose "Use this one".
+        </p>
+
+        {% if can_add_email %}
         <h2 class="text-sm font-semibold text-ink-700 mb-3">Add Email Address</h2>
         <form method="post" action="{% url 'account_email' %}" class="flex gap-3">
             {% csrf_token %}
-            <input type="email" name="email" required
+            <input type="email" name="email" required aria-label="New email address"
+                   {% if form.email.errors %}value="{{ form.email.value|default:'' }}" aria-describedby="email-error"{% endif %}
                    class="flex-1 rounded-lg border-ink-400 shadow-sm px-3.5 py-2.5
                           focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm text-ink-800
                           placeholder-ink-300 transition"
@@ -41,11 +65,13 @@
                 Add
             </button>
         </form>
+        {% if form.email.errors %}<p id="email-error" role="alert" class="mt-2 text-sm text-red-700">{{ form.email.errors.0 }}</p>{% endif %}
+        {% endif %}
     </div>
 
     <p class="mt-6 text-center">
-        <a href="{% url 'creators:edit' %}" class="text-sm text-ink-500 hover:text-ink-700 transition">
-            Back to profile
+        <a href="{% url 'preferences' %}" class="text-sm text-ink-500 hover:text-ink-700 transition">
+            Back to preferences
         </a>
     </p>
 </div>
