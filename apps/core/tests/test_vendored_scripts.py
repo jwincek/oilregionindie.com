@@ -21,5 +21,6 @@ class PageScriptsTest(TestCase):
     def test_pages_use_the_built_stylesheet(self):
         self.assertContains(self.client.get("/creators/"), "/static/css/site.css")
         css = Path(finders.find("css/site.css")).read_text()
-        for rule in (".bg-brand-50", ".text-ink-800", ".hover\\:underline:hover"):
+        # "prose" styles bios, descriptions, and CMS pages.
+        for rule in (".prose ", ".bg-brand-50", ".text-ink-800", ".hover\\:underline:hover"):
             self.assertIn(rule, css)
