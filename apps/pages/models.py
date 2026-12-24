@@ -8,6 +8,8 @@ from wagtail.models import Page, Orderable
 from wagtail import blocks
 from wagtail.images.blocks import ImageChooserBlock
 
+from apps.core.paging import paginate
+
 
 def _theme_choices():
     # Lazy: discover at call time so themes added on disk show up without
@@ -31,7 +33,8 @@ class SiteBranding(BaseGenericSetting):
     site_name = models.CharField(
         max_length=120,
         default="Oil Region Creative Hub",
-        help_text="Displayed in the page title, footer, and emails.",
+        help_text="Displayed in the page title and footer. Emails use the "
+                  "WAGTAIL_SITE_NAME setting on the server instead.",
     )
     active_theme = models.CharField(
         max_length=80,
@@ -170,10 +173,10 @@ class HomePage(Page):
             self.featured_creators.values_list("creator_id", flat=True)
         )
         # A profile can be hidden after it was featured.
-        context["featured_creators"] = self.featured_creators.exclude(
-            creator__publish_status="suppressed").select_related("creator")
-        context["featured_venues"] = self.featured_venues.exclude(
-            venue__publish_status="suppressed").select_related("venue")
+        context["featured_creators"] = self.featured_creators.filter(
+            creator__publish_status="published").select_related("creator")
+        context["featured_venues"] = self.featured_venues.filter(
+            venue__publish_status="published").select_related("venue")
         context["recent_creators"] = CreatorProfile.objects.filter(
             publish_status="published",
         ).exclude(pk__in=featured_ids).order_by("-created_at")[:4]
@@ -276,8 +279,10 @@ class BlogIndexPage(Page):
 
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
-        context["posts"] = (
-            BlogPost.objects.live().public().descendant_of(self).order_by("-first_published_at")
+        context["posts"] = paginate(
+            request,
+            BlogPost.objects.live().public().descendant_of(self)
+            .select_related("header_image").order_by("-first_published_at"),
         )
         return context
 

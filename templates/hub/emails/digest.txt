@@ -11,6 +11,7 @@ NEW EVENTS
 {% for event in new_events %}
 - {{ event.title }}{% if event.venue %} at {{ event.venue.name }}{% endif %}
   {{ event.start_datetime|date:"l, N j" }} at {{ event.start_datetime|date:"g:i A" }}
+  {{ base_url }}{{ event.get_absolute_url }}
 {% endfor %}
 {% endif %}
 {% if upcoming_events %}
@@ -19,6 +20,7 @@ COMING UP
 {% for event in upcoming_events %}
 - {{ event.title }}{% if event.venue %} at {{ event.venue.name }}{% endif %}
   {{ event.start_datetime|date:"l, N j" }} at {{ event.start_datetime|date:"g:i A" }}
+  {{ base_url }}{{ event.get_absolute_url }}
 {% endfor %}
 {% endif %}
 {% if new_posts %}
@@ -27,13 +29,15 @@ COMMUNITY POSTS
 {% for post in new_posts %}
 - {% if post.title %}{{ post.title }}{% else %}Post{% endif %} by {{ post.author.profile.get_display_name }}
   {{ post.body|truncatewords:30 }}
+  {{ base_url }}{% url 'community:detail' pk=post.pk %}
 {% endfor %}
 {% endif %}
 
 ---
 
 You're receiving this because you have email digests enabled.
-To unsubscribe, update your preferences in your account settings.
+To stop them, turn off the weekly digest here:
+{{ preferences_url }}
 
 {{ site_name }}
 {% endautoescape %}

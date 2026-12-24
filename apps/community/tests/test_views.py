@@ -495,3 +495,28 @@ class EditedLabelTest(TestCase):
             updated_at=post.created_at + timedelta(minutes=5),
         )
         self.assertContains(self.client.get(url), "(edited)")
+
+
+class WordsAreCheckedAndKeptTest(TestCase):
+    def setUp(self):
+        BlockedWord.objects.create(word="badword")
+        self.client.force_login(make_user())
+
+    def test_title_is_checked(self):
+        r = self.client.post(reverse("community:create"), {
+            "title": "A badword title", "body": "Fine", "post_type": "discussion",
+        })
+        self.assertContains(r, "Your title contains content")
+        self.assertFalse(CommunityPost.objects.exists())
+
+    def test_refused_reply_is_not_lost(self):
+        post = CommunityPost.objects.create(author=make_user(), body="b")
+        r = self.client.post(reverse("community:reply", args=[post.pk]),
+                             {"body": "A long, thoughtful badword reply"})
+        self.assertContains(r, "A long, thoughtful badword reply</textarea>")
+        self.assertFalse(post.replies.exists())
+
+    def test_like_button_has_a_name(self):
+        post = CommunityPost.objects.create(author=make_user(), body="b")
+        page = self.client.get(reverse("community:detail", args=[post.pk]))
+        self.assertContains(page, 'aria-label="Like. 0 likes"')

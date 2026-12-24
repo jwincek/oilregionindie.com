@@ -22,6 +22,15 @@ class CommunityPostForm(forms.ModelForm):
             "tags": forms.CheckboxSelectMultiple(),
         }
 
+    def clean_title(self):
+        title = self.cleaned_data.get("title", "")
+        if BlockedWord.check_content(title):
+            raise forms.ValidationError(
+                "Your title contains content that isn't allowed. "
+                "Please review our Code of Conduct."
+            )
+        return title
+
     def clean_body(self):
         body = self.cleaned_data.get("body", "")
         blocked = BlockedWord.check_content(body)

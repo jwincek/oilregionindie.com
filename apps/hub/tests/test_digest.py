@@ -28,6 +28,7 @@ from apps.community.models import CommunityPost
 from apps.hub.digest import compile_digest, send_all_digests, send_digest
 from apps.core.models import UserProfile
 from apps.creators.tests.helpers import make_creator, make_user
+from apps.events.models import Event
 from apps.events.tests.helpers import make_event, make_event_slot
 from apps.venues.tests.helpers import make_venue
 
@@ -173,6 +174,7 @@ class CompileDigestTest(TestCase):
                           start_datetime=timezone.now() + timedelta(days=5))
         too_far = make_event(title="Too Far", venue=self.venue,
                              start_datetime=timezone.now() + timedelta(days=30))
+        Event.objects.update(created_at=self.since - timedelta(days=1))  # not new
         activity = compile_digest(self.fan_profile, self.since)
         self.assertIn(soon, activity["upcoming_events"])
         self.assertNotIn(too_far, activity["upcoming_events"])
@@ -184,6 +186,7 @@ class CompileDigestTest(TestCase):
         # Also need a real upcoming so compile_digest doesn't return None.
         future = make_event(title="Future", venue=self.venue,
                             start_datetime=timezone.now() + timedelta(days=3))
+        Event.objects.update(created_at=self.since - timedelta(days=1))  # not new
         activity = compile_digest(self.fan_profile, self.since)
         self.assertIn(future, activity["upcoming_events"])
         self.assertNotIn(past, activity["upcoming_events"])
@@ -334,3 +337,53 @@ class SendAllDigestsTest(TestCase):
             since=timezone.now() - timedelta(days=30),
         )
         self.assertEqual(sent, 1)
+
+
+class DigestContentTest(TestCase):
+    """What lands in the inbox."""
+
+    def setUp(self):
+        self.fan = make_user()
+        self.artist = make_user()
+        creator, self.venue = make_creator(user=self.artist), make_venue()
+        self.fan.profile.followed_creators.add(creator)
+        self.fan.profile.followed_venues.add(self.venue)
+
+    def event(self, days, **kwargs):
+        return make_event(venue=self.venue, start_datetime=timezone.now() + timedelta(days=days), **kwargs)
+
+    def body(self):
+        mail.outbox.clear()
+        return mail.outbox[0].body if send_digest(self.fan.profile) else ""
+
+    @override_settings(WAGTAILADMIN_BASE_URL="https://hub.example")
+    def test_everything_is_linked(self):
+        event = self.event(3, title="Porch Night")
+        post = CommunityPost.objects.create(author=self.artist, title="Hello", body="b")
+        body = self.body()
+        self.assertIn(f"https://hub.example{event.get_absolute_url()}\n", body)
+        self.assertIn(f"https://hub.example/community/{post.pk}/\n", body)
+        self.assertIn("https://hub.example/preferences/", body)
+
+    def test_an_event_is_listed_once(self):
+        self.event(3, title="Porch Night")
+        self.assertEqual(self.body().count("Porch Night"), 1)
+
+    def test_past_and_cancelled_events_are_left_out(self):
+        self.event(-2, title="Over")
+        self.event(3, title="Called Off", status="cancelled")
+        self.assertEqual(self.body(), "")
+
+    @override_settings(FEATURE_COMMUNITY=False)
+    def test_no_posts_when_community_is_off(self):
+        CommunityPost.objects.create(author=self.artist, title="Hello", body="b")
+        self.assertEqual(self.body(), "")
+
+    def test_not_sent_to_suspended_or_inactive_people(self):
+        self.event(3)
+        UserProfile.objects.filter(user=self.fan).update(is_suspended=True)
+        self.assertEqual(send_all_digests()[0], 0)
+        UserProfile.objects.filter(user=self.fan).update(is_suspended=False)
+        self.fan.is_active = False
+        self.fan.save()
+        self.assertEqual(send_all_digests()[0], 0)

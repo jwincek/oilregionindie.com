@@ -22,6 +22,7 @@ content, not apps.
 
 import json
 import re
+import time
 from pathlib import Path
 
 from django.apps import apps as django_apps
@@ -79,14 +80,16 @@ def theme_colors(theme: str) -> dict[str, str]:
 
 # Cache the active theme per process so the template loader doesn't hit
 # the DB on every template lookup. Invalidated by a post_save signal on
-# SiteBranding (see apps/pages/apps.py).
-_active_theme_cache: dict[str, str] = {}
+# SiteBranding (see apps/pages/apps.py). The signal reaches only the process
+# that saved, so the others look again after a few seconds.
+ACTIVE_THEME_SECONDS = 10
+_active_theme_cache: dict[str, tuple[str, float]] = {}
 
 
 def get_active_theme() -> str:
     cached = _active_theme_cache.get("name")
-    if cached is not None:
-        return cached
+    if cached and time.monotonic() - cached[1] < ACTIVE_THEME_SECONDS:
+        return cached[0]
     name = "default"
     try:
         SiteBranding = django_apps.get_model("pages", "SiteBranding")
@@ -96,7 +99,7 @@ def get_active_theme() -> str:
     except Exception:
         # DB not ready (initial migrate, tests bootstrapping, etc.)
         pass
-    _active_theme_cache["name"] = name
+    _active_theme_cache["name"] = (name, time.monotonic())
     return name
 
 
