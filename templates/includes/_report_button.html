@@ -1,7 +1,7 @@
 {% comment %}
 Report button — include on any page with reportable content.
 Required context:
-  report_type    — "profile", "post", "endorsement", "user"
+  report_type    — one of Report.ContentType in apps/core/models.py
   report_id      — UUID or identifier of the content
   report_url     — URL of the page being reported (for admin reference)
 {% endcomment %}

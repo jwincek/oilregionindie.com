@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import models
 from wagtail.search import index
 
+from apps.core.models import UserProfile
 from apps.core.slugs import unique_slug
 
 
@@ -68,6 +69,7 @@ class CommunityPost(index.Indexed, models.Model):
         index.SearchField("title", boost=10),
         index.SearchField("body"),
         index.FilterField("parent_id"),
+        index.FilterField("author_id"),
     ]
 
     class Meta:
@@ -77,6 +79,13 @@ class CommunityPost(index.Indexed, models.Model):
     def get_indexed_objects(cls):
         # Replies have no page of their own, so search doesn't list them.
         return super().get_indexed_objects().filter(parent__isnull=True)
+
+    @classmethod
+    def visible(cls):
+        """Posts and replies to show publicly: not those by suspended people."""
+        # By author_id, because the search index can only filter on that.
+        return cls.objects.exclude(
+            author_id__in=UserProfile.objects.filter(is_suspended=True).values("user_id"))
 
     def __str__(self):
         return self.title or f"Post by {self.author}"

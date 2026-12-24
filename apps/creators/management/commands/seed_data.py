@@ -1092,7 +1092,7 @@ class Command(BaseCommand):
                 ("heading", "Reporting and Enforcement"),
                 ("paragraph", (
                     "<p>If you see behavior that violates this code of conduct, please report it using the \"Report\" "
-                    "link on any profile or post. Reports are reviewed by a small volunteer team, so response times can "
+                    "link on any profile, event, post, or product. Reports are reviewed by a small volunteer team, so response times can "
                     "vary — if you need protection right now, use <b>Block</b>, which takes effect immediately.</p>"
                     "<p>Depending on the severity, our responses may include:</p>"
                     "<ul>"
@@ -1279,7 +1279,7 @@ class Command(BaseCommand):
                     "If it's an unclaimed listing the hub team added, use the \"Shouldn't be here?\" link on it "
                     "to request removal. No account needed; an admin will review and take it down.</p>"
                     "<p><b>How do I report a problem?</b><br>"
-                    "Use the \"Report\" link on any profile or community post, or visit our "
+                    "Use the \"Report\" link on any profile, event, community post, or product, or visit our "
                     "<a href=\"/feedback/\">feedback page</a> to submit a bug report or feature request.</p>"
                     "<p><b>How do I delete my account?</b><br>"
                     "Go to Preferences, scroll to the bottom, and click \"Delete my account.\" Type DELETE to "

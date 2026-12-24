@@ -320,11 +320,11 @@
         </div>
 
         <!-- Endorsements -->
-        {% if creator.endorsements.exists %}
+        {% if endorsements %}
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h2 class="font-semibold text-ink-800 text-sm mb-3">Endorsements</h2>
             <div class="space-y-3">
-                {% for e in creator.endorsements.all %}
+                {% for e in endorsements %}
                 <div class="border-l-2 border-brand-300 pl-3">
                     <p class="text-sm text-ink-600">{{ e.body }}</p>
                     <p class="text-xs text-ink-400 mt-1">
@@ -344,6 +344,9 @@
                         </form>
                         {% endif %}
                     </p>
+                    {% if request.user != e.author %}
+                    <div class="mt-1">{% include "includes/_report_button.html" with report_type="endorsement" report_id=e.pk report_url=request.get_full_path %}</div>
+                    {% endif %}
                 </div>
                 {% endfor %}
             </div>

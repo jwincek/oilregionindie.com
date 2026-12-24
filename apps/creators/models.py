@@ -248,6 +248,7 @@ class CreatorProfile(PublishableProfile, index.Indexed):
     def active_members(self):
         return (
             self.members.filter(is_active=True)
+            .exclude(member__publish_status="suppressed")
             .select_related("member")
             .order_by("sort_order")
         )
@@ -256,6 +257,7 @@ class CreatorProfile(PublishableProfile, index.Indexed):
     def active_memberships(self):
         return (
             self.memberships.filter(is_active=True)
+            .exclude(group__publish_status="suppressed")
             .select_related("group")
             .order_by("group__display_name")
         )

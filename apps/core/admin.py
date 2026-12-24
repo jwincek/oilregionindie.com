@@ -7,6 +7,7 @@ from .models import (
     Address, AvailabilityType, BlockedWord, Feedback, FeedbackTag,
     ModerationEvent, Notification, ProfileAvailability, Report, UserProfile,
 )
+from .suspension import set_suspended
 
 
 @admin.register(Address)
@@ -54,20 +55,22 @@ class UserProfileAdmin(SimpleHistoryAdmin):
     readonly_fields = ["user"]
     actions = ["suspend_users", "unsuspend_users"]
 
-    @admin.action(description="Suspend selected users")
+    @admin.action(description="Suspend selected users and hide their content")
     def suspend_users(self, request, queryset):
-        updated = queryset.update(is_suspended=True)
-        for profile in queryset:
-            ModerationEvent.log(
-                ModerationEvent.EventType.ACCOUNT_SUSPENDED,
-                actor=request.user, target=profile.user.get_username(),
-            )
-        self.message_user(request, f"Suspended {updated} user(s).")
+        updated = sum(set_suspended(p, True, request.user) for p in queryset)
+        self.message_user(request, f"Suspended {updated} user(s) and hid their content.")
 
     @admin.action(description="Unsuspend selected users")
     def unsuspend_users(self, request, queryset):
-        updated = queryset.update(is_suspended=False)
-        self.message_user(request, f"Unsuspended {updated} user(s).")
+        updated = sum(set_suspended(p, False, request.user) for p in queryset)
+        self.message_user(request, f"Unsuspended {updated} user(s) and restored their content.")
+
+    def save_model(self, request, obj, form, change):
+        # The checkbox on the edit page must hide content too, like the actions.
+        wanted = obj.is_suspended
+        obj.is_suspended = bool(form.initial.get("is_suspended", False))
+        super().save_model(request, obj, form, change)
+        set_suspended(obj, wanted, request.user)
 
 
 @admin.register(AvailabilityType)

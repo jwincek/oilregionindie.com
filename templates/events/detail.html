@@ -136,6 +136,12 @@
         </div>
     </div>
 
+    {% if event.is_published and not can_edit %}
+    <div class="flex justify-end mt-2">
+        {% include "includes/_report_button.html" with report_type="event" report_id=event.pk report_url=request.get_full_path %}
+    </div>
+    {% endif %}
+
     <!-- Lineup -->
     {% if event.lineup %}
     <div class="bg-white rounded-lg shadow-sm p-6 md:p-8 mt-6">

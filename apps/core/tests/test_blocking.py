@@ -9,7 +9,8 @@ from apps.community.models import CommunityPost
 from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
 from apps.creators.tests.helpers import make_creator, make_user
-from apps.events.models import BookingRequest
+from apps.events.models import BookingRequest, Endorsement, EventSlot
+from apps.events.tests.helpers import make_event, make_event_slot
 from apps.venues.tests.helpers import make_venue
 
 
@@ -109,3 +110,73 @@ class ReplyNotificationBlockedTest(TestCase):
                 recipient=author, notification_type=Notification.NotificationType.REPLY
             ).exists()
         )
+
+
+class LineupBlockedTest(TestCase):
+    def setUp(self):
+        self.organizer = make_user()
+        self.event = make_event(created_by=self.organizer)
+        self.creator = make_creator()
+        self.client.force_login(self.organizer)
+
+    def add(self):
+        return self.client.post(reverse("events:add_slot", args=[self.event.slug]), {
+            "creator": self.creator.pk, "sort_order": 0, "status": "confirmed"})
+
+    def test_can_add_without_a_block(self):
+        self.add()
+        self.assertTrue(EventSlot.objects.exists())
+
+    def test_cannot_add_a_performer_across_a_block(self):
+        self.creator.user.profile.blocked_users.add(self.organizer)
+        response = self.add()
+        self.assertContains(response, "You can&#x27;t add this performer")
+        self.assertFalse(EventSlot.objects.exists())
+
+    def test_a_co_organizer_cannot_add_them_either(self):
+        self.creator.user.profile.blocked_users.add(self.organizer)
+        self.event.organizing_venue = make_venue()
+        self.event.save()
+        self.client.force_login(self.event.organizing_venue.user)
+        self.add()
+        self.assertFalse(EventSlot.objects.exists())
+
+    def test_an_existing_slot_can_still_be_edited(self):
+        slot = make_event_slot(self.event, self.creator)
+        self.creator.user.profile.blocked_users.add(self.organizer)
+        self.client.post(reverse("events:edit_slot", args=[self.event.slug, slot.pk]), {
+            "creator": self.creator.pk, "sort_order": 0, "status": "cancelled"})
+        slot.refresh_from_db()
+        self.assertEqual(slot.status, "cancelled")
+
+
+class EndorsementBlockedTest(TestCase):
+    def setUp(self):
+        self.creator, self.venue = make_creator(), make_venue()
+        self.client.force_login(self.creator.user)
+        self.url = reverse("events:endorse", args=[self.creator.slug, self.venue.slug])
+
+    def test_cannot_endorse_across_a_block(self):
+        self.venue.user.profile.blocked_users.add(self.creator.user)
+        self.client.post(self.url, {"body": "Great room"})
+        self.assertFalse(Endorsement.objects.exists())
+
+    def test_blocking_hides_an_earlier_endorsement_from_both_pages(self):
+        self.client.post(self.url, {"body": "Great room"})
+        pages = self.venue.get_absolute_url(), self.creator.get_absolute_url()
+        for page in pages:
+            self.assertContains(self.client.get(page), "Great room")
+        # Either side's block has the same effect.
+        for blocker, blocked in ((self.venue.user, self.creator.user),
+                                 (self.creator.user, self.venue.user)):
+            blocker.profile.blocked_users.add(blocked)
+            for page in pages:
+                self.assertNotContains(self.client.get(page), "Great room")
+            blocker.profile.blocked_users.clear()
+        self.assertContains(self.client.get(pages[0]), "Great room")
+
+    def test_unclaimed_profiles_keep_their_endorsements(self):
+        Endorsement.objects.create(
+            creator=self.creator, venue=self.venue, author=self.creator.user, body="Great room")
+        type(self.venue).objects.filter(pk=self.venue.pk).update(user=None)
+        self.assertContains(self.client.get(self.venue.get_absolute_url()), "Great room")

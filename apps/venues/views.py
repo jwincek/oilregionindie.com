@@ -157,7 +157,7 @@ def detail(request, slug):
         and request.user.profile.has_blocked(venue.user)
     )
 
-    from apps.events.models import Event
+    from apps.events.models import Endorsement, Event
     upcoming_events = Event.objects.filter(
         is_published=True,
         start_datetime__gte=timezone.now(),
@@ -180,6 +180,7 @@ def detail(request, slug):
         "can_edit": venue.can_be_edited_by(request.user),
         "upcoming_events": upcoming_events,
         "is_accepting_bookings": is_accepting_bookings,
+        "endorsements": Endorsement.visible().filter(venue=venue),
     })
 
 

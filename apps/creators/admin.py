@@ -159,7 +159,9 @@ class CreatorProfileAdmin(SimpleHistoryAdmin):
         count = 0
         for profile in queryset:
             profile.publish_status = "suppressed"
-            profile.save(update_fields=["publish_status", "updated_at"])
+            # Keep it hidden even if the owner's suspension is lifted.
+            profile.hidden_by_suspension = False
+            profile.save(update_fields=["publish_status", "hidden_by_suspension", "updated_at"])
             ModerationEvent.log(
                 ModerationEvent.EventType.PROFILE_SUPPRESSED,
                 actor=request.user, target=f"creator:{profile.slug}",

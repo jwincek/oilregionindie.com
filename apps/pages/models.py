@@ -169,6 +169,11 @@ class HomePage(Page):
         featured_ids = list(
             self.featured_creators.values_list("creator_id", flat=True)
         )
+        # A profile can be hidden after it was featured.
+        context["featured_creators"] = self.featured_creators.exclude(
+            creator__publish_status="suppressed").select_related("creator")
+        context["featured_venues"] = self.featured_venues.exclude(
+            venue__publish_status="suppressed").select_related("venue")
         context["recent_creators"] = CreatorProfile.objects.filter(
             publish_status="published",
         ).exclude(pk__in=featured_ids).order_by("-created_at")[:4]

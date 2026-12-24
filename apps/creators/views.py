@@ -213,7 +213,7 @@ def detail(request, slug):
         from apps.core.models import ProfileView
         ProfileView.record_view(creator=creator)
 
-    from apps.events.models import Event
+    from apps.events.models import Endorsement, Event
     upcoming_events = Event.objects.filter(
         is_published=True,
         start_datetime__gte=timezone.now(),
@@ -242,6 +242,7 @@ def detail(request, slug):
         "upcoming_events": upcoming_events,
         "is_accepting_bookings": is_accepting_bookings,
         "similar_creators": similar_creators,
+        "endorsements": Endorsement.visible().filter(creator=creator),
     })
 
 

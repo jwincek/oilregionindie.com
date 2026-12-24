@@ -8,6 +8,7 @@ from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
 from wagtail.search import index
 
+from apps.core.blocks import blocked_pair
 from apps.core.image_utils import MAX_POSTER_SIZE, optimize_upload
 from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
@@ -187,6 +188,8 @@ class Event(index.Indexed, models.Model):
 
     # Status
     is_published = models.BooleanField(default=False)
+    # Set while the creator's suspension is what keeps this event off the site.
+    hidden_by_suspension = models.BooleanField(default=False, editable=False)
 
     # Virtual event support
     is_virtual = models.BooleanField(default=False)
@@ -257,6 +260,9 @@ class Event(index.Indexed, models.Model):
                 fallback="event", reserved=self.RESERVED_SLUGS,
             )
         optimize_upload(self.poster_image, MAX_POSTER_SIZE)
+        if self.is_published:
+            # Someone else who manages it put it back.
+            self.hidden_by_suspension = False
         super().save(*args, **kwargs)
 
     def can_be_edited_by(self, user):
@@ -290,6 +296,11 @@ class Event(index.Indexed, models.Model):
 
     @property
     def lineup(self):
+        """The slots to show publicly. Leaves out performers whose profile is hidden."""
+        return self.all_slots.exclude(creator__publish_status="suppressed")
+
+    @property
+    def all_slots(self):
         return self.slots.select_related("creator", "venue_area").order_by("sort_order", "start_time")
 
     @property
@@ -567,6 +578,23 @@ class Endorsement(models.Model):
 
     def __str__(self):
         return f"Endorsement: {self.creator.display_name} & {self.venue.name}"
+
+    @classmethod
+    def visible(cls):
+        """Leaves out suspended authors, hidden profiles, and pairs with a block."""
+        return cls.objects.exclude(
+            author__profile__is_suspended=True
+        ).exclude(
+            creator__publish_status="suppressed"
+        ).exclude(
+            venue__publish_status="suppressed"
+        ).exclude(
+            blocked_pair("creator__user", "venue__user")
+        ).exclude(
+            blocked_pair("creator__user", "author")
+        ).exclude(
+            blocked_pair("venue__user", "author")
+        ).select_related("creator__user", "venue__user", "author")
 
     @property
     def is_from_creator(self):

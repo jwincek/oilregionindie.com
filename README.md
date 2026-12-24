@@ -149,10 +149,10 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 - In-app notification system with unread badge count
 
 ### Moderation & Safety
-- Report button on profiles and community posts
+- Report button on profiles, events, community posts and replies, endorsements, and products
 - Word filter on all user-submitted content
 - Bleach HTML sanitization on all rich text fields
-- User suspension with middleware enforcement
+- User suspension, which signs the person out and hides their profiles, events, and posts until it is lifted
 - Audit trails on UserProfile, Report, CreatorProfile, VenueProfile, BookingRequest — every save records who-changed-what (django-simple-history); browsable from each model's admin change form
 - Brute-force login lockout via django-axes (5 failures from a (username, IP) pair triggers 30-minute cooloff)
 - Terms of Service and Code of Conduct (editable in Wagtail CMS)

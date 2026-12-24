@@ -39,7 +39,7 @@ def _search_posts(backend, query, limit=8):
     ("guitar" in "guitars"), newest first. The index only knows whole words,
     and doesn't know posts made before update_index was last run.
     """
-    posts = CommunityPost.objects.filter(parent__isnull=True)
+    posts = CommunityPost.visible().filter(parent__isnull=True)
     # One subquery per word. A single PlainText(operator="and") would score a
     # post near zero when its words are split between the title and the body.
     words = [w for w in query.split() if any(c.isalnum() for c in w)][:10]
@@ -150,7 +150,7 @@ def admin_dashboard(request):
         "total_creators": CreatorProfile.objects.filter(publish_status="published").count(),
         "total_venues": VenueProfile.objects.filter(publish_status="published").count(),
         "upcoming_events": Event.objects.filter(is_published=True, start_datetime__gte=now).count(),
-        "posts_30d": CommunityPost.objects.filter(parent__isnull=True, created_at__gte=thirty_days_ago).count(),
+        "posts_30d": CommunityPost.visible().filter(parent__isnull=True, created_at__gte=thirty_days_ago).count(),
         "pending_bookings": BookingRequest.objects.filter(status="pending").count(),
         "open_reports": Report.objects.filter(status="pending").count(),
         "new_feedback": Feedback.objects.filter(status=Feedback.Status.NEW).count(),
