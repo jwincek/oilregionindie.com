@@ -11,9 +11,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
+from apps.core.models import Notification
 from apps.core.paging import paginate
 from apps.core.rich_text import text_contains
-from apps.core.throttle import effective_limit, too_many_recent
+from apps.core.throttle import effective_limit, notify_once, too_many_recent
 
 from . import duplication
 from .forms import (
@@ -722,6 +723,9 @@ def booking_withdraw(request, pk):
     return redirect("events:booking_inbox")
 
 
+HIDDEN_PROFILE_MESSAGE = "Your profile is hidden, so it can't send booking requests."
+
+
 @login_required
 def booking_create(request, direction, profile_slug):
     """
@@ -744,6 +748,9 @@ def booking_create(request, direction, profile_slug):
         if not creator:
             messages.error(request, "You need a creator profile to send booking requests.")
             return redirect("creators:setup")
+        if creator.is_suppressed:
+            messages.error(request, HIDDEN_PROFILE_MESSAGE)
+            return redirect("events:booking_inbox")
         target_name = venue.name
         booking_direction = BookingRequest.Direction.CREATOR_TO_VENUE
     elif direction == "to-creator":
@@ -760,6 +767,10 @@ def booking_create(request, direction, profile_slug):
         if not user_venues:
             messages.error(request, "You need a venue profile to send booking invitations.")
             return redirect("venues:setup")
+        user_venues = [v for v in user_venues if not v.is_suppressed]
+        if not user_venues:
+            messages.error(request, HIDDEN_PROFILE_MESSAGE)
+            return redirect("events:booking_inbox")
         # If user selected a venue via GET param, use that
         venue_slug = request.GET.get("from_venue") or request.POST.get("from_venue")
         if venue_slug:
@@ -821,6 +832,10 @@ def create_from_booking(request, pk):
 
     if not booking.can_be_viewed_by(request.user):
         return HttpResponseForbidden()
+
+    if is_blocked_between(booking.creator.user, booking.venue.user):
+        messages.error(request, "You can't create an event from this booking.")
+        return redirect("events:booking_detail", pk=booking.pk)
 
     if booking.resulting_event:
         messages.info(request, "An event has already been created from this booking.")
@@ -940,9 +955,8 @@ def endorse(request, creator_slug, venue_slug):
             endorsement.save()
 
             # Notify the other party, unless their profile is unclaimed
-            from apps.core.models import Notification
             if is_creator_side and venue.user:
-                Notification.objects.create(
+                notify_once(
                     recipient=venue.user,
                     actor=request.user,
                     notification_type=Notification.NotificationType.FOLLOW,
@@ -950,7 +964,7 @@ def endorse(request, creator_slug, venue_slug):
                     url=f"/venues/{venue.slug}/",
                 )
             elif not is_creator_side and creator.user:
-                Notification.objects.create(
+                notify_once(
                     recipient=creator.user,
                     actor=request.user,
                     notification_type=Notification.NotificationType.FOLLOW,
@@ -972,7 +986,6 @@ def endorse(request, creator_slug, venue_slug):
 
 
 @login_required
-@require_POST
 def edit_endorsement(request, pk):
     """Edit an endorsement (author only)."""
     endorsement = get_object_or_404(Endorsement, pk=pk, author=request.user)

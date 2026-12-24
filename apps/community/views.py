@@ -10,7 +10,9 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
 from apps.core.paging import paginate
-from apps.core.throttle import effective_limit, is_duplicate, too_many_recent
+from apps.core.throttle import (
+    effective_limit, is_duplicate, notify_once, too_many_recent,
+)
 
 from .forms import CommunityPostForm, ReplyForm
 from .models import CommunityPost, Tag
@@ -199,7 +201,7 @@ def toggle_like(request, pk):
         # Notify the post author (not yourself, and not across a block)
         if post.author != request.user and not is_blocked_between(request.user, post.author):
             display_name = request.user.profile.get_display_name()
-            Notification.objects.create(
+            notify_once(
                 recipient=post.author,
                 actor=request.user,
                 notification_type=Notification.NotificationType.LIKE,
