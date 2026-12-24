@@ -47,7 +47,7 @@
             --color-brand-300: 212 168 67;
             --color-brand-400: 196 154 53;
             --color-brand-500: 176 138 42;
-            --color-brand-600: 138 108 31;
+            --color-brand-600: 130 101 28;
             --color-brand-700: 101 78 21;
             --color-brand-800: 63 49 13;
             --color-brand-900: 26 19 6;
@@ -56,8 +56,8 @@
             --color-ink-100: 217 226 236;
             --color-ink-200: 188 204 220;
             --color-ink-300: 159 179 200;
-            --color-ink-400: 130 154 177;
-            --color-ink-500: 98 125 152;
+            --color-ink-400: 118 143 167;
+            --color-ink-500: 82 108 134;
             --color-ink-600: 72 101 129;
             --color-ink-700: 51 78 104;
             --color-ink-800: 26 58 92;
@@ -109,12 +109,15 @@
 </head>
 <body class="h-full bg-brand-50 text-ink-800" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 
+    <!-- For keyboards and screen readers: jump past the menu -->
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[1002] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink-800 focus:shadow-lg">Skip to content</a>
+
     {% include "includes/nav.html" %}
 
     {% if SOFT_LAUNCH %}
     <!-- Soft-launch banner -->
     <div x-data="{ dismissed: localStorage.getItem('banner_dismissed') === 'true' }"
-         x-show="!dismissed" x-transition x-cloak
+         x-show="!dismissed" x-transition x-cloak role="region" aria-label="Site notice"
          class="bg-brand-100 border-b border-brand-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
             <p class="text-sm text-ink-700">
@@ -136,17 +139,17 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
         {% for message in messages %}
         <div class="rounded-md p-4 mb-3 {% if message.tags == 'error' %}bg-red-50 text-red-800{% elif message.tags == 'success' %}bg-green-50 text-green-800{% else %}bg-blue-50 text-blue-800{% endif %}"
-             x-data="{ show: true }" x-show="show" x-transition>
+             x-data="{ show: true }" x-show="show" x-transition role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">
             <div class="flex justify-between items-center">
                 <p class="text-sm">{{ message }}</p>
-                <button @click="show = false" class="ml-4 text-sm font-medium opacity-60 hover:opacity-100">&times;</button>
+                <button @click="show = false" aria-label="Dismiss message" class="ml-4 text-sm font-medium">&times;</button>
             </div>
         </div>
         {% endfor %}
     </div>
     {% endif %}
 
-    <main class="{% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endblock %}">
+    <main id="main" tabindex="-1" class="focus:outline-none {% block main_class %}max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 

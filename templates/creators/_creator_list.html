@@ -7,54 +7,54 @@
     {% if query %}
     {% url_without_param "/creators/" "q" as clear_q %}
     <a href="{{ clear_q }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        "{{ query }}" <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> "{{ query }}" <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_profile_type %}
     {% url_without_param "/creators/" "profile_type" as clear_pt %}
     <a href="{{ clear_pt }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_profile_type|title }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_profile_type|title }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_discipline %}
     {% url_without_param "/creators/" "discipline" as clear_disc %}
     <a href="{{ clear_disc }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_discipline }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_discipline }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_skill_label %}
     {% url_without_param "/creators/" "skill" as clear_skill %}
     <a href="{{ clear_skill }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_skill_label }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_skill_label }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_genre_label %}
     {% url_without_param "/creators/" "genre" as clear_genre %}
     <a href="{{ clear_genre }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_genre_label }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_genre_label }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_location %}
     {% url_without_param "/creators/" "location" as clear_loc %}
     <a href="{{ clear_loc }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_location }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_location }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_availability %}
     {% url_without_param "/creators/" "availability" as clear_avail %}
     <a href="{{ clear_avail }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_availability }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_availability }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_profile_type or current_discipline or current_skill or current_genre or current_availability or current_location or query %}
-    <a href="{% url 'creators:directory' %}" class="text-xs text-ink-400 hover:text-brand-600 transition ml-1">Clear all</a>
+    <a href="{% url 'creators:directory' %}" class="text-xs text-ink-500 hover:text-brand-600 transition ml-1">Clear all</a>
     {% endif %}
 </div>
 
@@ -80,18 +80,18 @@
                 {% initials_avatar creator.display_name 64 %}
             </div>
             {% endif %}
-            <h3 class="font-semibold text-ink-800 mt-2">
+            <h2 class="font-semibold text-ink-800 mt-2">
                 {{ creator.display_name }}
                 {% if creator|is_demo %}{% demo_badge %}{% endif %}
-            </h3>
+            </h2>
             <div class="flex items-center gap-2 mt-0.5">
                 <p class="text-sm text-brand-600 font-medium">{{ creator.discipline_list }}</p>
                 {% if creator.is_group %}
-                <span class="bg-ink-100 text-ink-500 text-xs px-1.5 py-0.5 rounded">{{ creator.get_profile_type_display }}</span>
+                <span class="bg-ink-100 text-ink-600 text-xs px-1.5 py-0.5 rounded">{{ creator.get_profile_type_display }}</span>
                 {% endif %}
             </div>
             {% if creator.location %}
-            <p class="text-sm text-ink-400 mt-1">{{ creator.location }}</p>
+            <p class="text-sm text-ink-500 mt-1">{{ creator.location }}</p>
             {% endif %}
             {% for avail in creator.active_availabilities %}
             {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
@@ -103,7 +103,7 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="text-center py-12 text-ink-400">
+<div class="text-center py-12 text-ink-500">
     <p class="text-lg">No creators found matching your filters.</p>
     {% if current_profile_type or current_discipline or current_skill or current_genre or current_availability or current_location or query %}
     <a href="{% url 'creators:directory' %}"

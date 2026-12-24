@@ -58,7 +58,7 @@
                 {% endif %}
             </p>
             {% if venue.capacity %}
-            <p class="text-sm text-ink-400 mt-1">Capacity: {{ venue.capacity }}</p>
+            <p class="text-sm text-ink-500 mt-1">Capacity: {{ venue.capacity }}</p>
             {% endif %}
             {% if request.user.is_authenticated and not is_preview %}
             <div class="mt-4 flex gap-3">
@@ -72,7 +72,7 @@
                     Request to Book
                 </a>
                 {% else %}
-                <span class="text-sm text-ink-400 border border-ink-200 px-4 py-2 rounded-md inline-block">
+                <span class="text-sm text-ink-500 border border-ink-200 px-4 py-2 rounded-md inline-block">
                     Not currently accepting requests
                 </span>
                 {% endif %}
@@ -115,7 +115,7 @@
                         <p class="text-sm text-ink-500 mt-1">{{ area.description }}</p>
                         {% endif %}
                         {% if area.capacity %}
-                        <p class="text-xs text-ink-400 mt-1">Capacity: {{ area.capacity }}</p>
+                        <p class="text-xs text-ink-500 mt-1">Capacity: {{ area.capacity }}</p>
                         {% endif %}
                     </div>
                     {% endfor %}
@@ -150,7 +150,7 @@
                         <div>
                             <p class="text-sm font-medium text-ink-700">{{ avail.availability_type.name }}</p>
                             {% if avail.note %}
-                            <p class="text-xs text-ink-400 mt-0.5">{{ avail.note }}</p>
+                            <p class="text-xs text-ink-500 mt-0.5">{{ avail.note }}</p>
                             {% endif %}
                         </div>
                     </li>
@@ -178,7 +178,7 @@
                 <h3 class="font-semibold text-ink-800 text-sm mb-3">Contact</h3>
                 {% for contact in venue.public_contacts %}
                 <div class="{% if not forloop.first %}mt-3 pt-3 border-t border-ink-100{% endif %}">
-                    <p class="text-xs font-medium text-ink-400 uppercase tracking-wide">{{ contact.get_contact_type_display }}</p>
+                    <p class="text-xs font-medium text-ink-500 uppercase tracking-wide">{{ contact.get_contact_type_display }}</p>
                     <div class="mt-1">
                         {% if contact.method == "email" %}
                         <a href="mailto:{{ contact.value }}" class="text-sm text-brand-600 hover:underline">{{ contact.value }}</a>
@@ -188,17 +188,17 @@
                         <a href="{{ contact.value }}" target="_blank" rel="noopener" class="text-sm text-brand-600 hover:underline">Contact Form</a>
                         {% endif %}
                         {% if contact.name %}
-                        <p class="text-xs text-ink-400 mt-0.5">{{ contact.name }}</p>
+                        <p class="text-xs text-ink-500 mt-0.5">{{ contact.name }}</p>
                         {% endif %}
                         {% if contact.notes %}
-                        <p class="text-xs text-ink-400 italic mt-0.5">{{ contact.notes }}</p>
+                        <p class="text-xs text-ink-500 italic mt-0.5">{{ contact.notes }}</p>
                         {% endif %}
                     </div>
                 </div>
                 {% endfor %}
                 {% if venue.website %}
                 <div class="{% if venue.public_contacts %}mt-3 pt-3 border-t border-ink-100{% endif %}">
-                    <p class="text-xs font-medium text-ink-400 uppercase tracking-wide">Website</p>
+                    <p class="text-xs font-medium text-ink-500 uppercase tracking-wide">Website</p>
                     <a href="{{ venue.website }}" target="_blank" rel="noopener" class="text-sm text-brand-600 hover:underline mt-1 block">{{ venue.website }}</a>
                 </div>
                 {% endif %}
@@ -230,7 +230,7 @@
                     {% for e in endorsements %}
                     <div class="border-l-2 border-brand-300 pl-3">
                         <p class="text-sm text-ink-600">{{ e.body }}</p>
-                        <p class="text-xs text-ink-400 mt-1">
+                        <p class="text-xs text-ink-500 mt-1">
                             {% if e.is_from_creator %}
                                 <a href="{{ e.creator.get_absolute_url }}" class="text-brand-600 hover:underline">{{ e.creator.display_name }}</a>
                             {% else %}
@@ -239,11 +239,11 @@
                             {% endif %}
                             &middot; {{ e.created_at|date:"M Y" }}
                             {% if request.user == e.author %}
-                            <a href="{% url 'events:edit_endorsement' pk=e.pk %}" class="text-ink-400 hover:text-brand-600 ml-2">Edit</a>
+                            <a href="{% url 'events:edit_endorsement' pk=e.pk %}" class="text-ink-500 hover:text-brand-600 ml-2">Edit</a>
                             <form method="post" action="{% url 'events:delete_endorsement' pk=e.pk %}" class="inline ml-1">
                                 {% csrf_token %}
                                 <button type="submit" onclick="return confirm('Remove this endorsement?')"
-                                        class="text-ink-400 hover:text-red-600">Remove</button>
+                                        class="text-ink-500 hover:text-red-700">Remove</button>
                             </form>
                             {% endif %}
                         </p>

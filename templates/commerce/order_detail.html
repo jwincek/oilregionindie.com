@@ -24,17 +24,17 @@
             <span class="text-xs font-medium px-2 py-1 rounded
                 {% if order.status == 'paid' %}bg-blue-100 text-blue-700
                 {% elif order.status == 'fulfilled' %}bg-green-100 text-green-700
-                {% else %}bg-ink-100 text-ink-500{% endif %}">
+                {% else %}bg-ink-100 text-ink-600{% endif %}">
                 {{ order.get_status_display }}
             </span>
         </div>
         <dl class="grid grid-cols-2 gap-4 text-sm">
             <div>
-                <dt class="text-ink-400">Buyer</dt>
+                <dt class="text-ink-500">Buyer</dt>
                 <dd class="font-medium text-ink-800">{{ order.buyer_email|default:"—" }}</dd>
             </div>
             <div>
-                <dt class="text-ink-400">Date</dt>
+                <dt class="text-ink-500">Date</dt>
                 <dd class="text-ink-600">{{ order.created_at|date:"N j, Y g:i A" }}</dd>
             </div>
         </dl>
@@ -93,13 +93,13 @@
                     {% csrf_token %}
                     <div class="flex gap-3 items-end">
                         <div class="flex-1">
-                            <label class="block text-xs font-medium text-ink-600 mb-1">Tracking Number (optional)</label>
-                            <input type="text" name="tracking_number"
+                            <label for="tracking-{{ item.pk }}" class="block text-xs font-medium text-ink-600 mb-1">Tracking Number (optional)</label>
+                            <input type="text" name="tracking_number" id="tracking-{{ item.pk }}"
                                    class="w-full rounded-md border-ink-400 text-sm"
                                    placeholder="e.g., 1Z999AA10123456784">
                         </div>
                         <button type="submit"
-                                class="bg-green-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-700 transition shrink-0">
+                                class="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 transition shrink-0">
                             Mark as Shipped
                         </button>
                     </div>

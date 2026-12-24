@@ -40,7 +40,7 @@
                         <span class="bg-amber-100 text-amber-700 text-xs px-1.5 py-0.5 rounded">Pending</span>
                         {% endif %}
                     </td>
-                    <td class="px-4 py-3 text-ink-400">{{ item.order.created_at|date:"M j, Y" }}</td>
+                    <td class="px-4 py-3 text-ink-500">{{ item.order.created_at|date:"M j, Y" }}</td>
                     <td class="px-4 py-3">
                         <a href="{% url 'commerce:order_detail' pk=item.order.pk %}"
                            class="text-xs text-brand-600 hover:underline">Details</a>
@@ -51,7 +51,7 @@
         </table>
     </div>
     {% else %}
-    <div class="text-center py-12 text-ink-400">
+    <div class="text-center py-12 text-ink-500">
         <p class="text-lg">No sales yet.</p>
         <p class="mt-2">When customers purchase your products, they'll appear here.</p>
     </div>

@@ -18,8 +18,8 @@
 
     <!-- Progress bar -->
     <div class="mb-6">
-        <div class="flex items-center justify-between text-xs text-ink-400 mb-2">
-            <span x-text="'Step ' + step + ' of ' + totalSteps"></span>
+        <div class="flex items-center justify-between text-xs text-ink-500 mb-2">
+            <span role="status" x-text="'Step ' + step + ' of ' + totalSteps"></span>
             <span x-show="step === 1">Basics</span>
             <span x-show="step === 2">Date & Time</span>
             <span x-show="step === 3">Details</span>
@@ -47,10 +47,10 @@
             <div class="space-y-5">
                 <div>
                     <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
-                        Event Title <span class="text-red-500">*</span>
+                        Event Title <span class="text-red-700">*</span>
                     </label>
                     {{ form.title }}
-                    {% if form.title.errors %}<p class="mt-1 text-xs text-red-600">{{ form.title.errors.0 }}</p>{% endif %}
+                    {% if form.title.errors %}<p class="mt-1 text-xs text-red-700">{{ form.title.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
@@ -61,24 +61,24 @@
                 <div>
                     <label for="{{ form.venue.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">Venue</label>
                     {{ form.venue }}
-                    <p class="mt-1 text-xs text-ink-400">Leave blank for virtual events or off-venue locations.</p>
-                    {% if form.venue.errors %}<p class="mt-1 text-xs text-red-600">{{ form.venue.errors.0 }}</p>{% endif %}
+                    <p class="mt-1 text-xs text-ink-500">Leave blank for virtual events or off-venue locations.</p>
+                    {% if form.venue.errors %}<p class="mt-1 text-xs text-red-700">{{ form.venue.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
                     <label for="{{ form.location_name.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
-                        Location <span class="text-ink-400 font-normal">(if not at a listed venue)</span>
+                        Location <span class="text-ink-500 font-normal">(if not at a listed venue)</span>
                     </label>
                     {{ form.location_name }}
-                    <p class="mt-1 text-xs text-ink-400">Street fairs, one-off spots, house shows. Places that host regularly belong in the venue directory — ask us to add them.</p>
-                    {% if form.location_name.errors %}<p class="mt-1 text-xs text-red-600">{{ form.location_name.errors.0 }}</p>{% endif %}
+                    <p class="mt-1 text-xs text-ink-500">Street fairs, one-off spots, house shows. Places that host regularly belong in the venue directory — ask us to add them.</p>
+                    {% if form.location_name.errors %}<p class="mt-1 text-xs text-red-700">{{ form.location_name.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-ink-700 mb-1">
-                        Location address <span class="text-ink-400 font-normal">(optional — shown publicly for directions)</span>
-                    </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <p id="address-label" class="block text-sm font-medium text-ink-700 mb-1">
+                        Location address <span class="text-ink-500 font-normal">(optional — shown publicly for directions)</span>
+                    </p>
+                    <div role="group" aria-labelledby="address-label" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>{{ form.location_street }}</div>
                         <div>{{ form.location_city }}</div>
                         <div>{{ form.location_state }}</div>
@@ -88,7 +88,7 @@
                 <div>
                     <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">Description</label>
                     {{ form.description }}
-                    {% if form.description.errors %}<p class="mt-1 text-xs text-red-600">{{ form.description.errors.0 }}</p>{% endif %}
+                    {% if form.description.errors %}<p class="mt-1 text-xs text-red-700">{{ form.description.errors.0 }}</p>{% endif %}
                 </div>
             </div>
         </div>
@@ -99,22 +99,22 @@
             <div class="space-y-5">
                 <div>
                     <label for="{{ form.start_datetime.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
-                        Start Date & Time <span class="text-red-500">*</span>
+                        Start Date & Time <span class="text-red-700">*</span>
                     </label>
                     {{ form.start_datetime }}
-                    {% if form.start_datetime.errors %}<p class="mt-1 text-xs text-red-600">{{ form.start_datetime.errors.0 }}</p>{% endif %}
+                    {% if form.start_datetime.errors %}<p class="mt-1 text-xs text-red-700">{{ form.start_datetime.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
                     <label for="{{ form.end_datetime.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">End Date & Time</label>
                     {{ form.end_datetime }}
-                    <p class="mt-1 text-xs text-ink-400">Optional — leave blank for open-ended events.</p>
+                    <p class="mt-1 text-xs text-ink-500">Optional — leave blank for open-ended events.</p>
                 </div>
 
                 <div>
                     <label for="{{ form.doors_time.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">Doors Open</label>
                     {{ form.doors_time }}
-                    <p class="mt-1 text-xs text-ink-400">Optional — when attendees can start arriving.</p>
+                    <p class="mt-1 text-xs text-ink-500">Optional — when attendees can start arriving.</p>
                 </div>
             </div>
         </div>
@@ -146,7 +146,7 @@
                             Ticket Link
                         </label>
                         {{ form.ticket_url }}
-                        <p class="mt-1 text-xs text-ink-400">Where attendees can buy tickets.</p>
+                        <p class="mt-1 text-xs text-ink-500">Where attendees can buy tickets.</p>
                     </div>
                 </div>
 
@@ -174,7 +174,7 @@
                         Poster Image
                     </label>
                     {{ form.poster_image }}
-                    <p class="mt-1 text-xs text-ink-400">Optional — displayed on the event listing and detail page.</p>
+                    <p class="mt-1 text-xs text-ink-500">Optional — displayed on the event listing and detail page.</p>
                 </div>
 
                 {% if source and source.lineup %}
@@ -185,7 +185,7 @@
                                class="rounded border-ink-400 text-brand-600 focus:ring-brand-500">
                         Copy the lineup too
                     </label>
-                    <p class="mt-1 text-xs text-ink-400">Performers are added as unconfirmed and notified.</p>
+                    <p class="mt-1 text-xs text-ink-500">Performers are added as unconfirmed and notified.</p>
                 </div>
                 {% endif %}
 
@@ -195,7 +195,7 @@
                         {{ form.is_published }}
                         Publish immediately
                     </label>
-                    <p class="mt-1 text-xs text-ink-400">Published events appear in the public listing. Uncheck to save as a draft.</p>
+                    <p class="mt-1 text-xs text-ink-500">Published events appear in the public listing. Uncheck to save as a draft.</p>
                 </div>
             </div>
         </div>

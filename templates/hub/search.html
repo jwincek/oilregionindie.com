@@ -9,7 +9,7 @@
     <form method="get" class="mb-8">
         <div class="flex gap-3">
             <input type="text" name="q" value="{{ query }}" autofocus
-                   class="flex-1 rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm px-4 py-2.5"
+                   class="flex-1 rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm px-4 py-2.5"
                    placeholder="Search creators, venues, events, and community...">
             <button type="submit"
                     class="bg-ink-800 text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-ink-700 transition">
@@ -32,7 +32,7 @@
                 <p class="font-medium text-ink-800">{{ creator.display_name }}</p>
                 <p class="text-sm text-brand-600">{{ creator.discipline_list }}</p>
                 {% if creator.location %}
-                <p class="text-sm text-ink-400 mt-0.5">{{ creator.location }}</p>
+                <p class="text-sm text-ink-500 mt-0.5">{{ creator.location }}</p>
                 {% endif %}
             </a>
             {% endfor %}
@@ -92,7 +92,7 @@
             <a href="{% url 'community:detail' pk=post.pk %}"
                class="block bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition">
                 <p class="font-medium text-ink-800">{% if post.title %}{{ post.title }}{% else %}{{ post.body|truncatewords:12 }}{% endif %}</p>
-                <p class="text-sm text-ink-400">{{ post.get_post_type_display }} &middot; {{ post.created_at|timesince }} ago</p>
+                <p class="text-sm text-ink-500">{{ post.get_post_type_display }} &middot; {{ post.created_at|timesince }} ago</p>
             </a>
             {% endfor %}
         </div>
@@ -100,7 +100,7 @@
     {% endif %}
 
     {% if not total %}
-    <div class="text-center py-12 text-ink-400">
+    <div class="text-center py-12 text-ink-500">
         <p class="text-lg">No results found for "{{ query }}"</p>
         <p class="mt-2">Try a different search term or browse the directories.</p>
     </div>

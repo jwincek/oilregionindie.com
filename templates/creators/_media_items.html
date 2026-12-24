@@ -2,38 +2,40 @@
     {% if items %}
     <ul class="space-y-3 mb-4">
         {% for item in items %}
-        <li class="flex items-start justify-between bg-ink-50 rounded-md px-3 py-3 group">
+        <li class="flex items-start justify-between bg-ink-50 rounded-md px-3 py-3">
             <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                    <h4 class="text-sm font-medium text-ink-700 truncate">{{ item.title }}</h4>
-                    <span class="text-xs text-ink-400 bg-ink-100 px-1.5 py-0.5 rounded flex-shrink-0">{{ item.get_media_type_display }}</span>
+                    <h3 class="text-sm font-medium text-ink-700 truncate">{{ item.title }}</h3>
+                    <span class="text-xs text-ink-600 bg-ink-100 px-1.5 py-0.5 rounded flex-shrink-0">{{ item.get_media_type_display }}</span>
                     {% if item.is_featured %}
                     <span class="text-xs text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded flex-shrink-0">Featured</span>
                     {% endif %}
                 </div>
                 {% if item.embed_url %}
-                <p class="text-xs text-ink-400 mt-1 truncate">{{ item.embed_url }}</p>
+                <p class="text-xs text-ink-500 mt-1 truncate">{{ item.embed_url }}</p>
                 {% elif item.embed_html %}
-                <p class="text-xs text-ink-400 mt-1">Embed code pasted</p>
+                <p class="text-xs text-ink-500 mt-1">Embed code pasted</p>
                 {% elif item.file %}
-                <p class="text-xs text-ink-400 mt-1 truncate">{{ item.file.name }}</p>
+                <p class="text-xs text-ink-500 mt-1 truncate">{{ item.file.name }}</p>
                 {% endif %}
                 {% if item.description %}
-                <p class="text-xs text-ink-400 mt-1 truncate">{{ item.description }}</p>
+                <p class="text-xs text-ink-500 mt-1 truncate">{{ item.description }}</p>
                 {% endif %}
             </div>
-            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition flex-shrink-0 ml-3">
+            <div class="flex items-center gap-1 flex-shrink-0 ml-3">
                 <button hx-get="{% url 'creators:edit_media' pk=item.pk %}"
                         hx-target="#media-form-area"
                         hx-swap="innerHTML"
-                        class="text-xs text-ink-400 hover:text-brand-600 px-2 py-1 transition">
+                        aria-label="Edit {{ item.title }}"
+                        class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">
                     Edit
                 </button>
                 <button hx-post="{% url 'creators:delete_media' pk=item.pk %}"
                         hx-target="#media-items-container"
                         hx-swap="outerHTML"
                         hx-confirm="Delete this media item?"
-                        class="text-xs text-ink-400 hover:text-red-600 px-2 py-1 transition">
+                        aria-label="Delete {{ item.title }}"
+                        class="text-xs text-ink-500 hover:text-red-700 px-2 py-1 transition">
                     Delete
                 </button>
             </div>
@@ -41,11 +43,11 @@
         {% endfor %}
     </ul>
     {% else %}
-    <p class="text-sm text-ink-400 mb-4">No media items yet.</p>
+    <p class="text-sm text-ink-500 mb-4">No media items yet.</p>
     {% endif %}
 
     {% if rejected %}
-    <p class="text-sm text-red-600 mb-4" role="alert">Not an image, audio, or video file: {{ rejected|join:", " }}</p>
+    <p class="text-sm text-red-700 mb-4" role="alert">Not an image, audio, or video file: {{ rejected|join:", " }}</p>
     {% endif %}
 
     <div class="flex gap-4 items-center">
@@ -62,11 +64,11 @@
               hx-encoding="multipart/form-data"
               class="inline">
             {% csrf_token %}
-            <label class="text-sm text-ink-500 hover:text-brand-600 font-medium transition cursor-pointer">
+            <label class="text-sm text-ink-500 hover:text-brand-600 font-medium transition cursor-pointer rounded focus-within:ring-2 focus-within:ring-brand-600">
                 Bulk Upload
                 <input type="file" name="files" multiple accept="image/*,audio/*,video/*"
                        @change="$el.closest('form').requestSubmit()"
-                       class="hidden">
+                       class="sr-only">
             </label>
         </form>
     </div>

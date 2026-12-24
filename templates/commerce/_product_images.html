@@ -2,26 +2,27 @@
     {% if images %}
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
         {% for img in images %}
-        <div class="relative group">
+        <div class="relative">
             <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:'Product image' }}"
                  class="w-full h-24 object-cover rounded-md">
-            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition rounded-md flex items-center justify-center">
+            <div class="absolute top-1 right-1">
                 <button hx-post="{% url 'commerce:delete_product_image' pk=product.pk image_pk=img.pk %}"
                         hx-target="#product-images-container"
                         hx-swap="outerHTML"
                         hx-confirm="Remove this image?"
-                        class="opacity-0 group-hover:opacity-100 text-white text-xs bg-red-600 px-2 py-1 rounded transition">
+                        aria-label="Remove {{ img.alt_text|default:'product image' }}"
+                        class="text-white text-xs bg-red-600 px-2 py-1 rounded transition">
                     Remove
                 </button>
             </div>
             {% if img.alt_text %}
-            <p class="text-xs text-ink-400 mt-1 truncate">{{ img.alt_text }}</p>
+            <p class="text-xs text-ink-500 mt-1 truncate">{{ img.alt_text }}</p>
             {% endif %}
         </div>
         {% endfor %}
     </div>
     {% else %}
-    <p class="text-sm text-ink-400 mb-4">No images yet.</p>
+    <p class="text-sm text-ink-500 mb-4">No images yet.</p>
     {% endif %}
 
     <button hx-get="{% url 'commerce:add_product_image' pk=product.pk %}"

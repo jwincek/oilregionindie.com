@@ -20,10 +20,10 @@
             </label>
             {{ field }}
             {% if field.help_text %}
-            <p class="mt-1 text-xs text-ink-400">{{ field.help_text }}</p>
+            <p class="mt-1 text-xs text-ink-500">{{ field.help_text }}</p>
             {% endif %}
             {% if field.errors %}
-            <p class="mt-1 text-xs text-red-600">{{ field.errors.0 }}</p>
+            <p class="mt-1 text-xs text-red-700">{{ field.errors.0 }}</p>
             {% endif %}
         </div>
         {% endfor %}
@@ -43,7 +43,7 @@
         <div hx-get="{% url 'events:lineup' slug=event.slug %}"
              hx-trigger="load"
              hx-swap="innerHTML">
-            <p class="text-sm text-ink-400">Loading lineup...</p>
+            <p class="text-sm text-ink-500">Loading lineup...</p>
         </div>
     </div>
 </div>

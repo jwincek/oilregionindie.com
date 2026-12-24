@@ -17,8 +17,8 @@
 
     <!-- Progress bar -->
     <div class="mb-6">
-        <div class="flex items-center justify-between text-xs text-ink-400 mb-2">
-            <span x-text="'Step ' + step + ' of ' + totalSteps"></span>
+        <div class="flex items-center justify-between text-xs text-ink-500 mb-2">
+            <span role="status" x-text="'Step ' + step + ' of ' + totalSteps"></span>
             <span x-show="step === 1">Basics</span>
             <span x-show="step === 2">Skills & Genres</span>
             <span x-show="step === 3">About</span>
@@ -48,14 +48,14 @@
             <div class="space-y-5">
                 <div>
                     <label for="{{ form.display_name.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
-                        {{ form.display_name.label }} <span class="text-red-500">*</span>
+                        {{ form.display_name.label }} <span class="text-red-700">*</span>
                     </label>
                     {{ form.display_name }}
-                    {% if form.display_name.errors %}<p class="mt-1 text-xs text-red-600">{{ form.display_name.errors.0 }}</p>{% endif %}
+                    {% if form.display_name.errors %}<p class="mt-1 text-xs text-red-700">{{ form.display_name.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-ink-700 mb-2">{{ form.profile_type.label }}</label>
-                    <div class="flex flex-wrap gap-4">
+                    <p id="profile_type-label" class="block text-sm font-medium text-ink-700 mb-2">{{ form.profile_type.label }}</p>
+                    <div role="group" aria-labelledby="profile_type-label" class="flex flex-wrap gap-4">
                         {{ form.profile_type }}
                     </div>
                 </div>
@@ -64,14 +64,14 @@
                         {{ form.location.label }}
                     </label>
                     {{ form.location }}
-                    {% if form.location.help_text %}<p class="mt-1 text-xs text-ink-400">{{ form.location.help_text }}</p>{% endif %}
+                    {% if form.location.help_text %}<p class="mt-1 text-xs text-ink-500">{{ form.location.help_text }}</p>{% endif %}
                 </div>
                 <div>
                     <label for="{{ form.home_region.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
                         {{ form.home_region.label }}
                     </label>
                     {{ form.home_region }}
-                    {% if form.home_region.help_text %}<p class="mt-1 text-xs text-ink-400">{{ form.home_region.help_text }}</p>{% endif %}
+                    {% if form.home_region.help_text %}<p class="mt-1 text-xs text-ink-500">{{ form.home_region.help_text }}</p>{% endif %}
                 </div>
             </div>
         </div>
@@ -83,20 +83,20 @@
                 <!-- Searchable multi-select for skills -->
                 {% include "includes/_multi_select.html" with ms_options_json=skill_options_json ms_selected_json="[]" ms_label="Skills" ms_help="Select your specific skills. Disciplines will be set automatically." ms_placeholder="Type to search skills..." ms_field=form.skills %}
 
-                {% if form.skills.errors %}<p class="mt-1 text-xs text-red-600">{{ form.skills.errors.0 }}</p>{% endif %}
+                {% if form.skills.errors %}<p class="mt-1 text-xs text-red-700">{{ form.skills.errors.0 }}</p>{% endif %}
 
                 <div>
                     <label for="{{ form.other_skills.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
                         Other Skills
                     </label>
                     {{ form.other_skills }}
-                    <p class="mt-1 text-xs text-ink-400">{{ form.other_skills.help_text }}</p>
+                    <p class="mt-1 text-xs text-ink-500">{{ form.other_skills.help_text }}</p>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-ink-700 mb-2">{{ form.disciplines.label }}</label>
-                    {% if form.disciplines.help_text %}<p class="mb-2 text-xs text-ink-400">{{ form.disciplines.help_text }}</p>{% endif %}
-                    <div class="flex flex-wrap gap-2">
+                    <p id="disciplines-label" class="block text-sm font-medium text-ink-700 mb-2">{{ form.disciplines.label }}</p>
+                    {% if form.disciplines.help_text %}<p class="mb-2 text-xs text-ink-500">{{ form.disciplines.help_text }}</p>{% endif %}
+                    <div role="group" aria-labelledby="disciplines-label" class="flex flex-wrap gap-2">
                         {{ form.disciplines }}
                     </div>
                 </div>
@@ -109,7 +109,7 @@
                         Other Genres
                     </label>
                     {{ form.other_genres }}
-                    <p class="mt-1 text-xs text-ink-400">{{ form.other_genres.help_text }}</p>
+                    <p class="mt-1 text-xs text-ink-500">{{ form.other_genres.help_text }}</p>
                 </div>
             </div>
         </div>
@@ -123,14 +123,14 @@
                         {{ form.bio.label }}
                     </label>
                     {{ form.bio }}
-                    <p class="mt-1 text-xs text-ink-400">Tell people about your creative work, background, and what inspires you.</p>
+                    <p class="mt-1 text-xs text-ink-500">Tell people about your creative work, background, and what inspires you.</p>
                 </div>
                 <div>
                     <label for="{{ form.booking_email.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
                         {{ form.booking_email.label }}
                     </label>
                     {{ form.booking_email }}
-                    {% if form.booking_email.help_text %}<p class="mt-1 text-xs text-ink-400">{{ form.booking_email.help_text }}</p>{% endif %}
+                    {% if form.booking_email.help_text %}<p class="mt-1 text-xs text-ink-500">{{ form.booking_email.help_text }}</p>{% endif %}
                 </div>
                 <div>
                     <label for="{{ form.website.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
@@ -151,14 +151,14 @@
                         Profile Image
                     </label>
                     {{ form.profile_image }}
-                    <p class="mt-1 text-xs text-ink-400">Square photo works best. Displayed as a circle.</p>
+                    <p class="mt-1 text-xs text-ink-500">Square photo works best. Displayed as a circle.</p>
                 </div>
                 <div>
                     <label for="{{ form.header_image.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
                         Header Image
                     </label>
                     {{ form.header_image }}
-                    <p class="mt-1 text-xs text-ink-400">Wide banner image for the top of your profile page.</p>
+                    <p class="mt-1 text-xs text-ink-500">Wide banner image for the top of your profile page.</p>
                 </div>
             </div>
         </div>

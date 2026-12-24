@@ -15,8 +15,8 @@
     {% if not product %}
     <!-- Progress bar (create only) -->
     <div class="mb-6">
-        <div class="flex items-center justify-between text-xs text-ink-400 mb-2">
-            <span x-text="'Step ' + step + ' of ' + totalSteps"></span>
+        <div class="flex items-center justify-between text-xs text-ink-500 mb-2">
+            <span role="status" x-text="'Step ' + step + ' of ' + totalSteps"></span>
             <span x-show="step === 1">Basics</span>
             <span x-show="step === 2">Media & Shipping</span>
         </div>
@@ -44,10 +44,10 @@
             <div class="space-y-5">
                 <div>
                     <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
-                        Title <span class="text-red-500">*</span>
+                        Title <span class="text-red-700">*</span>
                     </label>
                     {{ form.title }}
-                    {% if form.title.errors %}<p class="mt-1 text-xs text-red-600">{{ form.title.errors.0 }}</p>{% endif %}
+                    {% if form.title.errors %}<p class="mt-1 text-xs text-red-700">{{ form.title.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
@@ -57,16 +57,16 @@
 
                 <div>
                     <label for="id_price_dollars" class="block text-sm font-medium text-ink-700 mb-1">
-                        Price ($) <span class="text-red-500">*</span>
+                        Price ($) <span class="text-red-700">*</span>
                     </label>
                     {{ form.price_dollars }}
-                    {% if form.price_dollars.errors %}<p class="mt-1 text-xs text-red-600">{{ form.price_dollars.errors.0 }}</p>{% endif %}
+                    {% if form.price_dollars.errors %}<p class="mt-1 text-xs text-red-700">{{ form.price_dollars.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
                     <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">Description</label>
                     {{ form.description }}
-                    {% if form.description.errors %}<p class="mt-1 text-xs text-red-600">{{ form.description.errors.0 }}</p>{% endif %}
+                    {% if form.description.errors %}<p class="mt-1 text-xs text-red-700">{{ form.description.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>
@@ -103,7 +103,7 @@
                     <p class="mb-2 text-xs text-ink-500">Current file: {{ product.file.name }}</p>
                     {% endif %}
                     {{ form.file }}
-                    <p class="mt-1 text-xs text-ink-400">The file buyers will download after purchase.</p>
+                    <p class="mt-1 text-xs text-ink-500">The file buyers will download after purchase.</p>
                 </div>
 
                 <!-- Inventory (only for physical products) -->
@@ -112,7 +112,7 @@
                         Inventory Count
                     </label>
                     {{ form.inventory_count }}
-                    <p class="mt-1 text-xs text-ink-400">How many are available? Leave blank for unlimited.</p>
+                    <p class="mt-1 text-xs text-ink-500">How many are available? Leave blank for unlimited.</p>
                 </div>
 
                 <!-- Shipping cost (only for physical products) -->
@@ -121,7 +121,7 @@
                         Shipping Cost ($)
                     </label>
                     {{ form.shipping_dollars }}
-                    <p class="mt-1 text-xs text-ink-400">{{ form.shipping_dollars.help_text }}</p>
+                    <p class="mt-1 text-xs text-ink-500">{{ form.shipping_dollars.help_text }}</p>
                 </div>
 
                 <!-- Shipping note (only for physical products) -->
@@ -130,7 +130,7 @@
                         Shipping Note
                     </label>
                     {{ form.shipping_note }}
-                    <p class="mt-1 text-xs text-ink-400">Displayed to buyers — shipping times, methods, etc.</p>
+                    <p class="mt-1 text-xs text-ink-500">Displayed to buyers — shipping times, methods, etc.</p>
                 </div>
             </div>
         </div>
@@ -182,7 +182,7 @@
         <div hx-get="{% url 'commerce:product_images' pk=product.pk %}"
              hx-trigger="load"
              hx-swap="innerHTML">
-            <p class="text-sm text-ink-400">Loading images...</p>
+            <p class="text-sm text-ink-500">Loading images...</p>
         </div>
     </div>
     {% endif %}

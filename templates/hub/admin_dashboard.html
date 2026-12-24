@@ -18,7 +18,7 @@
             <p class="text-2xl font-bold text-ink-800">{{ metrics.total_users }}</p>
             <p class="text-xs text-ink-500">Users</p>
             {% if metrics.users_7d %}
-            <p class="text-xs text-green-600 mt-0.5">+{{ metrics.users_7d }} this week</p>
+            <p class="text-xs text-green-700 mt-0.5">+{{ metrics.users_7d }} this week</p>
             {% endif %}
         </div>
         <div class="bg-white rounded-lg shadow-sm p-4 text-center">
@@ -48,12 +48,12 @@
             </h2>
             {% if pending_creators %}
             <div class="mb-3">
-                <p class="text-xs font-medium text-ink-400 uppercase mb-2">Creators</p>
+                <p class="text-xs font-medium text-ink-500 uppercase mb-2">Creators</p>
                 {% for c in pending_creators %}
                 <div class="flex items-center justify-between py-1.5">
                     <div>
                         <span class="text-sm font-medium text-ink-700">{{ c.display_name }}</span>
-                        <span class="text-xs text-ink-400 ml-2">{{ c.user.email }}</span>
+                        <span class="text-xs text-ink-500 ml-2">{{ c.user.email }}</span>
                     </div>
                     <a href="/django-admin/creators/creatorprofile/{{ c.pk }}/change/"
                        class="text-xs text-brand-600 hover:underline">Review</a>
@@ -63,12 +63,12 @@
             {% endif %}
             {% if pending_venues %}
             <div>
-                <p class="text-xs font-medium text-ink-400 uppercase mb-2">Venues</p>
+                <p class="text-xs font-medium text-ink-500 uppercase mb-2">Venues</p>
                 {% for v in pending_venues %}
                 <div class="flex items-center justify-between py-1.5">
                     <div>
                         <span class="text-sm font-medium text-ink-700">{{ v.name }}</span>
-                        <span class="text-xs text-ink-400 ml-2">{{ v.user.email }}</span>
+                        <span class="text-xs text-ink-500 ml-2">{{ v.user.email }}</span>
                     </div>
                     <a href="/django-admin/venues/venueprofile/{{ v.pk }}/change/"
                        class="text-xs text-brand-600 hover:underline">Review</a>
@@ -78,12 +78,12 @@
             {% endif %}
             {% if pending_events %}
             <div class="mt-3">
-                <p class="text-xs font-medium text-ink-400 uppercase mb-2">Events from new accounts</p>
+                <p class="text-xs font-medium text-ink-500 uppercase mb-2">Events from new accounts</p>
                 {% for e in pending_events %}
                 <div class="flex items-center justify-between gap-3 py-1.5">
                     <div class="min-w-0">
                         <a href="{{ e.get_absolute_url }}" class="text-sm font-medium text-ink-700 hover:underline">{{ e.title }}</a>
-                        <span class="text-xs text-ink-400 ml-2">{{ e.created_by.email }}</span>
+                        <span class="text-xs text-ink-500 ml-2">{{ e.created_by.email }}</span>
                     </div>
                     <a href="{% url 'admin:events_event_change' e.pk %}"
                        class="text-xs text-brand-600 hover:underline">Review</a>
@@ -92,7 +92,7 @@
             </div>
             {% endif %}
             {% if not pending_creators and not pending_venues and not pending_events %}
-            <p class="text-sm text-ink-400">Nothing is waiting for review.</p>
+            <p class="text-sm text-ink-500">Nothing is waiting for review.</p>
             {% endif %}
         </div>
 
@@ -116,7 +116,7 @@
             </div>
             {% endfor %}
             {% else %}
-            <p class="text-sm text-ink-400">No open reports.</p>
+            <p class="text-sm text-ink-500">No open reports.</p>
             {% endif %}
         </div>
 
@@ -138,7 +138,7 @@
                    class="text-xs text-brand-600 hover:underline">Review</a>
             </div>
             {% empty %}
-            <p class="text-sm text-ink-400">No new feedback.</p>
+            <p class="text-sm text-ink-500">No new feedback.</p>
             {% endfor %}
             <a href="{% url 'admin:core_feedback_changelist' %}"
                class="inline-block mt-4 text-xs text-brand-600 hover:underline">All feedback</a>
@@ -157,7 +157,7 @@
                    class="text-xs text-brand-600 hover:underline">Review</a>
             </div>
             {% empty %}
-            <p class="text-sm text-ink-400">{% if profile_alerts_on %}No approved profile has changed its name, images, or links.{% else %}Alerts are off.{% endif %}</p>
+            <p class="text-sm text-ink-500">{% if profile_alerts_on %}No approved profile has changed its name, images, or links.{% else %}Alerts are off.{% endif %}</p>
             {% endfor %}
             <a href="{% url 'wagtailsettings:edit' 'core' 'moderationsettings' %}"
                class="inline-block mt-4 text-xs text-brand-600 hover:underline">Turn alerts {{ profile_alerts_on|yesno:"off,on" }}</a>
@@ -171,7 +171,7 @@
                 <div>
                     <span class="text-sm text-ink-700">{{ user.email }}</span>
                 </div>
-                <span class="text-xs text-ink-400">{{ user.date_joined|timesince }} ago</span>
+                <span class="text-xs text-ink-500">{{ user.date_joined|timesince }} ago</span>
             </div>
             {% endfor %}
         </div>
@@ -190,7 +190,7 @@
                 </div>
                 <div class="flex justify-between">
                     <dt class="text-ink-500">Open reports</dt>
-                    <dd class="font-medium {% if metrics.open_reports %}text-red-600{% else %}text-ink-800{% endif %}">{{ metrics.open_reports }}</dd>
+                    <dd class="font-medium {% if metrics.open_reports %}text-red-700{% else %}text-ink-800{% endif %}">{{ metrics.open_reports }}</dd>
                 </div>
             </dl>
         </div>

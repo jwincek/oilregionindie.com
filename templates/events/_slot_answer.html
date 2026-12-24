@@ -16,5 +16,5 @@
     {% if slot.status == "pending" %}
     <button type="submit" name="answer" value="confirm" aria-label="Confirm {{ slot.creator.display_name }} for {{ event.title }}" class="text-brand-600 font-medium hover:underline">Confirm</button>
     {% endif %}
-    <button type="submit" name="answer" value="remove" aria-label="Take {{ slot.creator.display_name }} off the lineup for {{ event.title }}" class="text-red-600 font-medium hover:underline">Take me off</button>
+    <button type="submit" name="answer" value="remove" aria-label="Take me off: {{ slot.creator.display_name }}, {{ event.title }}" class="text-red-700 font-medium hover:underline">Take me off</button>
 </form>

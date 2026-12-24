@@ -20,11 +20,23 @@ document.addEventListener('alpine:init', function() {
                 });
             },
 
+            // Hiding the control someone is on would drop their keyboard focus
+            // back to the top of the page, so move it to what replaces it.
+            close: function() {
+                if (!this.open) return;
+                this.open = false;
+                var self = this;
+                this.$nextTick(function() {
+                    (self.selectedLabel ? self.$refs.current : self.$refs.searchInput).focus();
+                    self.open = false;
+                });
+            },
+
             select: function(value, label) {
                 this.selectedValue = value;
                 this.selectedLabel = label;
                 this.search = '';
-                this.open = false;
+                this.close();
                 this.$refs.hiddenInput.value = value;
                 this.$refs.hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
             },
@@ -33,6 +45,7 @@ document.addEventListener('alpine:init', function() {
                 this.selectedValue = '';
                 this.selectedLabel = '';
                 this.search = '';
+                this.$nextTick(() => { this.$refs.searchInput.focus(); this.open = false; });
                 this.$refs.hiddenInput.value = '';
                 this.$refs.hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
             }
