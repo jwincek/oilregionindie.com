@@ -1,0 +1,82 @@
+name: Dependency compatibility
+
+# Tries newer packages than the lock files have, and keeps the results in one
+# GitHub issue. Not a required check: a failure here is news, not a blocker.
+# See DEPENDENCIES.md.
+on:
+  schedule:
+    - cron: "0 9 * * 3"
+  workflow_dispatch:
+  # Changes to the check itself. These runs don't touch the issue.
+  pull_request:
+    paths:
+      - .github/workflows/compatibility.yml
+      - scripts/check_compatibility.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compatibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Installs versions nobody here has reviewed, so it gets no write access.
+  try:
+    name: Try versions (${{ matrix.set }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [allowed, next]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: oilregion
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/oilregion
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python scripts/check_compatibility.py run ${{ matrix.set }} --docker --output result-${{ matrix.set }}.json
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: result-${{ matrix.set }}
+          path: result-${{ matrix.set }}.json
+
+  report:
+    name: Report
+    needs: try
+    if: always() && needs.try.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: results
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--publish' || '' }}
+        # bash, so that a failure isn't hidden by the pipe
+        shell: bash
+        run: python3 scripts/check_compatibility.py report results --run-url "$RUN_URL" --date "$(date -u +%F)" $PUBLISH | tee -a "$GITHUB_STEP_SUMMARY"

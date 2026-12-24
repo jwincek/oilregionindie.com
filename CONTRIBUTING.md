@@ -56,7 +56,7 @@ pip-compile --generate-hashes --strip-extras --allow-unsafe requirements-dev.in
 
 Other packages keep their locked versions. To update one, add `--upgrade-package <name>` to both commands. Use Python 3.13, the version production runs. A test fails if the files get out of step.
 
-Dependabot proposes updates weekly.
+Dependabot proposes updates weekly, and a separate check tries versions we don't use yet. Before raising a cap or a major version, read [DEPENDENCIES.md](DEPENDENCIES.md), and record what you find there.
 
 ## Releases
 
