@@ -263,16 +263,6 @@ class CreatorProfile(PublishableProfile, index.Indexed):
         )
 
     @property
-    def active_availabilities(self):
-        """Active availability flags for this creator."""
-        return (
-            self.availabilities
-            .filter(is_active=True)
-            .select_related("availability_type")
-            .order_by("availability_type__sort_order")
-        )
-
-    @property
     def is_available_for_booking(self):
         """Quick check for the most common availability type."""
         return self.availabilities.filter(

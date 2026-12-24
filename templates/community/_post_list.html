@@ -39,6 +39,7 @@
         </a>
         {% endfor %}
     </div>
+    {% include "includes/_pager.html" with page=posts label="Posts" %}
     {% else %}
     <div class="text-center py-12 text-ink-500">
         <p class="text-lg">No posts yet.</p>

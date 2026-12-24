@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
+from apps.core.paging import paginate
 from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
 
@@ -22,9 +23,9 @@ def directory(request):
     """Browsable venue directory."""
     from apps.venues.models import Amenity
 
-    base = VenueProfile.objects.filter(publish_status="published").prefetch_related(
-        "amenities", "availabilities__availability_type"
-    )
+    base = VenueProfile.objects.filter(
+        publish_status="published"
+    ).select_related("user").prefetch_related("availabilities__availability_type")
 
     venue_type = request.GET.get("type") or ""
     amenity = request.GET.get("amenity") or ""
@@ -83,7 +84,7 @@ def directory(request):
         from wagtail.search.backends import get_search_backend
         try:
             search_results = get_search_backend().search(query, venues)
-            if len(search_results) > 0:
+            if search_results.count():
                 venues = search_results
             else:
                 venues = venues.filter(
@@ -115,7 +116,7 @@ def directory(request):
     template = "venues/_venue_list.html" if request.htmx else "venues/directory.html"
 
     return render(request, template, {
-        "venues": venues,
+        "venues": paginate(request, venues, 24),
         "type_options": type_options,
         "amenity_options": amenity_options,
         "availability_options": availability_options,

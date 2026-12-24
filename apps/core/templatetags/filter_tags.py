@@ -63,11 +63,23 @@ def multi_select_data(options_json, selected_values_json="[]"):
 
 @register.simple_tag(takes_context=True)
 def url_without_param(context, base_url, exclude_param):
-    """Build a URL with all current GET params except the excluded one."""
+    """
+    Build a URL with all current GET params except the excluded one. The page
+    number goes too: it belongs to the old, shorter list.
+    """
     request = context.get("request")
     if not request:
         return base_url
-    params = {k: v for k, v in request.GET.items() if k != exclude_param and v}
+    params = {k: v for k, v in request.GET.items() if k not in (exclude_param, "page") and v}
     if params:
         return f"{base_url}?{urlencode(params)}"
     return base_url
+
+
+@register.simple_tag(takes_context=True)
+def page_url(context, number):
+    """This page's address with its filters, at another page number."""
+    request = context["request"]
+    params = request.GET.copy()
+    params["page"] = number
+    return f"{request.path}?{params.urlencode()}"

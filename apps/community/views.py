@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
+from apps.core.paging import paginate
 from apps.core.throttle import effective_limit, is_duplicate, too_many_recent
 
 from .forms import CommunityPostForm, ReplyForm
@@ -25,7 +26,7 @@ DUP_WINDOW = timedelta(minutes=30)
 def index(request):
     """Community post listing with filtering."""
     posts = CommunityPost.visible().filter(parent__isnull=True).select_related(
-        "author"
+        "author__profile"
     ).prefetch_related("tags", Prefetch("replies", CommunityPost.visible()))
 
     post_type = request.GET.get("type")
@@ -46,7 +47,7 @@ def index(request):
     template = "community/_post_list.html" if request.htmx else "community/index.html"
 
     return render(request, template, {
-        "posts": posts,
+        "posts": paginate(request, posts),
         "tags": tags,
         "post_types": CommunityPost.PostType.choices,
         "current_type": post_type,
