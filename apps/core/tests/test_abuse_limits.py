@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.core.models import Report
+from apps.core.models import Feedback, Report
 from apps.creators.tests.helpers import make_user
 from apps.venues.tests.helpers import make_venue
 
@@ -25,14 +25,14 @@ class AbuseLimitsTest(TestCase):
     def test_feedback_is_limited_per_visitor(self):
         for _ in range(7):
             self.feedback()
-        self.assertEqual(Report.objects.count(), 5)
+        self.assertEqual(Feedback.objects.count(), 5)
         self.assertEqual(len(mail.outbox), 5)
         self.feedback(ip="203.0.113.2")
-        self.assertEqual(Report.objects.count(), 6)
+        self.assertEqual(Feedback.objects.count(), 6)
 
     def test_unknown_feedback_type_becomes_general(self):
         self.assertEqual(self.feedback(feedback_type="a\nb").status_code, 302)
-        self.assertIn("General feedback", mail.outbox[0].subject)
+        self.assertIn("Something else", mail.outbox[0].subject)
 
     def test_claims_are_limited(self):
         venue = make_venue()

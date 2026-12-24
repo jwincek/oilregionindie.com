@@ -4,6 +4,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 from .slugs import unique_slug
@@ -420,7 +421,7 @@ class Report(models.Model):
         related_name="reports_filed",
         null=True,
         blank=True,
-        help_text="Null for anonymous feedback-form submissions; also "
+        help_text="Null for anonymous removal requests; also "
                   "null after the reporter deletes their account.",
     )
     content_type = models.CharField(max_length=20, choices=ContentType.choices)
@@ -444,6 +445,88 @@ class Report(models.Model):
 
     def __str__(self):
         return f"Report: {self.content_type} by {self.reporter}"
+
+
+class FeedbackTag(models.Model):
+    """A topic for sorting feedback, such as "Events"."""
+
+    name = models.CharField(max_length=40, unique=True)
+    show_on_form = models.BooleanField(
+        default=True,
+        help_text="Let people choose this tag when they send feedback. "
+                  "Turn off for tags only admins use.",
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Feedback(models.Model):
+    """
+    What someone thinks of the site itself. Problems with people or their
+    posts are Reports.
+    """
+
+    class Kind(models.TextChoices):
+        BUG = "bug", "Something's broken"
+        CONFUSING = "confusing", "Something's confusing"
+        IDEA = "feature", "An idea"
+        GENERAL = "general", "Something else"
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        PLANNED = "planned", "Planned"
+        DONE = "done", "Done"
+        DUPLICATE = "duplicate", "Duplicate"
+        DECLINED = "declined", "Not planned"
+
+    OPEN_STATUSES = (Status.NEW, Status.PLANNED)
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="feedback_sent",
+        null=True,
+        blank=True,
+        help_text="Empty if they weren't signed in, or have deleted their account.",
+    )
+    email = models.EmailField(blank=True, help_text="Only if they weren't signed in and gave one")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.GENERAL)
+    body = models.TextField(max_length=5000)
+    tags = models.ManyToManyField(FeedbackTag, blank=True, related_name="feedback")
+
+    page_url = models.CharField("page", max_length=500, blank=True)
+    browser = models.CharField(max_length=300, blank=True)
+    window_size = models.CharField(max_length=20, blank=True)
+    version = models.CharField(max_length=50, blank=True)
+
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
+    admin_notes = models.TextField(blank=True, help_text="Not shown to the person who wrote in")
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "feedback"
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.body[:50]}"
+
+    def save(self, *args, **kwargs):
+        # prune_old_data deletes closed feedback, counting from closed_at.
+        if self.status in self.OPEN_STATUSES:
+            self.closed_at = None
+        elif self.closed_at is None:
+            self.closed_at = timezone.now()
+        super().save(*args, **kwargs)
+
+    @property
+    def contact(self):
+        return self.reporter.email if self.reporter else self.email
 
 
 class ModerationEvent(models.Model):

@@ -1,14 +1,16 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .blocks import is_blocked_between
-from .forms import ProfileAvailabilityForm
+from .forms import FeedbackForm, ProfileAvailabilityForm
 from .models import (
-    ModerationEvent, Notification, Report, UserProfile,
+    Feedback, ModerationEvent, Notification, Report, UserProfile,
 )
+from .notifications import notify_admin_feedback
 from .profile_types import all_profile_types, get_profile_type
 from .request_ip import client_ip
 from .site_url import site_url
@@ -409,54 +411,53 @@ def report_content(request):
 # ---------------------------------------------------------------------------
 
 
-FEEDBACK_TYPES = ("bug", "feature", "general")
-
-
-@require_POST
+@require_http_methods(["GET", "POST"])
 def submit_feedback(request):
-    """Handle inline feedback form submission from the feedback page."""
+    """
+    The feedback form, for the button on every page (HTMX) and for the
+    feedback page, which posts it normally.
+    """
     from django.contrib import messages as msg
-    from django.conf import settings as conf
-    from django.core.mail import send_mail
 
-    feedback_type = request.POST.get("feedback_type", "")
-    if feedback_type not in FEEDBACK_TYPES:
-        feedback_type = "general"
-    body = request.POST.get("body", "").strip()
-    email = request.POST.get("email", "").strip()
+    if request.method == "GET":
+        if not request.htmx:
+            return redirect("/feedback/")
+        return render(request, "core/_feedback_form.html", {"form": FeedbackForm(user=request.user)})
 
-    if not body:
-        msg.error(request, "Please describe your feedback.")
+    data = request.POST.copy()
+    if data.get("feedback_type") not in Feedback.Kind.values:
+        data["feedback_type"] = Feedback.Kind.GENERAL
+    form = FeedbackForm(data, user=request.user)
+
+    # Anyone can use this form, and each message emails the admins. Signed-in
+    # testers may be at the same venue, so they aren't counted by address.
+    if form.is_valid():
+        if request.user.is_authenticated:
+            who, limit = f"user-{request.user.pk}", effective_limit(request.user, 30, 15)
+        else:
+            who, limit = client_ip(request), 5
+        if too_many_attempts("feedback", who, limit, 3600):
+            form.add_error(None, "You've sent several messages recently. Please wait a while before sending more.")
+
+    if not form.is_valid():
+        if request.htmx:
+            return render(request, "core/_feedback_form.html", {"form": form})
+        for errors in form.errors.values():
+            for error in errors:
+                msg.error(request, error)
         return redirect("/feedback/")
 
-    # Anyone can use this form, and each message emails the admins.
-    if too_many_attempts("feedback", client_ip(request), 5, 3600):
-        msg.error(request, "You've sent several messages recently. Please wait a while before sending more.")
-        return redirect("/feedback/")
+    feedback = form.save(commit=False)
+    feedback.kind = form.cleaned_data["feedback_type"]
+    feedback.reporter = request.user if request.user.is_authenticated else None
+    feedback.browser = request.META.get("HTTP_USER_AGENT", "")[:300]
+    feedback.version = settings.HUB_VERSION[:50]
+    feedback.save()
+    form.save_m2m()
+    notify_admin_feedback(feedback)
 
-    sender = email or (request.user.email if request.user.is_authenticated else "anonymous")
-
-    # Store as a report for the admin queue
-    Report.objects.create(
-        reporter=request.user if request.user.is_authenticated else None,
-        content_type="user",
-        content_id="feedback",
-        content_url="/feedback/",
-        reason=f"[{feedback_type.upper()}] {body}\n\nFrom: {sender}",
-    )
-
-    # Email admins
-    admin_emails = [e for _, e in getattr(conf, "ADMINS", [])]
-    if admin_emails:
-        site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-        send_mail(
-            subject=f"[{site_name}] {feedback_type.title()} feedback",
-            message=f"Type: {feedback_type}\nFrom: {sender}\n\n{body}",
-            from_email=None,
-            recipient_list=admin_emails,
-            fail_silently=True,
-        )
-
+    if request.htmx:
+        return render(request, "core/_feedback_thanks.html")
     msg.success(request, "Thank you for your feedback!")
     return redirect("/feedback/")
 

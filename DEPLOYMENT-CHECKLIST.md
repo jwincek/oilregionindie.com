@@ -108,6 +108,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
 - [ ] You can sign in at `/cms/`.
 - [ ] Sign up with a real address. The email arrives, isn't in spam, and its link works.
 - [ ] Upload an image. It displays.
+- [ ] Send a test message with the **Give feedback** button. It appears in Django admin under **Core → Feedback**.
 - [ ] Once there are venues, `python manage.py geocode_addresses` puts them on the map.
 - [ ] A backup restores into a spare database, and copies are stored off the server, encrypted.
 - [ ] A service that runs somewhere else alerts you when the site is down or the disk is nearly full.
@@ -115,7 +116,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
 ## 4. After a stable week
 
 - [ ] Set `SECURE_HSTS_SECONDS=31536000`. Browsers will then refuse plain HTTP for `DOMAIN` **and all its subdomains** for a year, so check that every subdomain has HTTPS first.
-- [ ] Set `SOFT_LAUNCH=False` when you're ready to remove the preview banner.
+- [ ] Set `SOFT_LAUNCH=False` when you're ready to remove the preview banner and feedback button.
 
 ## 5. Every later update
 

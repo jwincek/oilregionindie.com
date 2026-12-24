@@ -13,6 +13,7 @@ def site_settings(request):
         "CANONICAL_BASE_URL": getattr(settings, "WAGTAILADMIN_BASE_URL", "").rstrip("/"),
         "STRIPE_PUBLIC_KEY": getattr(settings, "STRIPE_PUBLIC_KEY", ""),
         "SOFT_LAUNCH": getattr(settings, "SOFT_LAUNCH", False),
+        "FEEDBACK_BUTTON": getattr(settings, "FEEDBACK_BUTTON", False),
         "FEATURE_COMMERCE": getattr(settings, "FEATURE_COMMERCE", True),
         "FEATURE_COMMUNITY": getattr(settings, "FEATURE_COMMUNITY", True),
         "active_theme": branding.active_theme or "default",

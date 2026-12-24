@@ -1,0 +1,4 @@
+<form hx-post="{% url 'submit_feedback' %}" hx-target="#feedback-panel" hx-disabled-elt="find button[type=submit]" class="space-y-4">
+    <input type="hidden" name="page_url" x-data x-init="$el.value = location.pathname + location.search">
+    {% include "core/_feedback_fields.html" with from_button=True %}
+</form>

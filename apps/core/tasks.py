@@ -88,7 +88,7 @@ def prune_old_data():
     from django.core.management import call_command
     from django.utils import timezone
 
-    from apps.core.models import Notification, Report
+    from apps.core.models import Feedback, Notification, Report
 
     history_days = getattr(settings, "HISTORY_RETENTION_DAYS", 180)
     notif_days = getattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)
@@ -109,8 +109,14 @@ def prune_old_data():
         resolved_at__lt=now - timedelta(days=report_days),
     ).delete()
 
+    # Closed feedback can hold an email address, so it goes on the same terms.
+    feedback_deleted, _ = Feedback.objects.filter(
+        closed_at__lt=now - timedelta(days=report_days),
+    ).delete()
+
     return (f"history pruned (>{history_days}d); "
-            f"notifications -{notif_deleted}; resolved reports -{report_deleted}")
+            f"notifications -{notif_deleted}; resolved reports -{report_deleted}; "
+            f"closed feedback -{feedback_deleted}")
 
 
 def purge_user_history(user_pk):

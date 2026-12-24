@@ -18,7 +18,7 @@ from wagtail.search.backends import get_search_backend
 from wagtail.search.query import And, PlainText
 
 from apps.community.models import CommunityPost
-from apps.core.models import Report
+from apps.core.models import Feedback, Report
 from apps.core.rich_text import text_contains
 from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
@@ -153,12 +153,14 @@ def admin_dashboard(request):
         "posts_30d": CommunityPost.objects.filter(parent__isnull=True, created_at__gte=thirty_days_ago).count(),
         "pending_bookings": BookingRequest.objects.filter(status="pending").count(),
         "open_reports": Report.objects.filter(status="pending").count(),
+        "new_feedback": Feedback.objects.filter(status=Feedback.Status.NEW).count(),
     }
 
     return render(request, "hub/admin_dashboard.html", {
         "pending_creators": pending_creators,
         "pending_venues": pending_venues,
         "open_reports": open_reports,
+        "new_feedback": Feedback.objects.filter(status=Feedback.Status.NEW)[:10],
         "recent_users": recent_users,
         "metrics": metrics,
     })

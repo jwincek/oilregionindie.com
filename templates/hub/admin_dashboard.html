@@ -105,6 +105,30 @@
             {% endif %}
         </div>
 
+        <!-- New feedback -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h2 class="font-semibold text-ink-800 mb-4">
+                New Feedback
+                {% if new_feedback %}
+                <span class="bg-brand-100 text-brand-700 text-xs font-medium px-1.5 py-0.5 rounded ml-2">{{ metrics.new_feedback }}</span>
+                {% endif %}
+            </h2>
+            {% for item in new_feedback %}
+            <div class="flex items-center justify-between py-1.5 border-b border-ink-100 last:border-0">
+                <div>
+                    <span class="bg-ink-100 text-ink-600 text-xs px-1.5 py-0.5 rounded">{{ item.get_kind_display }}</span>
+                    <span class="text-sm text-ink-600 ml-2">{{ item.body|truncatewords:10 }}</span>
+                </div>
+                <a href="{% url 'admin:core_feedback_change' item.pk %}"
+                   class="text-xs text-brand-600 hover:underline">Review</a>
+            </div>
+            {% empty %}
+            <p class="text-sm text-ink-400">No new feedback.</p>
+            {% endfor %}
+            <a href="{% url 'admin:core_feedback_changelist' %}"
+               class="inline-block mt-4 text-xs text-brand-600 hover:underline">All feedback</a>
+        </div>
+
         <!-- Recent signups -->
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h2 class="font-semibold text-ink-800 mb-4">Recent Signups</h2>
