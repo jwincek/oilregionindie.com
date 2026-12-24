@@ -1,5 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.db.models import Q
 from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import Truncator
 from simple_history.admin import SimpleHistoryAdmin
 
@@ -8,7 +10,9 @@ from .models import (
     ModerationEvent, Notification, ProfileAvailability, ProfileChange, Report,
     UserProfile,
 )
-from .notifications import notify_profile_approved, notify_profile_claimed
+from .notifications import (
+    notify_profile_approved, notify_profile_claimed, notify_profile_returned,
+)
 from .suspension import set_suspended
 
 
@@ -16,14 +20,34 @@ class TellOwnerWhenApproved:
     """
     For profile admins: publishing a waiting profile from its edit page tells
     the owner, just as the "Approve" action on the list does. So does giving
-    an unclaimed profile to the person who claimed it.
+    an unclaimed profile to the person who claimed it, or setting a waiting
+    profile back to draft.
     """
+
+    @admin.action(description="Approve waiting profiles (publish)", permissions=["change"])
+    def approve_profiles(self, request, queryset):
+        """
+        Leave alone what nobody asked to publish: drafts their owner is still
+        writing, and profiles that were hidden by a removal or a suspension.
+        """
+        ready = list(queryset.filter(
+            Q(publish_status="pending") | Q(publish_status="draft", user=None)))
+        for profile in ready:
+            profile.publish_status = "published"
+            profile.save(update_fields=["publish_status", "updated_at"])
+            notify_profile_approved(profile)
+        self.message_user(
+            request, f"Approved {len(ready)} waiting profile(s).",
+            messages.SUCCESS if ready else messages.WARNING,
+        )
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         was = form.initial.get("publish_status")
         if change and was in ("draft", "pending") and obj.publish_status == "published":
             notify_profile_approved(obj)
+        elif change and was == "pending" and obj.publish_status == "draft":
+            notify_profile_returned(obj)
         elif change and obj.user and obj.is_published and not form.initial.get("user"):
             notify_profile_claimed(obj)
 
@@ -67,7 +91,7 @@ class AddressAdmin(admin.ModelAdmin):
 @admin.register(UserProfile)
 class UserProfileAdmin(SimpleHistoryAdmin):
     list_display = ["get_display_name", "user", "location", "is_suspended", "email_digest", "created_at"]
-    search_fields = ["display_name", "user__email", "location"]
+    search_fields = ["display_name", "user__username", "user__email", "location"]
     list_filter = ["is_suspended", "email_digest", "created_at"]
     filter_horizontal = ["followed_creators", "followed_venues"]
     readonly_fields = ["user"]
@@ -75,6 +99,8 @@ class UserProfileAdmin(SimpleHistoryAdmin):
 
     @admin.action(description="Suspend selected users and hide their content")
     def suspend_users(self, request, queryset):
+        # "Select all" includes the admin, who would be locked out at once.
+        queryset = queryset.exclude(user=request.user)
         updated = sum(set_suspended(p, True, request.user) for p in queryset)
         self.message_user(request, f"Suspended {updated} user(s) and hid their content.")
 
@@ -109,26 +135,50 @@ class ProfileAvailabilityAdmin(admin.ModelAdmin):
 
 @admin.register(Report)
 class ReportAdmin(SimpleHistoryAdmin):
-    list_display = ["content_type", "reporter", "status", "created_at"]
+    list_display = ["content_type", "summary", "page_link", "reporter", "status", "created_at"]
+    list_display_links = ["content_type", "summary"]
     list_filter = ["status", "content_type", "created_at"]
+    list_select_related = ["reporter"]
     search_fields = ["reason", "admin_notes", "reporter__email"]
-    readonly_fields = ["reporter", "content_type", "content_id", "content_url", "reason", "created_at"]
+    fields = [
+        "reporter", "content_type", "page_link", "content_id", "reason",
+        "status", "admin_notes", "created_at", "resolved_at",
+    ]
+    readonly_fields = [
+        "reporter", "content_type", "page_link", "content_id", "reason",
+        "created_at", "resolved_at",
+    ]
     actions = ["mark_reviewed", "mark_dismissed", "mark_action_taken"]
+
+    @admin.display(description="Reason")
+    def summary(self, obj):
+        return Truncator(obj.reason).chars(80)
+
+    @admin.display(description="Reported page")
+    def page_link(self, obj):
+        # The address came from a form, so only link to pages on this site.
+        url = obj.content_url
+        if url.startswith("/") and url_has_allowed_host_and_scheme(url, allowed_hosts=None):
+            return format_html('<a href="{}">{}</a>', url, Truncator(url).chars(60))
+        return url or "-"
+
+    def _set_status(self, request, queryset, status):
+        for report in queryset:
+            report.status = status
+            report.save()
+        self.message_user(request, f"Updated {len(queryset)} report(s).")
 
     @admin.action(description="Mark as reviewed")
     def mark_reviewed(self, request, queryset):
-        from django.utils import timezone
-        queryset.update(status="reviewed", resolved_at=timezone.now())
+        self._set_status(request, queryset, Report.Status.REVIEWED)
 
     @admin.action(description="Dismiss selected reports")
     def mark_dismissed(self, request, queryset):
-        from django.utils import timezone
-        queryset.update(status="dismissed", resolved_at=timezone.now())
+        self._set_status(request, queryset, Report.Status.DISMISSED)
 
     @admin.action(description="Mark action taken")
     def mark_action_taken(self, request, queryset):
-        from django.utils import timezone
-        queryset.update(status="action_taken", resolved_at=timezone.now())
+        self._set_status(request, queryset, Report.Status.ACTION_TAKEN)
 
 
 @admin.register(FeedbackTag)

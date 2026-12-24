@@ -142,18 +142,6 @@ class CreatorProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
             f"Adopted {converted} guest membership(s); skipped {skipped} duplicate(s).",
         )
 
-    @admin.action(description="Approve selected profiles (publish)")
-    def approve_profiles(self, request, queryset):
-        from apps.core.notifications import notify_profile_approved
-        profiles = queryset.exclude(publish_status="published")
-        count = 0
-        for profile in profiles:
-            profile.publish_status = "published"
-            profile.save(update_fields=["publish_status", "updated_at"])
-            notify_profile_approved(profile)
-            count += 1
-        self.message_user(request, f"Approved {count} profile(s).")
-
     @admin.action(description="Suppress selected profiles (hide after removal request)")
     def suppress_profiles(self, request, queryset):
         from apps.core.models import ModerationEvent

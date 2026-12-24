@@ -156,5 +156,5 @@ class ApproveFromEditPageTest(TestCase):
                 self.assertEqual(self.save(profile, "published"), 1)  # not again
 
     def test_other_changes_are_quiet(self):
-        profile = make_creator(user=make_user(), publish_status="pending")
+        profile = make_creator(user=make_user(), publish_status="published")
         self.assertEqual(self.save(profile, "draft"), 0)

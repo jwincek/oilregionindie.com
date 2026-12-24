@@ -386,7 +386,7 @@ class Notification(models.Model):
         LIKE = "like", "Post Liked"
         REPLY = "reply", "New Reply"
         BOOKING = "booking", "Booking Update"
-        PROFILE_APPROVED = "profile_approved", "Profile Approved"
+        PROFILE_APPROVED = "profile_approved", "Profile Update"
         EVENT = "event", "Event Update"
         SALE = "sale", "New Sale"
 
@@ -471,6 +471,14 @@ class Report(models.Model):
 
     def __str__(self):
         return f"Report: {self.content_type} by {self.reporter}"
+
+    def save(self, *args, **kwargs):
+        # prune_old_data deletes resolved reports, counting from resolved_at.
+        if self.status == self.Status.PENDING:
+            self.resolved_at = None
+        elif self.resolved_at is None:
+            self.resolved_at = timezone.now()
+        super().save(*args, **kwargs)
 
 
 class FeedbackTag(models.Model):
