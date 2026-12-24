@@ -1,0 +1,20 @@
+{# Needs slot and event. show_event adds the event's name and date. #}
+<div class="min-w-0">
+    {% if show_event %}
+    <a href="{{ event.get_absolute_url }}" class="font-medium text-ink-800 hover:text-brand-600">{{ event.title }}</a>
+    <p class="text-sm text-ink-500 mt-1">
+        {{ event.start_datetime|date:"D, M j, Y, g:i A" }}{% if event.location_display %} &middot; {{ event.location_display }}{% endif %} &middot; {{ slot.creator.display_name }}
+    </p>
+    {% elif slot.status == "pending" %}
+    <span class="text-ink-600"><strong>{{ slot.creator.display_name }}</strong> was added to this lineup. Is that right?</span>
+    {% else %}
+    <span class="text-ink-600"><strong>{{ slot.creator.display_name }}</strong> is confirmed for this event.</span>
+    {% endif %}
+</div>
+<form method="post" action="{% url 'events:answer_slot' event.slug slot.pk %}" class="flex gap-4 text-sm">
+    {% csrf_token %}
+    {% if slot.status == "pending" %}
+    <button type="submit" name="answer" value="confirm" aria-label="Confirm {{ slot.creator.display_name }} for {{ event.title }}" class="text-brand-600 font-medium hover:underline">Confirm</button>
+    {% endif %}
+    <button type="submit" name="answer" value="remove" aria-label="Take {{ slot.creator.display_name }} off the lineup for {{ event.title }}" class="text-red-600 font-medium hover:underline">Take me off</button>
+</form>

@@ -62,6 +62,7 @@
                     <label for="{{ form.venue.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">Venue</label>
                     {{ form.venue }}
                     <p class="mt-1 text-xs text-ink-400">Leave blank for virtual events or off-venue locations.</p>
+                    {% if form.venue.errors %}<p class="mt-1 text-xs text-red-600">{{ form.venue.errors.0 }}</p>{% endif %}
                 </div>
 
                 <div>

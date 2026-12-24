@@ -25,8 +25,10 @@ from .models import (
 )
 from .notifications import (
     notify_booking_status_changed, notify_event_relocated,
-    notify_event_status_changed, notify_lineup_change,
+    notify_event_status_changed, notify_lineup_change, notify_removed_by_venue,
+    notify_slot_answered,
 )
+from .publishing import Publication
 
 
 @require_GET
@@ -102,8 +104,7 @@ def detail(request, slug):
         slug=slug,
     )
     can_edit = request.user.is_authenticated and event.can_be_edited_by(request.user)
-    # Drafts are visible to their organizers only.
-    if not event.is_published and not can_edit:
+    if not event.can_be_viewed_by(request.user):
         raise Http404
     # Track the view — don't count the organizer viewing their own event.
     if event.is_published and (
@@ -113,6 +114,10 @@ def detail(request, slug):
     return render(request, "events/detail.html", {
         "event": event,
         "can_edit": can_edit,
+        "my_slots": event.slots_for(request.user) if request.user.is_authenticated else [],
+        "can_remove_from_venue": (
+            not can_edit and event.venue and event.venue.can_be_edited_by(request.user)
+        ),
         **_rsvp_context(event, request.user),
     })
 
@@ -273,6 +278,12 @@ def my_events(request):
     past_events = published.exclude(not_over).order_by("-start_datetime")
     return render(request, "events/my_events.html", {
         "drafts": events.filter(is_published=False),
+        "slot_requests": EventSlot.objects.filter(
+            EventSlot.performed_by(request.user),
+            status=EventSlot.Status.PENDING,
+            event__start_datetime__gte=now,
+            event__hidden_by_suspension=False,
+        ).select_related("event__venue", "creator").order_by("event__start_datetime").distinct(),
         "upcoming": published.filter(not_over),
         "past_page": Paginator(past_events, 20).get_page(request.GET.get("page")),
     })
@@ -288,11 +299,20 @@ def _too_many_events(user):
     )
 
 
+def _say_if_waiting(request, event):
+    if event.awaiting_review:
+        messages.info(
+            request,
+            "Thanks! We check the first event from each new account, so this one "
+            "will be public once we approve it.",
+        )
+
+
 @login_required
 def create(request):
     """Create a new event."""
     if request.method == "POST":
-        form = EventForm(request.POST, request.FILES)
+        form = EventForm(request.POST, request.FILES, user=request.user)
         if form.is_valid() and _too_many_events(request.user):
             form.add_error(None, EVENT_LIMIT_MESSAGE)
         elif form.is_valid():
@@ -303,8 +323,12 @@ def create(request):
             # Auto-set organizing_venue if event has a venue the user manages
             if event.venue and event.venue.can_be_edited_by(request.user):
                 event.organizing_venue = event.venue
+            publication = Publication(request.user)
+            publication.prepare(event)
             event.save()
             form.save_m2m()
+            publication.announce(event)
+            _say_if_waiting(request, event)
             return redirect("events:detail", slug=event.slug)
     else:
         # Smart defaults
@@ -327,10 +351,16 @@ def edit(request, slug):
 
     old_status = event.status
     old_location = event.location_display
+    publication = Publication(request.user, event)
     if request.method == "POST":
-        form = EventForm(request.POST, request.FILES, instance=event)
+        form = EventForm(request.POST, request.FILES, instance=event, user=request.user)
         if form.is_valid():
-            form.save()
+            event = form.save(commit=False)
+            publication.prepare(event)
+            event.save()
+            form.save_m2m()
+            publication.announce(event)
+            _say_if_waiting(request, event)
             # Tell followers of the organizing profiles when a show they
             # might attend gets cancelled or postponed (issue #20).
             if event.status != old_status and event.status in (
@@ -344,6 +374,9 @@ def edit(request, slug):
                 event.previous_location = old_location
                 event.save(update_fields=["previous_location"])
                 notify_event_relocated(event, old_location)
+            elif new_location and not old_location and event.removed_by_venue:
+                # People were told it left the venue; now say where it went.
+                notify_event_relocated(event, event.removed_by_venue.name)
             return redirect("events:detail", slug=event.slug)
     else:
         form = EventForm(instance=event)
@@ -360,7 +393,7 @@ def duplicate(request, slug):
 
     form = EventForm(
         request.POST or None, request.FILES or None,
-        initial=duplication.initial_data(source),
+        initial=duplication.initial_data(source), user=request.user,
     )
     if request.method == "POST" and form.is_valid():
         if _too_many_events(request.user):
@@ -370,11 +403,15 @@ def duplicate(request, slug):
                 event = form.save(commit=False)
                 event.created_by = request.user
                 duplication.set_organizers(event, source, request.user)
+                publication = Publication(request.user)
+                publication.prepare(event)
                 event.save()
                 form.save_m2m()
                 duplication.copy_map_pin(event, source)
                 if request.POST.get("copy_lineup"):
                     duplication.copy_lineup(event, source, request.user)
+            publication.announce(event)
+            _say_if_waiting(request, event)
             messages.success(request, f'"{event.title}" created.')
             return redirect("events:detail", slug=event.slug)
 
@@ -448,6 +485,7 @@ def edit_slot(request, slug, pk):
         return err
     slot = get_object_or_404(EventSlot, pk=pk, event=event)
     old_slot_status = slot.status
+    old_creator = slot.creator
 
     if request.method == "POST":
         form = EventSlotForm(request.POST, instance=slot, event=event, user=request.user)
@@ -458,6 +496,15 @@ def edit_slot(request, slug, pk):
                 and old_slot_status != EventSlot.Status.CANCELLED
             ):
                 notify_lineup_change(slot, "cancelled", actor=request.user)
+            elif slot.creator != old_creator:
+                notify_lineup_change(
+                    EventSlot(event=event, creator=old_creator), "removed", actor=request.user)
+                notify_lineup_change(slot, "added", actor=request.user)
+            elif (
+                old_slot_status == EventSlot.Status.CANCELLED
+                and slot.status != EventSlot.Status.CANCELLED
+            ):
+                notify_lineup_change(slot, "added", actor=request.user)
             return render(request, "events/_lineup.html", _lineup_context(event))
     else:
         form = EventSlotForm(instance=slot, event=event)
@@ -480,6 +527,56 @@ def delete_slot(request, slug, pk):
     notify_lineup_change(slot, "removed", actor=request.user)
     slot.delete()
     return render(request, "events/_lineup.html", _lineup_context(event))
+
+
+@login_required
+@require_POST
+def answer_slot(request, slug, pk):
+    """A performer confirms their slot, or takes themselves off the lineup."""
+    event = get_object_or_404(Event, slug=slug)
+    if not event.can_be_viewed_by(request.user):
+        raise Http404
+    slot = get_object_or_404(event.slots_for(request.user), pk=pk)
+
+    if request.POST.get("answer") == "confirm":
+        if slot.status == EventSlot.Status.PENDING:
+            slot.status = EventSlot.Status.CONFIRMED
+            slot.save(update_fields=["status"])
+            notify_slot_answered(slot, True, request.user)
+        messages.success(request, f'You\'re confirmed for "{event.title}".')
+    elif request.POST.get("answer") == "remove":
+        notify_slot_answered(slot, False, request.user)
+        slot.delete()
+        messages.success(request, f'You\'re off the lineup for "{event.title}".')
+    else:
+        raise Http404
+
+    if event.can_be_viewed_by(request.user):
+        return redirect("events:detail", slug=event.slug)
+    return redirect("events:my_events")
+
+
+@login_required
+@require_POST
+def remove_from_venue(request, slug):
+    """
+    A venue takes someone else's event off its page. The event stays up without
+    a place, and can't be listed at that venue again.
+    """
+    event = get_object_or_404(Event.objects.select_related("venue"), slug=slug, is_published=True)
+    venue = event.venue
+    if not venue or not venue.can_be_edited_by(request.user):
+        return HttpResponseForbidden()
+
+    with transaction.atomic():
+        event.venue = None
+        event.removed_by_venue = venue
+        event.save()
+        event.slots.filter(venue_area__venue=venue).update(venue_area=None)
+        if event.start_datetime >= timezone.now():
+            notify_removed_by_venue(event, venue)
+    messages.success(request, f'"{event.title}" is no longer listed at {venue.name}.')
+    return redirect(venue.get_absolute_url())
 
 
 # ---------------------------------------------------------------------------
@@ -729,14 +826,18 @@ def create_from_booking(request, pk):
         return redirect("events:booking_detail", pk=booking.pk)
 
     if request.method == "POST":
-        form = EventForm(request.POST, request.FILES)
+        form = EventForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
             event = form.save(commit=False)
             event.created_by = request.user
             if hasattr(request.user, "creator_profile"):
                 event.organizing_creator = request.user.creator_profile
+            publication = Publication(request.user)
+            publication.prepare(event)
             event.save()
             form.save_m2m()
+            publication.announce(event)
+            _say_if_waiting(request, event)
 
             # Create a slot for the creator
             EventSlot.objects.create(

@@ -77,8 +77,12 @@ class EventForm(forms.ModelForm):
             "stream_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "https://"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
+        if self.instance.awaiting_review:
+            # Keep the box ticked, so fixing a typo doesn't withdraw the event.
+            self.initial["is_published"] = True
         # Pre-populate price_dollars from existing cents value
         if self.instance and self.instance.pk and self.instance.ticket_price_cents:
             self.fields["price_dollars"].initial = self.instance.ticket_price_cents / 100
@@ -99,6 +103,17 @@ class EventForm(forms.ModelForm):
             self.fields["location_street"].initial = addr.street
             self.fields["location_city"].initial = addr.city
             self.fields["location_state"].initial = addr.state
+
+    def clean_venue(self):
+        venue = self.cleaned_data.get("venue")
+        if venue and venue.pk != self.instance.venue_id:
+            if venue.pk == self.instance.removed_by_venue_id:
+                raise forms.ValidationError(
+                    f"{venue.name} removed this event from its page. Choose another place."
+                )
+            if self.user and is_blocked_between(self.user, venue.user):
+                raise forms.ValidationError("You can't list an event at this venue.")
+        return venue
 
     def clean(self):
         cleaned = super().clean()
@@ -238,6 +253,7 @@ class EventSlotForm(forms.ModelForm):
 
     def __init__(self, *args, event=None, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.organizers = [user, event.created_by if event else None]
         # Limit venue_area choices to the event's venue (if any)
         if event and event.venue:
@@ -273,7 +289,21 @@ class EventSlotForm(forms.ModelForm):
                 "Select a creator, or enter the performer's name as a guest."
             )
         cleaned["guest_name"] = guest
+        if (
+            creator
+            and cleaned.get("status") == EventSlot.Status.CONFIRMED
+            and not creator.can_be_edited_by(self.user)
+            and not self._already_confirmed(creator)
+        ):
+            # Only the performer can say they're playing.
+            cleaned["status"] = EventSlot.Status.PENDING
         return cleaned
+
+    def _already_confirmed(self, creator):
+        return (
+            self.instance.status == EventSlot.Status.CONFIRMED
+            and self.instance.creator_id == creator.pk
+        )
 
 
 class BookingFeedbackForm(forms.ModelForm):

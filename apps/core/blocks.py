@@ -2,8 +2,8 @@
 User-to-user blocking (issue #89).
 
 A block is one-sided intent with two-sided effect: if A blocks B, neither
-can book, follow, endorse, or notify the other, or add them to a lineup. This is the self-service safety
-primitive that doesn't depend on an admin being awake — enforced at the
+can book, follow, endorse, or notify the other, add them to a lineup, or list
+an event at their venue. This is the self-service safety primitive that doesn't depend on an admin being awake — enforced at the
 booking, follow, and notification boundaries.
 """
 

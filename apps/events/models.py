@@ -190,6 +190,17 @@ class Event(index.Indexed, models.Model):
     is_published = models.BooleanField(default=False)
     # Set while the creator's suspension is what keeps this event off the site.
     hidden_by_suspension = models.BooleanField(default=False, editable=False)
+    # Published by a brand-new account, and not public until an admin approves
+    # it. Set in publishing.py.
+    awaiting_review = models.BooleanField(default=False, editable=False)
+    # A venue that took this event off its page. It can't be listed there again.
+    removed_by_venue = models.ForeignKey(
+        VenueProfile,
+        on_delete=models.SET_NULL,
+        null=True,
+        editable=False,
+        related_name="+",
+    )
 
     # Virtual event support
     is_virtual = models.BooleanField(default=False)
@@ -263,6 +274,7 @@ class Event(index.Indexed, models.Model):
         if self.is_published:
             # Someone else who manages it put it back.
             self.hidden_by_suspension = False
+            self.awaiting_review = False
         super().save(*args, **kwargs)
 
     def can_be_edited_by(self, user):
@@ -274,6 +286,16 @@ class Event(index.Indexed, models.Model):
         if self.organizing_venue and self.organizing_venue.can_be_edited_by(user):
             return True
         return False
+
+    def can_be_viewed_by(self, user):
+        """Before an event is public, its organizers and performers can see it."""
+        if self.is_published:
+            return True
+        if not user.is_authenticated:
+            return False
+        if self.can_be_edited_by(user) or (self.awaiting_review and user.is_staff):
+            return True
+        return not self.hidden_by_suspension and self.slots_for(user).exists()
 
     @classmethod
     def editable_by(cls, user):
@@ -302,6 +324,12 @@ class Event(index.Indexed, models.Model):
     @property
     def all_slots(self):
         return self.slots.select_related("creator", "venue_area").order_by("sort_order", "start_time")
+
+    def slots_for(self, user):
+        """The slots this user can answer for, as the performer or their manager."""
+        return self.all_slots.filter(
+            EventSlot.performed_by(user)
+        ).exclude(status=EventSlot.Status.CANCELLED).distinct()
 
     @property
     def organizer_display(self):
@@ -370,6 +398,10 @@ class EventSlot(models.Model):
                 name="slot_creator_xor_guest",
             ),
         ]
+
+    @staticmethod
+    def performed_by(user):
+        return models.Q(creator__user=user) | models.Q(creator__managers=user)
 
     @property
     def performer_name(self):

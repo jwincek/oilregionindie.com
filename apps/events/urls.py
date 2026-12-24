@@ -30,6 +30,8 @@ urlpatterns = [
     path("<slug:slug>/duplicate/", views.duplicate, name="duplicate"),
     path("<slug:slug>/rsvp/", views.rsvp, name="rsvp"),
     path("<slug:slug>/ics/", views.event_ics, name="ics"),
+    path("<slug:slug>/remove-from-venue/", views.remove_from_venue, name="remove_from_venue"),
+    path("<slug:slug>/lineup/<uuid:pk>/answer/", views.answer_slot, name="answer_slot"),
     # Lineup management (HTMX)
     path("<slug:slug>/lineup/", views.lineup, name="lineup"),
     path("<slug:slug>/lineup/add/", views.add_slot, name="add_slot"),

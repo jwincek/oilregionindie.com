@@ -159,6 +159,8 @@ def admin_dashboard(request):
     return render(request, "hub/admin_dashboard.html", {
         "pending_creators": pending_creators,
         "pending_venues": pending_venues,
+        "pending_events": Event.objects.filter(
+            awaiting_review=True).select_related("created_by").order_by("created_at"),
         "open_reports": open_reports,
         "new_feedback": Feedback.objects.filter(status=Feedback.Status.NEW)[:10],
         "recent_users": recent_users,
