@@ -68,7 +68,7 @@
         <div>
             <label for="from_venue" class="block text-sm font-medium text-ink-700 mb-1">Sending from</label>
             <select name="from_venue" id="from_venue"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 {% for v in user_venues %}
                 <option value="{{ v.slug }}" {% if v.slug == venue.slug %}selected{% endif %}>{{ v.name }}</option>
                 {% endfor %}
@@ -127,7 +127,7 @@
             </p>
             <textarea name="message" id="{{ form.message.id_for_label }}" rows="5" required
                       x-on:input="charCount = $el.value.length"
-                      class="form-textarea w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                      class="form-textarea w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
                       placeholder="{% if direction == 'to-venue' %}Hi! I'd love to be part of an event at your venue. I'm a... and I'd like to...{% else %}We're looking for a creator for our upcoming event. The event is...{% endif %}">{{ form.message.value|default:"" }}</textarea>
             <div class="flex justify-between mt-1">
                 {% if form.message.errors %}<p class="text-xs text-red-600">{{ form.message.errors.0 }}</p>{% endif %}

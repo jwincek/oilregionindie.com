@@ -53,5 +53,6 @@ module.exports = {
       typography: { DEFAULT: { css: prose } },
     },
   },
-  plugins: [require('@tailwindcss/typography')], // included in the program
+  // Both are included in the program. "forms" gives fields a border and padding.
+  plugins: [require('@tailwindcss/typography'), require('@tailwindcss/forms')],
 };

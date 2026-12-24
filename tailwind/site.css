@@ -1,3 +1,35 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The forms plugin's fields, in the theme's colours. */
+@layer base {
+  [type='text'], [type='email'], [type='url'], [type='password'], [type='number'],
+  [type='date'], [type='datetime-local'], [type='month'], [type='search'],
+  [type='tel'], [type='time'], [type='week'], [multiple], input:where(:not([type])),
+  textarea, select, [type='checkbox'], [type='radio'] {
+    @apply border-ink-400;
+  }
+  [type='text']:focus, [type='email']:focus, [type='url']:focus, [type='password']:focus,
+  [type='number']:focus, [type='date']:focus, [type='datetime-local']:focus,
+  [type='month']:focus, [type='search']:focus, [type='tel']:focus, [type='time']:focus,
+  [type='week']:focus, [multiple]:focus, input:where(:not([type])):focus,
+  textarea:focus, select:focus {
+    @apply border-brand-600 ring-1 ring-brand-600;
+  }
+  [type='checkbox'], [type='radio'] {
+    @apply text-brand-600;
+  }
+  [type='checkbox']:focus, [type='radio']:focus {
+    --tw-ring-color: rgb(var(--color-brand-600));
+  }
+}
+
+@layer components {
+  .form-input, .form-select, .form-textarea {
+    @apply w-full rounded-md border-ink-400 text-ink-800 shadow-sm;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    @apply border-brand-600 ring-1 ring-brand-600;
+  }
+}

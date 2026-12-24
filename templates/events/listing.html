@@ -30,7 +30,7 @@
         <div class="flex-1 min-w-[200px]">
             <label for="q" class="block text-sm font-medium text-ink-600 mb-1">Search</label>
             <input type="text" name="q" id="q" value="{{ query }}"
-                   class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                   class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
                    placeholder="Event name or keyword...">
         </div>
         <div class="min-w-[140px]">
@@ -38,7 +38,7 @@
             <select name="type" id="type"
                     hx-get="{% url 'events:listing' %}" hx-target="#event-list" hx-swap="innerHTML"
                     hx-include="closest form" hx-push-url="true"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 <option value="">All Types</option>
                 {% for value, label in event_types %}
                 <option value="{{ value }}" {% if current_type == value %}selected{% endif %}>{{ label }}</option>
@@ -50,7 +50,7 @@
             <select name="venue" id="venue"
                     hx-get="{% url 'events:listing' %}" hx-target="#event-list" hx-swap="innerHTML"
                     hx-include="closest form" hx-push-url="true"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 <option value="">All Venues</option>
                 {% for v in venues %}
                 <option value="{{ v.slug }}" {% if current_venue == v.slug %}selected{% endif %}>{{ v.name }}</option>
@@ -62,7 +62,7 @@
             <select name="cost" id="cost"
                     hx-get="{% url 'events:listing' %}" hx-target="#event-list" hx-swap="innerHTML"
                     hx-include="closest form" hx-push-url="true"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 <option value="">Any</option>
                 <option value="free" {% if current_cost == "free" %}selected{% endif %}>Free</option>
                 <option value="paid" {% if current_cost == "paid" %}selected{% endif %}>Paid</option>
@@ -71,7 +71,7 @@
         <div class="min-w-[140px]">
             <label for="location" class="block text-sm font-medium text-ink-600 mb-1">Location</label>
             <input type="text" name="location" id="location" value="{{ current_location }}"
-                   class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                   class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
                    placeholder="City or state...">
         </div>
         <button type="submit"

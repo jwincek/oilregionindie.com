@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load user_text %}
 {% load embed_tags demo_tags initials banner seo %}
 
 {% block title %}{{ creator.display_name }} — {{ SITE_NAME }}{% endblock %}
@@ -97,7 +98,7 @@
         {% if creator.bio %}
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h2 class="font-semibold text-ink-800 mb-3">About</h2>
-            <div class="prose max-w-none">{{ creator.bio|safe }}</div>
+            <div class="prose max-w-none">{{ creator.bio|user_html }}</div>
         </div>
         {% endif %}
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load user_text %}
 
 {% block title %}{{ product.title }} by {{ product.creator.display_name }} — {{ SITE_NAME }}{% endblock %}
 {% block og_title %}{{ product.title }} by {{ product.creator.display_name }}{% endblock %}
@@ -45,7 +46,7 @@
 
             {% if product.description %}
             <div class="prose prose-sm text-ink-600 mb-6">
-                {{ product.description|safe }}
+                {{ product.description|user_html }}
             </div>
             {% endif %}
 
