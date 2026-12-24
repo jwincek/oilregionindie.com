@@ -22,13 +22,13 @@
             <div class="flex-1 min-w-[180px]">
                 <label for="q" class="block text-xs font-medium text-ink-600 mb-1">Search</label>
                 <input type="text" name="q" id="q" value="{{ query }}"
-                       class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                       class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
                        placeholder="Creator, venue, or message...">
             </div>
             <div class="w-40">
                 <label for="status" class="block text-xs font-medium text-ink-600 mb-1">Status</label>
                 <select name="status" id="status"
-                        class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                        class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                     <option value="">All</option>
                     <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option>
                     <option value="accepted" {% if status_filter == "accepted" %}selected{% endif %}>Accepted</option>

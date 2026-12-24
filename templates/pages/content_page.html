@@ -50,7 +50,7 @@
             {% csrf_token %}
             <div>
                 <label class="block text-sm font-medium text-ink-700 mb-1">Type</label>
-                <select name="feedback_type" class="form-select w-full text-sm rounded-md border-ink-200">
+                <select name="feedback_type" class="form-select w-full text-sm rounded-md border-ink-400">
                     <option value="bug">Bug Report</option>
                     <option value="feature">Feature Request</option>
                     <option value="general" selected>General Feedback</option>
@@ -59,14 +59,14 @@
             <div>
                 <label class="block text-sm font-medium text-ink-700 mb-1">Your Feedback</label>
                 <textarea name="body" required rows="5"
-                          class="form-textarea w-full text-sm rounded-md border-ink-200"
+                          class="form-textarea w-full text-sm rounded-md border-ink-400"
                           placeholder="Describe the bug, feature idea, or feedback..."></textarea>
             </div>
             {% if not request.user.is_authenticated %}
             <div>
                 <label class="block text-sm font-medium text-ink-700 mb-1">Email (optional)</label>
                 <input type="email" name="email"
-                       class="form-input w-full text-sm rounded-md border-ink-200"
+                       class="form-input w-full text-sm rounded-md border-ink-400"
                        placeholder="So we can follow up if needed">
             </div>
             {% endif %}

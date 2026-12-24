@@ -33,7 +33,7 @@
         {% csrf_token %}
         <div class="flex-1">
             <label class="block text-xs font-medium text-ink-600 mb-1">Add a product</label>
-            <select name="product_id" class="w-full rounded-md border-ink-200 shadow-sm text-sm">
+            <select name="product_id" class="w-full rounded-md border-ink-400 shadow-sm text-sm">
                 {% for product in available_products %}
                 <option value="{{ product.pk }}">{{ product.title }} ({{ product.price_display }})</option>
                 {% endfor %}

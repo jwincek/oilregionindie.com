@@ -48,7 +48,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 - **Never hardcode branding.** Site name, tagline, contact email and similar come from `SiteBranding`.
 - **Gate optional features.** Links to commerce or community pages need `{% if FEATURE_COMMERCE %}` or `{% if FEATURE_COMMUNITY %}`, because their URLs do not exist when the flag is off.
 - **User-submitted text** goes through `BlockedWord.check_content()` in the form's `clean_*` method.
-- **Let templates escape.** Pass data to scripts with `json_script`, and print `x-data` values without `|safe` or `mark_safe`. Rich text needs `bleach.clean()` in the form before `|safe`. Media embeds go through `clean_embed()` in `apps/creators/embeds.py`, which holds the approved sites.
+- **Let templates escape.** Pass data to scripts with `json_script`, and print `x-data` values without `|safe` or `mark_safe`. Rich text needs `bleach.clean()` in the form; then print it with `|user_html` (from `user_text`), which keeps line breaks, not `|safe`. Media embeds go through `clean_embed()` in `apps/creators/embeds.py`, which holds the approved sites.
 - **New ways for users to post or contact each other** need the limits in `apps/core/throttle.py` and, where one user reaches another, `is_blocked_between()` from `apps/core/blocks.py`.
 
 ## Traps

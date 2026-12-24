@@ -26,7 +26,7 @@
         <div class="flex-1 min-w-[200px]">
             <label for="q" class="block text-sm font-medium text-ink-600 mb-1">Search</label>
             <input type="text" name="q" id="q" value="{{ query }}"
-                   class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                   class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
                    placeholder="Name, location, or keyword...">
         </div>
         <div class="min-w-[140px]">
@@ -34,7 +34,7 @@
             <select name="profile_type" id="profile_type"
                     hx-get="{% url 'creators:directory' %}" hx-target="#creator-grid" hx-swap="innerHTML"
                     hx-include="closest form" hx-push-url="true"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 <option value="">Everyone</option>
                 {% for opt in profile_type_options %}
                 <option value="{{ opt.value }}" {% if current_profile_type == opt.value %}selected{% endif %}>{{ opt.label }}s ({{ opt.count }})</option>
@@ -46,7 +46,7 @@
             <select name="discipline" id="discipline"
                     hx-get="{% url 'creators:directory' %}" hx-target="#creator-grid" hx-swap="innerHTML"
                     hx-include="closest form" hx-push-url="true"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 <option value="">All Disciplines</option>
                 {% for opt in discipline_options %}
                 <option value="{{ opt.value }}" {% if current_discipline == opt.value %}selected{% endif %}>{{ opt.label }} ({{ opt.count }})</option>
@@ -66,7 +66,7 @@
         <div class="min-w-[140px]">
             <label for="location" class="block text-sm font-medium text-ink-600 mb-1">Location</label>
             <input type="text" name="location" id="location" value="{{ current_location }}"
-                   class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                   class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
                    placeholder="City or region...">
         </div>
         <div class="min-w-[160px]">
@@ -74,7 +74,7 @@
             <select name="availability" id="availability"
                     hx-get="{% url 'creators:directory' %}" hx-target="#creator-grid" hx-swap="innerHTML"
                     hx-include="closest form" hx-push-url="true"
-                    class="w-full rounded-md border-ink-200 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
                 <option value="">Any Status</option>
                 {% for opt in availability_options %}
                 <option value="{{ opt.value }}" {% if current_availability == opt.value %}selected{% endif %}>{{ opt.label }} ({{ opt.count }})</option>

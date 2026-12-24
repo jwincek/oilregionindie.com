@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load user_text %}
 
 {% block title %}{{ group.title }} by {{ group.creator.display_name }} — {{ SITE_NAME }}{% endblock %}
 
@@ -40,7 +41,7 @@
 
             {% if group.description %}
             <div class="prose prose-sm text-ink-600 mb-6">
-                {{ group.description|safe }}
+                {{ group.description|user_html }}
             </div>
             {% endif %}
 
