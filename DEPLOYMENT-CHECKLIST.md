@@ -65,7 +65,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
   docker compose -f docker-compose.prod.yml exec web python manage.py update_index
   ```
 
-- [ ] Add the two nightly backup jobs from [DEPLOYMENT.md §8](DEPLOYMENT.md#backups).
+- [ ] Add the nightly backup job from [DEPLOYMENT.md §8](DEPLOYMENT.md#backups).
 
 ## 2b. Coolify
 
@@ -110,7 +110,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
 - [ ] Upload an image. It displays.
 - [ ] Send a test message with the **Give feedback** button. It appears in Django admin under **Core → Feedback**.
 - [ ] Once there are venues, `python manage.py geocode_addresses` puts them on the map.
-- [ ] A backup restores into a spare database, and copies are stored off the server, encrypted.
+- [ ] `bash docker/restore.sh --check <file>` loads last night's backup and shows the numbers you expect, and copies are stored off the server, encrypted.
 - [ ] A service that runs somewhere else alerts you when the site is down or the disk is nearly full.
 
 ## 4. After a stable week
@@ -120,7 +120,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
 
 ## 5. Every later update
 
-- [ ] Back up the database and uploads.
+- [ ] Back up the database and uploads: `bash docker/backup.sh /backups`.
 - [ ] Deploy:
 
   ```bash

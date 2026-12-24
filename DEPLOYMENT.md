@@ -186,7 +186,7 @@ If you use Cloudflare for DNS, set the record to "DNS only". With its proxy on, 
 2. Set the domain on the **nginx** service (port 80). Coolify's proxy terminates TLS and forwards the `X-Forwarded-*` headers. Don't add `docker-compose.server.yml` here.
 3. Define environment variables in the Coolify UI (it writes them to the `.env` the compose file references). The container filesystem is ephemeral, so an `.env` written inside a container is lost on redeploy.
 4. `POSTGRES_PASSWORD` must match the password inside `DATABASE_URL` (see §2).
-5. Coolify's scheduled-backup UI covers databases it manages as standalone resources — **not** the Postgres inside this compose stack. Keep the pg_dump cron from the Backups section, or split the database out into a Coolify-managed Postgres and point `DATABASE_URL` at it.
+5. Coolify's scheduled-backup UI covers databases it manages as standalone resources — **not** the Postgres inside this compose stack. Keep the nightly job from the Backups section, or split the database out into a Coolify-managed Postgres and point `DATABASE_URL` at it.
 
 Deploys trigger on git push (webhook) or the Deploy button. Every deploy re-runs the startup gate described in §4.
 
@@ -283,32 +283,41 @@ To ship a custom theme: add `themes/<your-theme>/theme.json` (metadata) and `the
 
 ### Backups
 
-Back up PostgreSQL daily:
+Back up the database and uploads together. This is safe while the site is running:
 
 ```bash
-# Manual backup
-docker compose -f docker-compose.prod.yml exec db pg_dump -U oilregion oilregion > backup_$(date +%Y%m%d).sql
-
-# Restore from backup
-docker compose -f docker-compose.prod.yml exec -T db psql -U oilregion oilregion < backup_20260504.sql
+bash docker/backup.sh /backups
 ```
 
-Uploads live in the `media` volume and need their own backup:
-
-```bash
-docker compose -f docker-compose.prod.yml exec -T web tar czf - /app/media > media_$(date +%Y%m%d).tar.gz
-```
-
-Run both every night. Create `/backups`, then add these with `crontab -e`:
+Run it every night. Add this with `crontab -e`; `KEEP_DAYS` deletes this script's own files once they are older than that:
 
 ```cron
-0 3 * * * cd /path/to/oilregionindie.com && docker compose -f docker-compose.prod.yml exec -T db pg_dump -U oilregion oilregion | gzip > /backups/oilregion_$(date +\%Y\%m\%d).sql.gz
-30 3 * * * cd /path/to/oilregionindie.com && docker compose -f docker-compose.prod.yml exec -T web tar czf - /app/media > /backups/media_$(date +\%Y\%m\%d).tar.gz
+0 3 * * * cd /path/to/oilregionindie.com && KEEP_DAYS=30 bash docker/backup.sh /backups
 ```
 
-On Coolify, replace `docker compose -f docker-compose.prod.yml exec -T db` with `docker exec <container>`, using the name shown by `docker ps`. That name can change when you deploy, so check that backups still run afterwards.
+**Check that a backup works** before you rely on it, and now and then after that. This loads it into a spare database, shows what it contains, and deletes the spare. The site isn't touched:
 
-These jobs never delete old files, so remove them on a schedule that suits your disk. Keep encrypted copies off the server: they contain people's personal data. Test a restore before you rely on them.
+```bash
+bash docker/restore.sh --check /backups/hub-db-20270104-030000.sql.gz
+```
+
+**To restore,** the site must be running, so on a new server follow the deployment steps first. Then:
+
+```bash
+bash docker/restore.sh /backups/hub-db-20270104-030000.sql.gz /backups/hub-media-20270104-030000.tar.gz
+```
+
+It asks before replacing anything, and refuses a damaged backup. The site is down for under a minute while it restarts. The database it replaced is kept as `oilregion_before_restore` until the next restore. A backup from an older version is migrated automatically; don't restore one from a newer version.
+
+Don't load a backup with `psql` straight into a running site's database. Its tables already exist, so most of the backup is skipped, yet the command reports success.
+
+The scripts find the containers by their Compose project name, which is the folder name unless you chose another. On Coolify, or with more than one hub, set it: `docker compose ls` shows the names.
+
+```bash
+COMPOSE_PROJECT_NAME=<name> bash docker/backup.sh /backups
+```
+
+Keep encrypted copies off the server: they contain people's personal data. Back up `.env` separately, because it isn't included.
 
 ### Updates
 
