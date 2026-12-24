@@ -2,9 +2,13 @@
 Emails and in-app notifications about bookings, events, and lineups.
 """
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db.models import Count
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
@@ -116,19 +120,38 @@ def _event_notify_users(event):
     return users
 
 
+# Most notices about one event, or from one organizer, that a person gets in a
+# day. Edits are free, so without this someone could flood an inbox. The event
+# page always shows the latest.
+DAILY_NOTICES = 6
+
+
+def _recent_event_notices(**filters):
+    return Notification.objects.filter(
+        notification_type=Notification.NotificationType.EVENT,
+        created_at__gte=timezone.now() - timedelta(days=1), **filters,
+    )
+
+
+def _announce(event, message, skip=()):
+    """Tell everyone following an event, apart from those told a lot today."""
+    url = event.get_absolute_url()
+    enough = set(
+        _recent_event_notices(url=url).values("recipient")
+        .annotate(n=Count("pk")).filter(n__gte=DAILY_NOTICES)
+        .values_list("recipient", flat=True)
+    )
+    for user in _event_notify_users(event):
+        if user not in skip and user.pk not in enough:
+            _tell(user, message, url)
+
+
 def notify_event_status_changed(event):
     """
     In-app notification to followers and RSVPs when an event is
     cancelled or postponed (issues #20, #85).
     """
-    label = event.get_status_display().lower()
-    for user in _event_notify_users(event):
-        Notification.objects.create(
-            recipient=user,
-            notification_type=Notification.NotificationType.EVENT,
-            message=f'"{event.title}" has been {label}',
-            url=event.get_absolute_url(),
-        )
+    _announce(event, f'"{event.title}" has been {event.get_status_display().lower()}')
 
 
 def notify_event_relocated(event, old_location):
@@ -136,16 +159,8 @@ def notify_event_relocated(event, old_location):
     In-app notification to followers and RSVPs when an event moves
     (issues #44, #85) — the rain-out that relocates rather than cancels.
     """
-    for user in _event_notify_users(event):
-        Notification.objects.create(
-            recipient=user,
-            notification_type=Notification.NotificationType.EVENT,
-            message=(
-                f'"{event.title}" has moved to {event.location_display} '
-                f"(was {old_location})"
-            ),
-            url=event.get_absolute_url(),
-        )
+    _announce(
+        event, f'"{event.title}" has moved to {event.location_display} (was {old_location})')
 
 
 def notify_lineup_change(slot, verb, actor=None):
@@ -159,6 +174,10 @@ def notify_lineup_change(slot, verb, actor=None):
         return
     if actor is not None and slot.creator.user == actor:
         return
+    if actor is not None and _recent_event_notices(
+        recipient=slot.creator.user, actor=actor,
+    ).count() >= DAILY_NOTICES:
+        return  # The slot still shows on their My Events page.
 
     messages = {
         "added": f'You’ve been added to the lineup for "{slot.event.title}"',
@@ -169,8 +188,9 @@ def notify_lineup_change(slot, verb, actor=None):
         messages["added"] += ". Please confirm, or take yourself off."
     Notification.objects.create(
         recipient=slot.creator.user,
+        actor=actor,
         notification_type=Notification.NotificationType.EVENT,
-        message=messages[verb],
+        message=messages[verb][:500],
         url=slot.event.get_absolute_url(),
     )
 
@@ -223,8 +243,10 @@ def notify_removed_by_venue(event, venue):
         f'{venue.name} removed "{event.title}" from its page. Edit the event to choose another place.',
         url,
     )
-    for user in _event_notify_users(event) - {event.created_by}:
-        _tell(user, f'"{event.title}" is no longer at {venue.name}. Check back for a new location.', url)
+    _announce(
+        event, f'"{event.title}" is no longer at {venue.name}. Check back for a new location.',
+        skip={event.created_by},
+    )
 
 
 def notify_event_approved(event):

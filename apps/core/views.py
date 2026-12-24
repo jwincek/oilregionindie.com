@@ -14,7 +14,7 @@ from .notifications import notify_admin_feedback
 from .profile_types import all_profile_types, get_profile_type
 from .request_ip import client_ip
 from .site_url import site_url
-from .throttle import effective_limit, too_many_attempts, too_many_recent
+from .throttle import effective_limit, notify_once, too_many_attempts, too_many_recent
 
 
 def suspended(request):
@@ -81,7 +81,7 @@ def _toggle_follow(request, profile_type, target, followed):
         follows.add(target)
         following = True
         if target.user:  # unclaimed profiles have no owner to notify
-            Notification.objects.create(
+            notify_once(
                 recipient=target.user,
                 actor=request.user,
                 notification_type=Notification.NotificationType.FOLLOW,

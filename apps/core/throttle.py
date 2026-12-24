@@ -11,6 +11,8 @@ The exception is too_many_attempts(), for actions with no row to count:
 anonymous forms and calls to other services. Production shares its cache
 through Redis; without Redis, each worker keeps its own count.
 """
+from datetime import timedelta
+
 from django.core.cache import cache
 from django.utils import timezone
 
@@ -21,7 +23,6 @@ NEW_ACCOUNT_AGE_HOURS = 24
 
 
 def is_new_account(user):
-    from datetime import timedelta
     return user.date_joined >= timezone.now() - timedelta(hours=NEW_ACCOUNT_AGE_HOURS)
 
 
@@ -46,6 +47,16 @@ def is_duplicate(model, window, **fields):
     """
     cutoff = timezone.now() - window
     return model.objects.filter(created_at__gte=cutoff, **fields).exists()
+
+
+def notify_once(window=timedelta(days=30), **fields):
+    """
+    Create a notification unless the same one was sent recently. For things a
+    person can undo and redo at will, such as following or liking.
+    """
+    from .models import Notification
+    if not is_duplicate(Notification, window, **fields):
+        Notification.objects.create(**fields)
 
 
 def too_many_attempts(action, who, limit, seconds):
