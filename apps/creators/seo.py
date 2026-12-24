@@ -2,8 +2,7 @@
 schema.org structured data (JSON-LD) for creators.
 """
 
-from django.utils.html import strip_tags
-
+from apps.core.rich_text import plain_text
 from apps.core.seo import image_url, same_as
 from apps.core.site_url import site_url
 
@@ -18,7 +17,7 @@ def creator_ld(creator):
     if creator.profile_image:
         data["image"] = image_url(creator.profile_image)
     if creator.bio:
-        data["description"] = strip_tags(creator.bio)[:300]
+        data["description"] = " ".join(plain_text(creator.bio).split())[:300]
     genres = [g.name for g in creator.genres.all()]
     if genres:
         data["genre"] = genres

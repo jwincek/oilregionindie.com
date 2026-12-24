@@ -1,12 +1,9 @@
-import bleach
 from django import forms
 
 from apps.core.models import BlockedWord
+from apps.core.rich_text import RichTextarea, clean_html
 
 from .models import BookingFeedback, BookingRequest, Endorsement, Event, EventSlot
-
-ALLOWED_TAGS = ["p", "br", "strong", "em", "a", "ul", "ol", "li", "h2", "h3", "h4"]
-ALLOWED_ATTRS = {"a": ["href", "title", "target", "rel"]}
 
 
 class EventForm(forms.ModelForm):
@@ -64,7 +61,7 @@ class EventForm(forms.ModelForm):
         ]
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-input", "placeholder": "Event name"}),
-            "description": forms.Textarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe the event..."}),
+            "description": RichTextarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe the event..."}),
             "event_type": forms.Select(attrs={"class": "form-select"}),
             "venue": forms.Select(attrs={"class": "form-select"}),
             "location_name": forms.TextInput(attrs={
@@ -163,7 +160,7 @@ class EventForm(forms.ModelForm):
                 raise forms.ValidationError(
                     "This field contains content that isn't allowed."
                 )
-            value = bleach.clean(value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
+            value = clean_html(value)
         return value
 
 

@@ -1,10 +1,7 @@
-import bleach
 from django import forms
 
 from apps.core.models import BlockedWord
-
-ALLOWED_BIO_TAGS = ["p", "br", "strong", "em", "a", "ul", "ol", "li", "h2", "h3", "h4"]
-ALLOWED_BIO_ATTRS = {"a": ["href", "title", "target", "rel"]}
+from apps.core.rich_text import RichTextarea, clean_html
 
 from .embeds import EMBED_SITE_NAMES, clean_embed
 from .models import CreatorMembership, CreatorProfile, CreatorSocialLink, MediaItem, Skill
@@ -48,7 +45,7 @@ class CreatorProfileForm(forms.ModelForm):
         widgets = {
             "display_name": forms.TextInput(attrs={"class": "form-input", "placeholder": "Your name, band name, or collective name"}),
             "profile_type": forms.RadioSelect(),
-            "bio": forms.Textarea(attrs={"class": "form-textarea", "rows": 6}),
+            "bio": RichTextarea(attrs={"class": "form-textarea", "rows": 6}),
             "disciplines": forms.CheckboxSelectMultiple(),
             "genres": forms.CheckboxSelectMultiple(),
             "other_skills": forms.TextInput(attrs={"class": "form-input", "placeholder": "e.g., Glassblowing, Circuit Bending"}),
@@ -84,7 +81,7 @@ class CreatorProfileForm(forms.ModelForm):
     def clean_bio(self):
         value = self._check_blocked_words("bio")
         if value:
-            value = bleach.clean(value, tags=ALLOWED_BIO_TAGS, attributes=ALLOWED_BIO_ATTRS, strip=True)
+            value = clean_html(value)
         return value
 
     def save(self, commit=True):

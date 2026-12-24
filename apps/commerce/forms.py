@@ -1,12 +1,9 @@
-import bleach
 from django import forms
 
 from apps.core.models import BlockedWord
+from apps.core.rich_text import RichTextarea, clean_html
 
 from .models import Product, ProductGroup, ProductImage
-
-ALLOWED_TAGS = ["p", "br", "strong", "em", "a", "ul", "ol", "li", "h2", "h3", "h4"]
-ALLOWED_ATTRS = {"a": ["href", "title", "target", "rel"]}
 
 
 class ProductForm(forms.ModelForm):
@@ -52,7 +49,7 @@ class ProductForm(forms.ModelForm):
         ]
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-input", "placeholder": "Product name"}),
-            "description": forms.Textarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe your product..."}),
+            "description": RichTextarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe your product..."}),
             "product_type": forms.Select(attrs={"class": "form-select"}),
             "inventory_count": forms.NumberInput(attrs={"class": "form-input", "placeholder": "Leave blank for unlimited"}),
             "shipping_note": forms.Textarea(attrs={"class": "form-textarea", "rows": 2, "placeholder": "e.g., Ships within 3-5 business days"}),
@@ -91,7 +88,7 @@ class ProductForm(forms.ModelForm):
                 raise forms.ValidationError(
                     "This field contains content that isn't allowed."
                 )
-            value = bleach.clean(value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
+            value = clean_html(value)
         return value
 
 
@@ -130,7 +127,7 @@ class ProductGroupForm(forms.ModelForm):
         ]
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-input", "placeholder": "e.g., Appalachian Sessions, Wildflower Tea Set"}),
-            "description": forms.Textarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe this collection or set..."}),
+            "description": RichTextarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe this collection or set..."}),
             "group_type": forms.RadioSelect(),
         }
 
@@ -154,7 +151,7 @@ class ProductGroupForm(forms.ModelForm):
         if value:
             if BlockedWord.check_content(value):
                 raise forms.ValidationError("This field contains content that isn't allowed.")
-            value = bleach.clean(value, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
+            value = clean_html(value)
         return value
 
     def save(self, commit=True):

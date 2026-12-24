@@ -19,6 +19,7 @@ from wagtail.search.query import And, PlainText
 
 from apps.community.models import CommunityPost
 from apps.core.models import Report
+from apps.core.rich_text import text_contains
 from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
 from apps.events.models import BookingRequest, Event
@@ -75,33 +76,33 @@ def search(request):
         try:
             cr = backend.search(query, creator_qs)
             results["creators"] = cr[:8] if len(cr) > 0 else creator_qs.filter(
-                Q(display_name__icontains=query) | Q(bio__icontains=query) | Q(location__icontains=query)
+                Q(display_name__icontains=query) | text_contains("bio", query) | Q(location__icontains=query)
             ).distinct()[:8]
         except Exception:
             results["creators"] = creator_qs.filter(
-                Q(display_name__icontains=query) | Q(bio__icontains=query)
+                Q(display_name__icontains=query) | text_contains("bio", query)
             ).distinct()[:8]
 
         venue_qs = VenueProfile.objects.filter(publish_status="published")
         try:
             vr = backend.search(query, venue_qs)
             results["venues"] = vr[:8] if len(vr) > 0 else venue_qs.filter(
-                Q(name__icontains=query) | Q(description__icontains=query) | Q(city__icontains=query)
+                Q(name__icontains=query) | text_contains("description", query) | Q(city__icontains=query)
             ).distinct()[:8]
         except Exception:
             results["venues"] = venue_qs.filter(
-                Q(name__icontains=query) | Q(description__icontains=query)
+                Q(name__icontains=query) | text_contains("description", query)
             ).distinct()[:8]
 
         event_qs = Event.objects.filter(is_published=True, start_datetime__gte=timezone.now())
         try:
             er = backend.search(query, event_qs)
             results["events"] = er[:8] if len(er) > 0 else event_qs.filter(
-                Q(title__icontains=query) | Q(description__icontains=query)
+                Q(title__icontains=query) | text_contains("description", query)
             ).select_related("venue").distinct()[:8]
         except Exception:
             results["events"] = event_qs.filter(
-                Q(title__icontains=query) | Q(description__icontains=query)
+                Q(title__icontains=query) | text_contains("description", query)
             ).select_related("venue").distinct()[:8]
 
         if settings.FEATURE_COMMUNITY:

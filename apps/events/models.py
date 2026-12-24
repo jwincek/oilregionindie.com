@@ -9,6 +9,7 @@ from wagtail.fields import RichTextField
 from wagtail.search import index
 
 from apps.core.image_utils import MAX_POSTER_SIZE, optimize_upload
+from apps.core.rich_text import plain_text
 from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
@@ -249,11 +250,10 @@ class Event(index.Indexed, models.Model):
         """Render this event as a single-VEVENT iCalendar document (issue #22)."""
         from datetime import timedelta, timezone as dt_tz
         from django.utils import timezone
-        from django.utils.html import strip_tags
 
         def esc(text):
             return (str(text).replace("\\", "\\\\").replace(";", "\\;")
-                    .replace(",", "\\,").replace("\n", "\\n"))
+                    .replace(",", "\\,").replace("\r", "").replace("\n", "\\n"))
 
         def stamp(value):
             return value.astimezone(dt_tz.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -275,7 +275,7 @@ class Event(index.Indexed, models.Model):
         if self.location_display:
             lines.append(f"LOCATION:{esc(self.location_display)}")
         if self.description:
-            lines.append(f"DESCRIPTION:{esc(strip_tags(self.description)[:500])}")
+            lines.append(f"DESCRIPTION:{esc(plain_text(self.description)[:500])}")
         if self.status == self.Status.CANCELLED:
             lines.append("STATUS:CANCELLED")
         lines += ["END:VEVENT", "END:VCALENDAR"]

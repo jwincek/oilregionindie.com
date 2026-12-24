@@ -2,8 +2,7 @@
 schema.org structured data (JSON-LD) for events.
 """
 
-from django.utils.html import strip_tags
-
+from apps.core.rich_text import plain_text
 from apps.core.seo import geo_coordinates, image_url, postal_address
 from apps.core.site_url import site_url
 
@@ -25,7 +24,7 @@ def event_ld(event):
     if event.end_datetime:
         data["endDate"] = event.end_datetime.isoformat()
     if event.description:
-        data["description"] = strip_tags(event.description)[:300]
+        data["description"] = " ".join(plain_text(event.description).split())[:300]
     if event.poster_image:
         data["image"] = image_url(event.poster_image)
 

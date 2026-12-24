@@ -2,8 +2,7 @@
 schema.org structured data (JSON-LD) for venues.
 """
 
-from django.utils.html import strip_tags
-
+from apps.core.rich_text import plain_text
 from apps.core.seo import geo_coordinates, image_url, postal_address, same_as
 from apps.core.site_url import site_url
 
@@ -27,7 +26,7 @@ def venue_ld(venue):
     if venue.profile_image:
         data["image"] = image_url(venue.profile_image)
     if venue.description:
-        data["description"] = strip_tags(venue.description)[:300]
+        data["description"] = " ".join(plain_text(venue.description).split())[:300]
     same = same_as(venue)
     if same:
         data["sameAs"] = same

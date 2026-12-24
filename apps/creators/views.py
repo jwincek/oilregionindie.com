@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
+from apps.core.rich_text import text_contains
 
 from .embeds import clean_embed, fetch_embed, render_media_embed
 from .forms import CreatorProfileForm, CreatorSocialLinkForm, MediaItemForm
@@ -109,12 +110,12 @@ def directory(request):
                 creators = search_results
             else:
                 creators = creators.filter(
-                    Q(display_name__icontains=query) | Q(bio__icontains=query)
+                    Q(display_name__icontains=query) | text_contains("bio", query)
                     | Q(location__icontains=query) | Q(home_region__icontains=query)
                 )
         except Exception:
             creators = creators.filter(
-                Q(display_name__icontains=query) | Q(bio__icontains=query)
+                Q(display_name__icontains=query) | text_contains("bio", query)
                 | Q(location__icontains=query) | Q(home_region__icontains=query)
             )
     else:

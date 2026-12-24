@@ -1,4 +1,4 @@
-Your weekly digest from {{ site_name }}
+{% autoescape off %}Your weekly digest from {{ site_name }}
 ======================================
 
 Hi {{ user_profile.get_display_name }},
@@ -36,3 +36,4 @@ You're receiving this because you have email digests enabled.
 To unsubscribe, update your preferences in your account settings.
 
 {{ site_name }}
+{% endautoescape %}
