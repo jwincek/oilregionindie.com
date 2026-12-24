@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_safe
@@ -48,3 +49,9 @@ def web_manifest(request):
         },
         content_type="application/manifest+json",
     )
+
+
+@require_safe
+def get_app(request):
+    """How to install the site, or follow its events in a calendar."""
+    return render(request, "pages/get_app.html")

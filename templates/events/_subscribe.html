@@ -2,6 +2,7 @@
 Links to follow every event from a calendar app. webcal:// opens the device's
 own calendar app; Google Calendar takes the same address as a parameter.
 Put this in a "relative" row: on phones the panel lines up with the row's edge.
+Pass panel_side="left-0" where the button is on the left.
 {% endcomment %}
 {% url 'events_calendar' as calendar_path %}
 {% with host=request.get_host %}
@@ -11,7 +12,7 @@ Put this in a "relative" row: on phones the panel lines up with the row's edge.
         Subscribe
     </button>
     <div x-show="open" @click.outside="open = false" style="display: none"
-         class="absolute right-0 z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-white border border-ink-200 rounded-md shadow-lg p-4 text-sm">
+         class="absolute {{ panel_side|default:'right-0' }} z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-white border border-ink-200 rounded-md shadow-lg p-4 text-sm">
         <p class="text-ink-600 mb-3">See every event in your own calendar. New events and changes appear by themselves, usually within a day.</p>
         <ul class="space-y-2">
             <li><a href="webcal://{{ host }}{{ calendar_path }}" class="text-brand-700 underline hover:text-brand-800">Apple Calendar or Outlook</a></li>

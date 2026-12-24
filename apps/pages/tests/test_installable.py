@@ -10,6 +10,7 @@ from wagtail.images import get_image_model
 from wagtail.images.tests.utils import get_test_image_file
 
 from apps.core.theming import DEFAULT_COLORS, discover_themes, theme_colors
+from apps.creators.tests.helpers import make_user
 from apps.pages.models import SiteBranding
 
 
@@ -66,3 +67,19 @@ class ThemeColorsTest(SimpleTestCase):
 
     def test_falls_back_for_a_missing_theme(self):
         self.assertEqual(theme_colors("no-such-theme"), DEFAULT_COLORS)
+
+
+class GetAppPageTest(TestCase):
+    def test_has_steps_for_every_device_and_the_calendar(self):
+        # The script hides the others, so all of them must be in the page.
+        r = self.client.get(reverse("get_app"))
+        for text in ("Facebook, Instagram", "iPhone or iPad", "Android", "Computer", "/feeds/events.ics"):
+            self.assertContains(r, text)
+        self.assertContains(r, "js/get-app.js")
+
+    def test_linked_from_the_footer_menu_and_welcome_page(self):
+        link = f'href="{reverse("get_app")}"'
+        self.assertContains(self.client.get(reverse("events:listing")), link, count=1)
+        self.client.force_login(make_user())
+        self.assertContains(self.client.get(reverse("events:listing")), link, count=3)
+        self.assertContains(self.client.get(reverse("welcome")), link, count=4)

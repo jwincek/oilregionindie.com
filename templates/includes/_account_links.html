@@ -19,6 +19,7 @@
 <a href="{% url 'commerce:my_products' %}" class="{{ link_class }}">My Products</a>
 {% endif %}
 <a href="{% url 'preferences' %}" class="{{ link_class }}">Preferences</a>
+<a href="{% url 'get_app' %}" class="{{ link_class }}">Get the App</a>
 {% if user.is_staff %}
 <a href="{% url 'admin_dashboard' %}" class="{{ link_class }}">Dashboard</a>
 {% endif %}
