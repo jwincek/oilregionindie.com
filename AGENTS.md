@@ -52,6 +52,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 - **Gate optional features.** Links to commerce or community pages need `{% if FEATURE_COMMERCE %}` or `{% if FEATURE_COMMUNITY %}`, because their URLs do not exist when the flag is off.
 - **User-submitted text** goes through `BlockedWord.check_content()` in the form's `clean_*` method.
 - **Let templates escape.** Pass data to scripts with `json_script`, and print `x-data` values without `|safe` or `mark_safe`. Bios and descriptions need `clean_html()` and `RichTextarea` (from `apps/core/rich_text.py`) in the form; then print it with `|user_html` (from `user_text`), which keeps line breaks, not `|safe`. Media embeds go through `clean_embed()` in `apps/creators/embeds.py`, which holds the approved sites.
+- **Page any list that grows with the hub.** Use `paginate()` from `apps/core/paging.py` with `includes/_pager.html`, and fetch what each row shows with `select_related` or `prefetch_related`. `apps/hub/tests/test_long_lists.py` counts the queries: add new lists there.
 - **Everything must work without a mouse.** Controls can't wait for hover, every field needs a label tied to it, and icon-only buttons need an `aria-label`. For quiet text use `text-ink-500`; `ink-400` is only for borders. `apps/core/tests/test_accessibility.py` checks some of this.
 - **New ways for users to post or contact each other** need the limits in `apps/core/throttle.py` and, where one user reaches another, `is_blocked_between()` from `apps/core/blocks.py`.
 

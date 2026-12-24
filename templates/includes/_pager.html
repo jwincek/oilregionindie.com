@@ -1,0 +1,12 @@
+{% comment %}
+Previous and next links for a page from apps/core/paging.py. Needs page and
+label, such as label="Creators". Filters in the address are kept.
+{% endcomment %}
+{% load filter_tags %}
+{% if page.has_other_pages %}
+<nav class="flex items-center justify-between gap-4 mt-8 text-sm" aria-label="{{ label }} pages">
+    <span class="w-24">{% if page.has_previous %}<a href="{% page_url page.previous_page_number %}" rel="prev" class="inline-block py-1 text-brand-600 font-medium hover:underline">&larr; Previous</a>{% endif %}</span>
+    <span class="text-ink-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <span class="w-24 text-right">{% if page.has_next %}<a href="{% page_url page.next_page_number %}" rel="next" class="inline-block py-1 text-brand-600 font-medium hover:underline">Next &rarr;</a>{% endif %}</span>
+</nav>
+{% endif %}

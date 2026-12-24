@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
+from apps.core.paging import paginate
 from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
 
@@ -26,8 +27,10 @@ from .models import CreatorProfile, CreatorSocialLink, Discipline, Genre, MediaI
 @require_GET
 def directory(request):
     """Browsable creator directory with filtering."""
-    base = CreatorProfile.objects.filter(publish_status="published").prefetch_related(
-        "disciplines", "genres", "skills", "availabilities__availability_type"
+    base = CreatorProfile.objects.filter(
+        publish_status="published"
+    ).select_related("user").prefetch_related(
+        "disciplines", "availabilities__availability_type"
     )
 
     profile_type = request.GET.get("profile_type") or ""
@@ -107,7 +110,7 @@ def directory(request):
         from wagtail.search.backends import get_search_backend
         try:
             search_results = get_search_backend().search(query, creators)
-            if len(search_results) > 0:
+            if search_results.count():
                 creators = search_results
             else:
                 creators = creators.filter(
@@ -161,7 +164,7 @@ def directory(request):
     template = "creators/_creator_list.html" if request.htmx else "creators/directory.html"
 
     return render(request, template, {
-        "creators": creators,
+        "creators": paginate(request, creators, 24),
         "profile_type_options": profile_type_options,
         "discipline_options": discipline_options,
         "skill_options": skill_options,
@@ -233,7 +236,7 @@ def detail(request, slug):
     ).filter(
         Q(disciplines__in=creator.disciplines.all()) |
         Q(skills__in=creator.skills.all())
-    ).exclude(pk=creator.pk).distinct()[:4]
+    ).exclude(pk=creator.pk).select_related("user").prefetch_related("disciplines").distinct()[:4]
 
     return render(request, "creators/detail.html", {
         "creator": creator,

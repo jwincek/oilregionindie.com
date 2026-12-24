@@ -170,16 +170,6 @@ class VenueProfile(PublishableProfile, index.Indexed):
         return self.contacts.filter(is_public=True).order_by("sort_order")
 
     @property
-    def active_availabilities(self):
-        """Active availability flags for this venue."""
-        return (
-            self.availabilities
-            .filter(is_active=True)
-            .select_related("availability_type")
-            .order_by("availability_type__sort_order")
-        )
-
-    @property
     def is_accepting_bookings(self):
         """Quick check for the most common venue availability type."""
         return self.availabilities.filter(

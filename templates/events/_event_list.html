@@ -2,7 +2,7 @@
 
 <!-- Active filters & result count -->
 <div class="flex flex-wrap items-center gap-2 mb-4">
-    <p class="text-sm text-ink-500 mr-2">{{ events|length }} event{{ events|length|pluralize }}</p>
+    <p class="text-sm text-ink-500 mr-2">{{ events.paginator.count }} event{{ events.paginator.count|pluralize }}</p>
 
     {% if query %}
     {% url_without_param "/events/" "q" as clear_q %}
@@ -101,6 +101,7 @@
     </a>
     {% endfor %}
 </div>
+{% include "includes/_pager.html" with page=events label="Upcoming events" %}
 {% else %}
 <div class="text-center py-12 text-ink-500">
     <p class="text-lg">No upcoming events found.</p>

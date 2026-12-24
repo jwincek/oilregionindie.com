@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
+from apps.core.paging import paginate
 from apps.core.rich_text import text_contains
 from apps.core.throttle import effective_limit, too_many_recent
 
@@ -37,7 +38,7 @@ def listing(request):
     events = Event.objects.filter(
         is_published=True,
         start_datetime__gte=timezone.now(),
-    ).select_related("venue").prefetch_related("creators")
+    ).select_related("venue", "created_by")
 
     event_type = request.GET.get("type")
     if event_type:
@@ -64,7 +65,7 @@ def listing(request):
         from wagtail.search.backends import get_search_backend
         try:
             search_results = get_search_backend().search(query, events)
-            if len(search_results) > 0:
+            if search_results.count():
                 events = search_results
             else:
                 events = events.filter(
@@ -81,7 +82,7 @@ def listing(request):
     template = "events/_event_list.html" if request.htmx else "events/listing.html"
 
     return render(request, template, {
-        "events": events,
+        "events": paginate(request, events),
         "event_types": Event.EventType.choices,
         "venues": venues,
         "current_type": event_type,
@@ -261,9 +262,9 @@ def past(request):
     events = Event.objects.filter(
         is_published=True,
         start_datetime__lt=timezone.now(),
-    ).select_related("venue").order_by("-start_datetime")
+    ).select_related("venue", "created_by").order_by("-start_datetime")
 
-    return render(request, "events/past.html", {"events": events})
+    return render(request, "events/past.html", {"events": paginate(request, events)})
 
 
 @login_required

@@ -76,7 +76,7 @@ def map_view(request):
         publish_status="published",
         address__isnull=False,
         address__latitude__isnull=False,
-    ).select_related("address"):
+    ).select_related("address").prefetch_related("disciplines"):
         creator_markers.append({
             "lat": float(creator.address.latitude),
             "lng": float(creator.address.longitude),

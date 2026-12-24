@@ -251,6 +251,17 @@ class PublishableProfile(models.Model):
         ]
 
     @property
+    def active_availabilities(self):
+        """Active availability flags, using prefetched ones on lists of profiles."""
+        flags = self.availabilities.all()
+        if "availabilities" not in getattr(self, "_prefetched_objects_cache", {}):
+            flags = flags.select_related("availability_type")
+        return sorted(
+            (flag for flag in flags if flag.is_active),
+            key=lambda flag: flag.availability_type.sort_order,
+        )
+
+    @property
     def can_accept_payments(self):
         return bool(self.stripe_account_id and self.stripe_onboarded)
 
