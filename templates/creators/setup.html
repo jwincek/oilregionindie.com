@@ -31,16 +31,11 @@
         </div>
     </div>
 
-    {% if form.non_field_errors %}
-    <div class="mb-4 p-4 rounded-md bg-red-50 border border-red-200">
-        {% for error in form.non_field_errors %}
-        <p class="text-sm text-red-700">{{ error }}</p>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <form method="post" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6">
+    {# Next checks the visible step: the browser can't point out a problem in a hidden one. #}
+    <form method="post" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6"
+          @keydown.enter="if (step < totalSteps && $event.target.matches('input')) { $event.preventDefault(); if (!$event.target.id.endsWith('-search')) $refs.next.click() }">
         {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
 
         <!-- Step 1: Basics -->
         <div x-show="step === 1" x-transition>
@@ -196,8 +191,8 @@
             </div>
             <div>
                 <button type="button"
-                        x-show="step < totalSteps"
-                        @click="step++; window.scrollTo(0, 0)"
+                        x-show="step < totalSteps" x-ref="next"
+                        @click="if ([...$el.form.elements].every(field => !field.offsetParent || field.reportValidity())) { step++; window.scrollTo(0, 0) }"
                         class="bg-ink-800 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
                     Next &rarr;
                 </button>

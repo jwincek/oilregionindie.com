@@ -11,6 +11,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
+from apps.core.forms import first_error
+from apps.core.inline_forms import render_inline_form
 from apps.core.models import Notification
 from apps.core.paging import paginate
 from apps.core.rich_text import text_contains
@@ -473,7 +475,7 @@ def add_slot(request, slug):
         next_order = (event.slots.count()) * 1
         form = EventSlotForm(event=event, initial={"sort_order": next_order})
 
-    return render(request, "events/_slot_form.html", {
+    return render_inline_form(request, "events/_slot_form.html", {
         "form": form,
         "event": event,
     })
@@ -511,7 +513,7 @@ def edit_slot(request, slug, pk):
     else:
         form = EventSlotForm(instance=slot, event=event)
 
-    return render(request, "events/_slot_form.html", {
+    return render_inline_form(request, "events/_slot_form.html", {
         "form": form,
         "event": event,
         "slot": slot,
@@ -912,6 +914,8 @@ def booking_feedback(request, pk):
         fb.author = request.user
         fb.save()
         messages.success(request, "Feedback saved. Only the other party can see it.")
+    else:
+        messages.error(request, f"Your feedback wasn't saved. {first_error(form)}")
 
     return redirect("events:booking_detail", pk=booking.pk)
 

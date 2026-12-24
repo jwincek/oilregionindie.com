@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.facets import decorate_options, facet_counts
+from apps.core.inline_forms import render_inline_form
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
 from apps.core.paging import paginate
@@ -433,7 +434,7 @@ def add_media(request):
         form = MediaItemForm()
 
     if request.htmx:
-        return render(request, "creators/_media_form.html", {"form": form})
+        return render_inline_form(request, "creators/_media_form.html", {"form": form})
     return render(request, "creators/add_media.html", {"form": form})
 
 
@@ -519,7 +520,7 @@ def edit_media(request, pk):
     else:
         form = MediaItemForm(instance=item)
 
-    return render(request, "creators/_media_form.html", {
+    return render_inline_form(request, "creators/_media_form.html", {
         "form": form,
         "item": item,
     })
@@ -573,7 +574,7 @@ def add_social_link(request):
     else:
         form = CreatorSocialLinkForm()
 
-    return render(request, "creators/_social_link_form.html", {
+    return render_inline_form(request, "creators/_social_link_form.html", {
         "form": form,
         "action_url": "creators:add_social_link",
     })
@@ -597,7 +598,7 @@ def edit_social_link(request, pk):
     else:
         form = CreatorSocialLinkForm(instance=link)
 
-    return render(request, "creators/_social_link_form.html", {
+    return render_inline_form(request, "creators/_social_link_form.html", {
         "form": form,
         "action_url": "creators:edit_social_link",
         "link": link,

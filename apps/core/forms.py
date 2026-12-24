@@ -68,13 +68,22 @@ class ProfileAvailabilityForm(forms.ModelForm):
             }),
         }
 
-    def __init__(self, *args, profile_type="creator", **kwargs):
+    def __init__(self, *args, profile_type="creator", profile=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.profile = profile
         from .models import AvailabilityType
         if profile_type == "venue":
             self.fields["availability_type"].queryset = AvailabilityType.for_venues()
         else:
             self.fields["availability_type"].queryset = AvailabilityType.for_creators()
+
+    def clean_availability_type(self):
+        kind = self.cleaned_data["availability_type"]
+        if self.profile and self.profile.availabilities.filter(
+            availability_type=kind,
+        ).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("This is already on your list. Edit it there instead.")
+        return kind
 
 
 class FeedbackForm(forms.ModelForm):
@@ -128,3 +137,8 @@ class FeedbackForm(forms.ModelForm):
     def clean_window_size(self):
         size = self.cleaned_data["window_size"]
         return size if re.fullmatch(r"\d{1,5}x\d{1,5}", size) else ""
+
+
+def first_error(form):
+    """One error from an invalid form, for a view that redirects with a message."""
+    return next(iter(form.errors.values()))[0]

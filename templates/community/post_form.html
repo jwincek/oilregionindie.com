@@ -13,14 +13,7 @@
 
     <form method="post" class="bg-white rounded-lg shadow-sm p-6 space-y-6">
         {% csrf_token %}
-
-        {% if form.non_field_errors %}
-        <div class="bg-red-50 border border-red-200 rounded-lg p-3">
-            {% for error in form.non_field_errors %}
-            <p class="text-sm text-red-700">{{ error }}</p>
-            {% endfor %}
-        </div>
-        {% endif %}
+        {% include "includes/_form_errors.html" %}
 
         {% for field in form %}
         <div>

@@ -12,6 +12,7 @@
 
     <form method="post" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6 space-y-6">
         {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
 
         {% for field in form %}
         <div>

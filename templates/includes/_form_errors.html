@@ -1,0 +1,14 @@
+{% comment %}
+Every problem with a form, in one place. Include it at the top of each form as
+well as showing errors beside fields: a field can be on another step or have no
+room for its message. Usage: {% include "includes/_form_errors.html" %}
+{% endcomment %}
+{% if form.errors %}
+<div role="alert" class="mb-4 p-4 rounded-md bg-red-50 border border-red-200 text-sm text-red-700">
+    <p class="font-medium">This wasn't saved. Please fix:</p>
+    <ul class="mt-1 list-disc list-inside">
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        {% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+    </ul>
+</div>
+{% endif %}

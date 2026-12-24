@@ -1,4 +1,4 @@
-<div class="bg-white border border-ink-200 rounded-lg p-4 mt-2">
+<div data-inline-form class="bg-white border border-ink-200 rounded-lg p-4 mt-2">
     <form {% if slot %}
           hx-post="{% url 'events:edit_slot' slug=event.slug pk=slot.pk %}"
           {% else %}
@@ -8,6 +8,7 @@
           hx-swap="outerHTML"
           class="space-y-3">
         {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
 
         <!-- Creator -->
         <div>
@@ -22,7 +23,6 @@
             {{ form.guest_name }}
             {% if form.guest_name.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.guest_name.errors.0 }}</p>{% endif %}
         </div>
-        {% if form.non_field_errors %}<p class="text-xs text-red-700">{{ form.non_field_errors.0 }}</p>{% endif %}
 
         <!-- Times and area -->
         <div class="flex flex-wrap gap-3">

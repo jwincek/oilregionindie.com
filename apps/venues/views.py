@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.facets import decorate_options, facet_counts
+from apps.core.inline_forms import render_inline_form
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
 from apps.core.paging import paginate
@@ -387,7 +388,7 @@ def add_social_link(request, slug):
     else:
         form = VenueSocialLinkForm()
 
-    return render(request, "venues/_social_link_form.html", {
+    return render_inline_form(request, "venues/_social_link_form.html", {
         "form": form,
         "venue": venue,
     })
@@ -413,7 +414,7 @@ def edit_social_link(request, slug, pk):
     else:
         form = VenueSocialLinkForm(instance=link)
 
-    return render(request, "venues/_social_link_form.html", {
+    return render_inline_form(request, "venues/_social_link_form.html", {
         "form": form,
         "venue": venue,
         "link": link,
@@ -472,7 +473,7 @@ def add_contact(request, slug):
     else:
         form = VenueContactForm()
 
-    return render(request, "venues/_contact_form.html", {"form": form, "venue": venue})
+    return render_inline_form(request, "venues/_contact_form.html", {"form": form, "venue": venue})
 
 
 @login_required
@@ -492,7 +493,7 @@ def edit_contact(request, slug, pk):
     else:
         form = VenueContactForm(instance=contact)
 
-    return render(request, "venues/_contact_form.html", {"form": form, "venue": venue, "contact": contact})
+    return render_inline_form(request, "venues/_contact_form.html", {"form": form, "venue": venue, "contact": contact})
 
 
 @login_required

@@ -7,6 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .blocks import is_blocked_between
 from .forms import FeedbackForm, ProfileAvailabilityForm
+from .inline_forms import render_inline_form
 from .models import (
     Feedback, ModerationEvent, Notification, Report, UserProfile,
 )
@@ -192,7 +193,7 @@ def add_availability(request, profile_type, slug):
         return HttpResponseForbidden()
 
     if request.method == "POST":
-        form = ProfileAvailabilityForm(request.POST, profile_type=profile_type)
+        form = ProfileAvailabilityForm(request.POST, profile=profile, profile_type=profile_type)
         if form.is_valid():
             avail = form.save(commit=False)
             setattr(avail, profile_type, profile)
@@ -202,7 +203,7 @@ def add_availability(request, profile_type, slug):
     else:
         form = ProfileAvailabilityForm(profile_type=profile_type)
 
-    return render(request, "includes/_availability_form.html", {
+    return render_inline_form(request, "includes/_availability_form.html", {
         "form": form,
         "profile": profile,
         "profile_type": profile_type,
@@ -219,7 +220,8 @@ def edit_availability(request, profile_type, slug, pk):
     avail = get_object_or_404(profile.availabilities, pk=pk)
 
     if request.method == "POST":
-        form = ProfileAvailabilityForm(request.POST, instance=avail, profile_type=profile_type)
+        form = ProfileAvailabilityForm(
+            request.POST, instance=avail, profile=profile, profile_type=profile_type)
         if form.is_valid():
             form.save()
             return render(request, "includes/_availability_list.html",
@@ -227,7 +229,7 @@ def edit_availability(request, profile_type, slug, pk):
     else:
         form = ProfileAvailabilityForm(instance=avail, profile_type=profile_type)
 
-    return render(request, "includes/_availability_form.html", {
+    return render_inline_form(request, "includes/_availability_form.html", {
         "form": form,
         "profile": profile,
         "profile_type": profile_type,

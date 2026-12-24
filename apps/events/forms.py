@@ -124,11 +124,15 @@ class EventForm(forms.ModelForm):
         else:
             cleaned["ticket_price_cents"] = 0
 
+        start, end = cleaned.get("start_datetime"), cleaned.get("end_datetime")
+        if start and end and end <= start:
+            self.add_error("end_datetime", "The event has to end after it starts.")
+
         venue = cleaned.get("venue")
         location_name = (cleaned.get("location_name") or "").strip()
         if venue and location_name:
-            raise forms.ValidationError(
-                "Pick a listed venue or name a location — not both."
+            self.add_error(
+                "location_name", "Pick a listed venue or name a location — not both.",
             )
         has_address = any(
             (cleaned.get(f) or "").strip()
@@ -279,13 +283,14 @@ class EventSlotForm(forms.ModelForm):
         cleaned = super().clean()
         creator = cleaned.get("creator")
         guest = (cleaned.get("guest_name") or "").strip()
+        # Attached to a field so the database rule's own wording isn't shown too.
         if creator and guest:
-            raise forms.ValidationError(
-                "Pick a creator from the hub or enter a guest name — not both."
+            self.add_error(
+                "guest_name", "Pick a creator from the hub or enter a guest name — not both.",
             )
-        if not creator and not guest:
-            raise forms.ValidationError(
-                "Select a creator, or enter the performer's name as a guest."
+        elif not creator and not guest and "creator" not in self.errors:
+            self.add_error(
+                "creator", "Select a creator, or enter the performer's name as a guest.",
             )
         cleaned["guest_name"] = guest
         if (

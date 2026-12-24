@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from django.contrib import messages
 
+from apps.core.inline_forms import render_inline_form
 from apps.creators.models import CreatorProfile
 
 from . import stripe_service
@@ -564,7 +565,7 @@ def add_product_image(request, pk):
         next_order = product.images.count()
         form = ProductImageForm(initial={"sort_order": next_order})
 
-    return render(request, "commerce/_product_image_form.html", {
+    return render_inline_form(request, "commerce/_product_image_form.html", {
         "form": form,
         "product": product,
     })
