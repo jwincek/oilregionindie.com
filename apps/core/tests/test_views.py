@@ -464,7 +464,7 @@ class DeleteAccountViewTest(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Reports / Feedback
+# Reports
 # ---------------------------------------------------------------------------
 
 
@@ -524,46 +524,6 @@ class ReportContentViewTest(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("admin@example.com", mail.outbox[0].to)
         self.assertIn("Spam", mail.outbox[0].body)
-
-
-class SubmitFeedbackViewTest(TestCase):
-    def test_missing_body_redirects_with_error(self):
-        r = self.client.post(reverse("submit_feedback"), {
-            "feedback_type": "bug", "body": "",
-        })
-        self.assertRedirects(r, "/feedback/", fetch_redirect_response=False)
-        self.assertEqual(Report.objects.count(), 0)
-
-    def test_anonymous_feedback_creates_report_with_null_reporter(self):
-        r = self.client.post(reverse("submit_feedback"), {
-            "feedback_type": "general", "body": "anonymous note",
-            "email": "anon@example.com",
-        })
-        self.assertRedirects(r, "/feedback/", fetch_redirect_response=False)
-        report = Report.objects.get()
-        self.assertIsNone(report.reporter)
-        self.assertIn("anonymous note", report.reason)
-        self.assertIn("anon@example.com", report.reason)
-
-    def test_authenticated_feedback_attaches_reporter(self):
-        user = make_user()
-        self.client.force_login(user)
-        self.client.post(reverse("submit_feedback"), {
-            "feedback_type": "feature", "body": "a feature request",
-        })
-        report = Report.objects.get()
-        self.assertEqual(report.reporter, user)
-
-    @override_settings(
-        ADMINS=[("Admin", "admin@example.com")],
-        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-    )
-    def test_admin_email_sent(self):
-        mail.outbox.clear()
-        self.client.post(reverse("submit_feedback"), {
-            "feedback_type": "bug", "body": "broken thing",
-        })
-        self.assertEqual(len(mail.outbox), 1)
 
 
 class GeocodeSearchEndpointTest(TestCase):

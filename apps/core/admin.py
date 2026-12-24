@@ -1,9 +1,11 @@
 from django.contrib import admin
+from django.utils.html import format_html
+from django.utils.text import Truncator
 from simple_history.admin import SimpleHistoryAdmin
 
 from .models import (
-    Address, AvailabilityType, BlockedWord, ModerationEvent, Notification,
-    ProfileAvailability, Report, UserProfile,
+    Address, AvailabilityType, BlockedWord, Feedback, FeedbackTag,
+    ModerationEvent, Notification, ProfileAvailability, Report, UserProfile,
 )
 
 
@@ -106,6 +108,70 @@ class ReportAdmin(SimpleHistoryAdmin):
     def mark_action_taken(self, request, queryset):
         from django.utils import timezone
         queryset.update(status="action_taken", resolved_at=timezone.now())
+
+
+@admin.register(FeedbackTag)
+class FeedbackTagAdmin(admin.ModelAdmin):
+    list_display = ["name", "show_on_form"]
+    list_editable = ["show_on_form"]
+
+
+@admin.register(Feedback)
+class FeedbackAdmin(admin.ModelAdmin):
+    list_display = ["summary", "kind", "tag_names", "page_link", "contact", "created_at", "status"]
+    list_editable = ["status"]
+    list_filter = ["status", "kind", "tags", "version", "created_at"]
+    search_fields = ["body", "admin_notes", "page_url", "email", "reporter__email"]
+    list_select_related = ["reporter"]
+    fields = [
+        "status", "kind", "tags", "body", "contact", "page_link",
+        "browser", "window_size", "version", "created_at", "admin_notes",
+    ]
+    readonly_fields = ["body", "contact", "page_link", "browser", "window_size", "version", "created_at"]
+    filter_horizontal = ["tags"]
+    actions = ["mark_planned", "mark_done", "mark_duplicate", "mark_declined"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("tags")
+
+    @admin.display(description="Feedback")
+    def summary(self, obj):
+        return Truncator(obj.body).chars(80)
+
+    @admin.display(description="Tags")
+    def tag_names(self, obj):
+        return ", ".join(tag.name for tag in obj.tags.all())
+
+    @admin.display(description="Page")
+    def page_link(self, obj):
+        if not obj.page_url:
+            return "-"
+        return format_html('<a href="{}">{}</a>', obj.page_url, Truncator(obj.page_url).chars(60))
+
+    def _set_status(self, request, queryset, status):
+        for feedback in queryset:
+            feedback.status = status
+            feedback.save()
+        self.message_user(request, f"Updated {len(queryset)}.")
+
+    @admin.action(description="Mark as planned")
+    def mark_planned(self, request, queryset):
+        self._set_status(request, queryset, Feedback.Status.PLANNED)
+
+    @admin.action(description="Mark as done")
+    def mark_done(self, request, queryset):
+        self._set_status(request, queryset, Feedback.Status.DONE)
+
+    @admin.action(description="Mark as duplicate")
+    def mark_duplicate(self, request, queryset):
+        self._set_status(request, queryset, Feedback.Status.DUPLICATE)
+
+    @admin.action(description="Mark as not planned")
+    def mark_declined(self, request, queryset):
+        self._set_status(request, queryset, Feedback.Status.DECLINED)
 
 
 @admin.register(BlockedWord)

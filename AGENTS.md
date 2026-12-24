@@ -23,7 +23,7 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 
 | Path | Owns |
 |---|---|
-| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`), moderation, theming |
+| `apps/core` | Shared models (`Address`, `PublishableProfile`, `UserProfile`, `Notification`, `Report`, `Feedback`), moderation, theming |
 | `apps/creators`, `apps/venues` | Profiles and directories |
 | `apps/events` | Events, lineups, RSVPs, booking requests |
 | `apps/commerce` | Products, orders, Stripe Connect (behind `FEATURE_COMMERCE`) |

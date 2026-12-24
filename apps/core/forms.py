@@ -1,9 +1,12 @@
+import re
+
 import httpx
 from allauth.account.forms import SignupForm
 from django import forms
 from django.conf import settings
+from django.utils.http import url_has_allowed_host_and_scheme
 
-from .models import ProfileAvailability
+from .models import Feedback, FeedbackTag, ProfileAvailability
 
 
 class TurnstileSignupForm(SignupForm):
@@ -72,3 +75,56 @@ class ProfileAvailabilityForm(forms.ModelForm):
             self.fields["availability_type"].queryset = AvailabilityType.for_venues()
         else:
             self.fields["availability_type"].queryset = AvailabilityType.for_creators()
+
+
+class FeedbackForm(forms.ModelForm):
+    """
+    Feedback about the site. Only admins read it, so it skips the blocked word
+    list: a bug report may need to quote one.
+    """
+
+    # Named feedback_type since before this form, in themes' copies too.
+    feedback_type = forms.ChoiceField(
+        label="What kind of feedback?", choices=Feedback.Kind.choices, required=False,
+    )
+
+    class Meta:
+        model = Feedback
+        fields = ["body", "tags", "email", "page_url", "window_size"]
+        labels = {
+            "body": "What were you trying to do, and what happened?",
+            "tags": "What is it about? (optional)",
+            "email": "Email (optional)",
+        }
+        widgets = {
+            "body": forms.Textarea(attrs={"rows": 4, "class": "form-textarea w-full text-sm rounded-md border-ink-400"}),
+            "tags": forms.CheckboxSelectMultiple(),
+            "email": forms.EmailInput(attrs={
+                "class": "form-input w-full text-sm rounded-md border-ink-400",
+                "placeholder": "So we can follow up if needed",
+            }),
+        }
+        error_messages = {"body": {"required": "Please describe your feedback."}}
+
+    def __init__(self, *args, user=None, **kwargs):
+        # Its own ids, because it opens on pages that have other forms.
+        kwargs.setdefault("auto_id", "feedback_%s")
+        super().__init__(*args, **kwargs)
+        self.fields["feedback_type"].widget.attrs["class"] = "form-select w-full text-sm rounded-md border-ink-400"
+        self.fields["tags"].queryset = FeedbackTag.objects.filter(show_on_form=True)
+        if user is not None and user.is_authenticated:
+            del self.fields["email"]
+        # Filled in by the page, not the person: a bad value must not stop them.
+        for name in ("page_url", "window_size"):
+            self.fields[name] = forms.CharField(required=False)
+
+    def clean_page_url(self):
+        # Admins will click this, so keep only paths on this site.
+        path = self.cleaned_data["page_url"]
+        if path.startswith("/") and url_has_allowed_host_and_scheme(path, allowed_hosts=None):
+            return path[:500]
+        return ""
+
+    def clean_window_size(self):
+        size = self.cleaned_data["window_size"]
+        return size if re.fullmatch(r"\d{1,5}x\d{1,5}", size) else ""

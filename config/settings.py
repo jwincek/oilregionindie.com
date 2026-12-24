@@ -22,6 +22,11 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 SOFT_LAUNCH = env.bool("SOFT_LAUNCH", default=False)
+# A "Give feedback" button on every page. On during soft launch unless set.
+FEEDBACK_BUTTON = env.bool("FEEDBACK_BUTTON", default=SOFT_LAUNCH)
+# The release being run, recorded with feedback. Also picks the image in
+# docker-compose.release.yml.
+HUB_VERSION = env("HUB_VERSION", default="")
 
 # Feature toggles — disable optional surfaces for deployments that don't
 # need them. Apps stay in INSTALLED_APPS (migrations preserved); these

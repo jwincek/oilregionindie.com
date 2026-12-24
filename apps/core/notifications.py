@@ -1,5 +1,5 @@
 """
-Emails and in-app notifications about profile review.
+Emails and in-app notifications about profile review and feedback.
 """
 
 from django.conf import settings
@@ -88,5 +88,35 @@ def notify_profile_approved(profile):
         ),
         from_email=None,
         recipient_list=[profile.user.email],
+        fail_silently=True,
+    )
+
+
+def notify_admin_feedback(feedback):
+    """Email the admins a new piece of feedback, with links to act on it."""
+    admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]
+    if not admin_emails:
+        return
+
+    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
+    tags = ", ".join(tag.name for tag in feedback.tags.all())
+    details = [
+        ("From", feedback.contact or "anonymous"),
+        ("Tags", tags),
+        ("Page", site_url(feedback.page_url) if feedback.page_url else ""),
+        ("Browser", feedback.browser),
+        ("Window", feedback.window_size),
+        ("Version", feedback.version),
+    ]
+    admin_path = reverse("admin:core_feedback_change", args=[feedback.pk])
+    send_mail(
+        subject=f"[{site_name}] Feedback: {feedback.get_kind_display()}",
+        message=(
+            f"{feedback.body}\n\n"
+            + "".join(f"{label}: {value}\n" for label, value in details if value)
+            + f"\nSort or answer it:\n  {site_url(admin_path)}"
+        ),
+        from_email=None,
+        recipient_list=admin_emails,
         fail_silently=True,
     )

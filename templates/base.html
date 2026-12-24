@@ -140,6 +140,8 @@
 
     {% include "includes/footer.html" %}
 
+    {% block feedback_button %}{% if FEEDBACK_BUTTON %}{% include "includes/_feedback_button.html" %}{% endif %}{% endblock %}
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>

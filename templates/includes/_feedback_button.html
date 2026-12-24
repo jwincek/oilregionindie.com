@@ -1,0 +1,21 @@
+{% comment %}
+"Give feedback" on every page, while FEEDBACK_BUTTON is on. It opens over the
+page and posts with HTMX, so nothing typed elsewhere on the page is lost. The
+form loads when first opened, and again after one has been sent.
+z-[1001] keeps it above the map's own controls, which use 1000.
+{% endcomment %}
+<div x-data="{ open: false }" @keydown.escape="open = false; $refs.toggle.focus()"
+     class="fixed bottom-4 right-4 z-[1001] flex flex-col items-end gap-2 print:hidden">
+    <div x-show="open" x-cloak style="display: none" role="dialog" aria-label="Give feedback"
+         class="w-80 max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto bg-white border border-ink-200 rounded-lg shadow-lg p-4">
+        <div id="feedback-panel">
+            <p class="text-sm text-ink-500">Loading&hellip; If nothing appears, <a href="/feedback/" class="underline">use the feedback page</a>.</p>
+        </div>
+    </div>
+    <button type="button" x-ref="toggle" @click="open = !open" :aria-expanded="open"
+            hx-get="{% url 'submit_feedback' %}" hx-target="#feedback-panel"
+            hx-trigger="click[!document.querySelector('#feedback-panel form')]"
+            class="bg-ink-800 text-white text-sm font-medium px-4 py-2 rounded-full shadow-lg border border-ink-600 hover:bg-ink-700 transition">
+        <span x-text="open ? 'Close' : 'Give feedback'">Give feedback</span>
+    </button>
+</div>

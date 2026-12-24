@@ -1,7 +1,9 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags %}
+{% load feedback_tags wagtailcore_tags wagtailimages_tags %}
 
 {% block title %}{{ page.title }} — {{ SITE_NAME }}{% endblock %}
+
+{% block feedback_button %}{% if page.slug != "feedback" %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
 {% if page.header_image %}
@@ -46,36 +48,9 @@
 
     <div class="mt-8 bg-white rounded-lg shadow-sm p-6">
         <h2 class="text-lg font-semibold text-ink-800 mb-4">Send Feedback</h2>
+        {% feedback_form as form %}
         <form method="post" action="{% url 'submit_feedback' %}" class="space-y-4">
-            {% csrf_token %}
-            <div>
-                <label class="block text-sm font-medium text-ink-700 mb-1">Type</label>
-                <select name="feedback_type" class="form-select w-full text-sm rounded-md border-ink-400">
-                    <option value="bug">Bug Report</option>
-                    <option value="feature">Feature Request</option>
-                    <option value="general" selected>General Feedback</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-ink-700 mb-1">Your Feedback</label>
-                <textarea name="body" required rows="5"
-                          class="form-textarea w-full text-sm rounded-md border-ink-400"
-                          placeholder="Describe the bug, feature idea, or feedback..."></textarea>
-            </div>
-            {% if not request.user.is_authenticated %}
-            <div>
-                <label class="block text-sm font-medium text-ink-700 mb-1">Email (optional)</label>
-                <input type="email" name="email"
-                       class="form-input w-full text-sm rounded-md border-ink-400"
-                       placeholder="So we can follow up if needed">
-            </div>
-            {% endif %}
-            <div class="flex justify-end">
-                <button type="submit"
-                        class="bg-ink-800 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
-                    Submit
-                </button>
-            </div>
+            {% include "core/_feedback_fields.html" %}
         </form>
     </div>
     {% endif %}

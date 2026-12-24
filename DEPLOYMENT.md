@@ -371,6 +371,16 @@ Verify tasks are running:
 docker compose -f docker-compose.prod.yml exec web python manage.py shell -c "from django_q.models import Schedule; print(Schedule.objects.values_list('name', 'next_run'))"
 ```
 
+### Feedback from Testers
+
+While `SOFT_LAUNCH` is on, every page has a **Give feedback** button. It records the page, browser, window size, and `HUB_VERSION` along with the message. Set `FEEDBACK_BUTTON=False` to hide it, or `FEEDBACK_BUTTON=True` to keep it after soft launch.
+
+- **Read and sort it** in Django admin under **Core → Feedback**. You can filter by status, kind, tag, and version. New messages also appear on `/dashboard/` and go to `DJANGO_ADMINS` by email.
+- **Change the tags** under **Core → Feedback tags**. Turn off "Show on form" for tags only admins should use.
+- **Set `HUB_VERSION` on Coolify too**, so you can tell which release each message is about.
+
+Feedback can contain personal details, so leave those out if you copy it to a public issue. Closed feedback is deleted after `RESOLVED_REPORT_RETENTION_DAYS` (365 by default).
+
 ### Turning Off Soft Launch
 
 When you're ready to remove the demo banner and badges:
