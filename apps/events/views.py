@@ -703,6 +703,8 @@ def booking_respond(request, pk):
 
         booking.save(update_fields=["status", "response_message", "responded_at", "updated_at"])
         notify_booking_status_changed(booking)
+    else:
+        messages.error(request, "Your answer wasn't saved. Please choose Accept or Decline.")
 
     return redirect("events:booking_detail", pk=booking.pk)
 

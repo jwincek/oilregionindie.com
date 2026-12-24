@@ -1,6 +1,7 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
+from apps.core.admin import TellOwnerWhenApproved
 from apps.core.models import ProfileAvailability
 
 from .models import Amenity, VenueArea, VenueContact, VenueProfile, VenueSocialLink
@@ -41,7 +42,7 @@ class VenueAvailabilityInline(admin.TabularInline):
 
 
 @admin.register(VenueProfile)
-class VenueProfileAdmin(SimpleHistoryAdmin):
+class VenueProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
     list_display = ["name", "venue_type", "city", "state", "publish_status", "claimed", "created_at"]
 
     @admin.display(boolean=True, description="Claimed")
