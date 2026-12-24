@@ -1,12 +1,40 @@
 """
-RSS feeds for the Oil Region Creative Hub.
+RSS feeds, and the calendar of events people can subscribe to.
 """
+
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.syndication.views import Feed
+from django.http import HttpResponse
 from django.utils import timezone
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_safe
 
+from apps.core.site_url import site_url
+from apps.events.ics import calendar_text
 from apps.events.models import Event
+
+# A subscribed calendar drops whatever the feed drops, so keep recent events
+# in it for people looking back at what they went to.
+CALENDAR_PAST_DAYS = 30
+
+
+@require_safe
+@cache_control(public=True, max_age=3600)
+def events_calendar(request):
+    """Every upcoming event, for calendar apps to check regularly."""
+    from apps.pages.models import SiteBranding
+
+    events = Event.objects.filter(
+        is_published=True,
+        start_datetime__gte=timezone.now() - timedelta(days=CALENDAR_PAST_DAYS),
+    ).select_related("venue")
+    site_name = SiteBranding.load(request_or_site=request).site_name or settings.WAGTAIL_SITE_NAME
+    return HttpResponse(
+        calendar_text(events, site_url(""), name=f"{site_name} events"),
+        content_type="text/calendar; charset=utf-8",
+    )
 
 
 class UpcomingEventsFeed(Feed):

@@ -1206,6 +1206,9 @@ class Command(BaseCommand):
                     "<p><b>Is there a calendar view?</b><br>"
                     "Yes. From the events listing, click \"Calendar View\" to see a monthly grid "
                     "with events on their dates. Navigate between months with the arrows.</p>"
+                    "<p><b>Can I see events in my own calendar?</b><br>"
+                    "Yes. Click \"Subscribe\" on the events listing or calendar, and choose your calendar app. "
+                    "New events and changes then appear there by themselves, usually within a day.</p>"
                 )),
                 ("heading", "Booking Requests"),
                 ("paragraph", (
