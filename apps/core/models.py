@@ -388,6 +388,7 @@ class Notification(models.Model):
         BOOKING = "booking", "Booking Update"
         PROFILE_APPROVED = "profile_approved", "Profile Approved"
         EVENT = "event", "Event Update"
+        SALE = "sale", "New Sale"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     recipient = models.ForeignKey(

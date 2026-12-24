@@ -93,8 +93,8 @@ class CreateProductViewTest(TestCase):
             "product_type": Product.ProductType.DIGITAL_MUSIC,
             "price_dollars": "10.00",
             "shipping_dollars": "0",
-            "is_active": "on",
             "is_digital": "on",
+            "file": SimpleUploadedFile("song.mp3", b"audio"),
         })
         self.assertRedirects(r, reverse("commerce:my_products"))
         product = Product.objects.get(title="New Album")
@@ -434,7 +434,7 @@ class BadInputTest(TestCase):
 
     def test_long_tracking_number_is_shortened(self):
         product = make_product(creator=self.creator)
-        item = make_order_item(make_order(), product)
+        item = make_order_item(make_order(status=Order.Status.PAID), product)
         self.client.post(reverse("commerce:mark_shipped", kwargs={"item_pk": item.pk}),
                          {"tracking_number": "1" * 400})
         item.refresh_from_db()

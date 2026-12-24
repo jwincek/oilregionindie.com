@@ -5,3 +5,10 @@ class CommerceConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.commerce"
     verbose_name = "Commerce"
+
+    def ready(self):
+        from apps.core.account_deletion import register_deletion_check
+
+        from .models import unshipped_sales_problem
+
+        register_deletion_check(unshipped_sales_problem)

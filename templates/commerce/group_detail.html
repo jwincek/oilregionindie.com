@@ -45,20 +45,17 @@
             </div>
             {% endif %}
 
-            {% if group.creator.can_accept_payments %}
-            <form method="post" action="{% url 'commerce:create_checkout' product_id=group.pk %}">
-                {% csrf_token %}
-                <input type="hidden" name="quantity" value="1">
-                <button type="submit"
-                        class="w-full bg-ink-800 text-white py-3 rounded-md font-medium hover:bg-ink-700 transition">
-                    {% if group.is_set %}
-                    Buy Set — {{ group.bundle_price_display }}
-                    {% else %}
-                    Buy All — {{ group.bundle_price_display }}
-                    {% endif %}
-                </button>
-            </form>
-            {% endif %}
+            {# Checkout handles one product at a time, so a group can't be bought in one go yet. #}
+            <p class="text-sm text-ink-600 py-3 px-4 bg-ink-50 rounded-md">
+                {% if group.is_set %}
+                This set can't be bought online yet. Contact
+                <a href="{{ group.creator.get_absolute_url }}" class="text-brand-600 underline">{{ group.creator.display_name }}</a>
+                to buy it.
+                {% else %}
+                Buy the items below one at a time. To buy them all at the group price, contact
+                <a href="{{ group.creator.get_absolute_url }}" class="text-brand-600 underline">{{ group.creator.display_name }}</a>.
+                {% endif %}
+            </p>
         </div>
     </div>
 
