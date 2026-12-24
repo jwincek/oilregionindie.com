@@ -4,8 +4,11 @@ Emails and in-app notifications about bookings, events, and lineups.
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.urls import reverse
 
+from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
+from apps.core.site_url import site_url
 
 
 def notify_booking_status_changed(booking):
@@ -162,9 +165,99 @@ def notify_lineup_change(slot, verb, actor=None):
         "removed": f'You’ve been removed from the lineup for "{slot.event.title}"',
         "cancelled": f'Your slot at "{slot.event.title}" was cancelled',
     }
+    if slot.status == "pending":
+        messages["added"] += ". Please confirm, or take yourself off."
     Notification.objects.create(
         recipient=slot.creator.user,
         notification_type=Notification.NotificationType.EVENT,
         message=messages[verb],
         url=slot.event.get_absolute_url(),
+    )
+
+
+def _tell(user, message, url):
+    Notification.objects.create(
+        recipient=user,
+        notification_type=Notification.NotificationType.EVENT,
+        message=message[:500],
+        url=url,
+    )
+
+
+def notify_slot_answered(slot, confirmed, actor):
+    """Tell the organizer whether a performer confirmed or came off the bill."""
+    organizer = slot.event.created_by
+    if organizer == actor:
+        return
+    answer = "confirmed their slot at" if confirmed else "took themselves off the lineup for"
+    _tell(organizer, f'{slot.performer_name} {answer} "{slot.event.title}"',
+          slot.event.get_absolute_url())
+
+
+def notify_venue_listed(event, actor):
+    """
+    Tell a venue that someone else listed an event there, so it can object.
+    Once per event, however often it is unpublished and published again.
+    """
+    venue = event.venue
+    if not venue or not venue.user or venue.can_be_edited_by(actor):
+        return
+    if is_blocked_between(actor, venue.user):
+        return
+    message = (
+        f'"{event.title}" was listed at {venue.name}. '
+        "If that's wrong, you can remove it from your page."
+    )
+    url = event.get_absolute_url()
+    if not Notification.objects.filter(
+        recipient=venue.user, url=url, message__contains=f"was listed at {venue.name}",
+    ).exists():
+        _tell(venue.user, message, url)
+
+
+def notify_removed_by_venue(event, venue):
+    """Tell the organizer, and anyone who planned to come."""
+    url = event.get_absolute_url()
+    _tell(
+        event.created_by,
+        f'{venue.name} removed "{event.title}" from its page. Edit the event to choose another place.',
+        url,
+    )
+    for user in _event_notify_users(event) - {event.created_by}:
+        _tell(user, f'"{event.title}" is no longer at {venue.name}. Check back for a new location.', url)
+
+
+def notify_event_approved(event):
+    _tell(event.created_by, f'"{event.title}" was approved and is now public', event.get_absolute_url())
+
+
+def notify_event_returned(event):
+    _tell(
+        event.created_by,
+        f'"{event.title}" wasn\'t approved, so it is a draft again. Contact us if you have questions.',
+        event.get_absolute_url(),
+    )
+
+
+def notify_admin_event_waiting(event):
+    """Email the admins that a new account's event needs a look."""
+    admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]
+    if not admin_emails:
+        return
+    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
+    admin_path = reverse("admin:events_event_change", args=[event.pk])
+    title = " ".join(event.title.split())
+    send_mail(
+        subject=f"[{site_name}] Event waiting for approval: {title}",
+        message=(
+            f"A new account published an event. It stays hidden until you approve it.\n\n"
+            f"Title: {title}\n"
+            f"Place: {event.location_display or '(none)'}\n"
+            f"Submitted by: {event.created_by.email}\n\n"
+            f"See it: {site_url(event.get_absolute_url())}\n"
+            f"Approve it: {site_url(admin_path)}"
+        ),
+        from_email=None,
+        recipient_list=admin_emails,
+        fail_silently=True,
     )

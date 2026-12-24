@@ -14,13 +14,30 @@
     {% if can_edit %}
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 bg-white rounded-lg shadow-sm text-sm">
         <span class="text-ink-600">
-            {% if event.is_published %}You can manage this event.{% else %}<strong>Draft.</strong> Only its organizers can see this page.{% endif %}
+            {% if event.is_published %}You can manage this event.{% elif event.awaiting_review %}<strong>Waiting for approval.</strong> We check the first event from each new account.{% else %}<strong>Draft.</strong> Only its organizers can see this page.{% endif %}
         </span>
         <span class="flex gap-4">
             <a href="{% url 'events:my_events' %}" class="text-brand-600 font-medium hover:underline">My events</a>
             <a href="{% url 'events:edit' event.slug %}" class="text-brand-600 font-medium hover:underline">Edit</a>
             <a href="{% url 'events:duplicate' event.slug %}" class="text-brand-600 font-medium hover:underline">Duplicate</a>
         </span>
+    </div>
+    {% elif not event.is_published %}
+    <p class="mb-4 p-3 bg-white rounded-lg shadow-sm text-sm text-ink-600"><strong>Not public yet.</strong> Only its organizers, performers and site admins can see this page.</p>
+    {% endif %}
+    {% for slot in my_slots %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 bg-white rounded-lg shadow-sm text-sm">
+        {% include "events/_slot_answer.html" %}
+    </div>
+    {% endfor %}
+    {% if can_remove_from_venue %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 bg-white rounded-lg shadow-sm text-sm">
+        <span class="text-ink-600">Someone listed this event at {{ event.venue.name }}.</span>
+        <form method="post" action="{% url 'events:remove_from_venue' event.slug %}"
+              onsubmit="return confirm('Remove this event from your venue? It can\'t be listed there again.')">
+            {% csrf_token %}
+            <button type="submit" class="text-red-600 font-medium hover:underline">Remove from venue</button>
+        </form>
     </div>
     {% endif %}
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">
@@ -94,6 +111,10 @@
                         Join Stream
                     </a>
                     {% endif %}
+                    {% endif %}
+                    {% if event.removed_by_venue_id and not event.location_display %}
+                    <p class="text-sm font-medium text-ink-600">Location</p>
+                    <p class="text-ink-800">To be confirmed</p>
                     {% endif %}
                     {% if event.previous_location %}
                     <p class="text-xs text-blue-700 mt-1">Moved from {{ event.previous_location }}</p>

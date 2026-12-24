@@ -114,7 +114,8 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 - Event creation wizard with conditional fields (free/paid, virtual/in-person)
 - Monthly calendar view alongside list view
 - A calendar of all upcoming events that people can subscribe to from their own calendar app
-- Event lineup management with HTMX add/edit/delete
+- Event lineup management with HTMX add/edit/delete; performers confirm their own slots
+- Venues are told when someone lists an event there, and can remove it from their page
 - Venue and cost filtering
 - Past events archive with toggle on profile pages
 
@@ -150,6 +151,7 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 
 ### Moderation & Safety
 - Report button on profiles, events, community posts and replies, endorsements, and products
+- Admin approval for the first event from a brand-new account
 - Word filter on all user-submitted content
 - Bleach HTML sanitization on all rich text fields
 - User suspension, which signs the person out and hides their profiles, events, and posts until it is lifted

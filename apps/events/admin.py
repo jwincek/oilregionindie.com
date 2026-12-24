@@ -1,10 +1,11 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from simple_history.admin import SimpleHistoryAdmin
 
 from .models import (
     BookingFeedback, BookingRequest, Endorsement, Event, EventRSVP,
     EventSeries, EventSlot, EventView,
 )
+from .publishing import announce_approval, approve, return_to_draft
 
 
 class SeriesEventInline(admin.TabularInline):
@@ -47,19 +48,41 @@ class EventSlotInline(admin.TabularInline):
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    list_display = ["title", "event_type", "venue", "start_datetime", "is_free", "is_published"]
-    list_filter = ["is_published", "event_type", "series", "is_free", "is_virtual", "start_datetime"]
+    list_display = ["title", "event_type", "venue", "start_datetime", "is_free", "is_published", "awaiting_review"]
+    list_filter = ["awaiting_review", "is_published", "event_type", "series", "is_free", "is_virtual", "start_datetime"]
     search_fields = ["title", "description"]
     prepopulated_fields = {"slug": ("title",)}
     autocomplete_fields = ["venue", "organizing_creator", "organizing_venue"]
     inlines = [EventSlotInline]
     date_hierarchy = "start_datetime"
     exclude = ["created_by"]
+    readonly_fields = ["awaiting_review", "removed_by_venue"]
+    actions = ["approve_events", "return_events"]
 
     def save_model(self, request, obj, form, change):
         if not change:  # Only set on creation, not on edit
             obj.created_by = request.user
+        was_waiting = obj.awaiting_review
         super().save_model(request, obj, form, change)
+        if was_waiting and obj.is_published:
+            announce_approval(obj)
+
+    @admin.action(description="Approve events that are waiting", permissions=["change"])
+    def approve_events(self, request, queryset):
+        self._answer(request, queryset, approve, "approved")
+
+    @admin.action(description="Return waiting events to draft", permissions=["change"])
+    def return_events(self, request, queryset):
+        self._answer(request, queryset, return_to_draft, "returned to draft")
+
+    def _answer(self, request, queryset, act, done):
+        waiting = list(queryset.filter(awaiting_review=True))
+        for event in waiting:
+            act(event)
+        self.message_user(
+            request, f"{len(waiting)} event(s) {done}.",
+            messages.SUCCESS if waiting else messages.WARNING,
+        )
 
 
 @admin.register(BookingRequest)

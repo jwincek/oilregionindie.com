@@ -57,6 +57,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 ## Traps
 
 - **Suspended people's content must stay hidden.** List posts with `CommunityPost.visible()`, endorsements with `Endorsement.visible()`, and only published profiles and events. A new kind of member content needs the same, plus a report button. Suspend through `set_suspended()` in `apps/core/suspension.py`: setting `is_suspended` alone hides only posts and endorsements.
+- **Publishing an event goes through `Publication`** in `apps/events/publishing.py`. A view that sets `is_published` itself skips the review of new accounts' first events and the notice to the venue.
 - **Seeded pages live in two places.** Editing page content in `apps/creators/management/commands/seed_data.py` affects only fresh databases. Existing pages must be synced separately: see `.claude/skills/sync-seeded-pages/SKILL.md`.
 - **Account deletion must erase history.** `django-simple-history` rows survive `user.delete()`; `purge_user_history` in `apps/core/tasks.py` removes them. It matches users by field name (`user_fields`), so if a model with history points to a user through a new field name, add that name there.
 - **`ModerationEvent` is the durable safety record.** Pruning and account deletion leave it alone on purpose.

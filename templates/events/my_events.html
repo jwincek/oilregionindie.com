@@ -10,6 +10,19 @@
            class="bg-brand-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-brand-700 transition">Create Event</a>
     </div>
 
+    {% if slot_requests %}
+    <section class="mb-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Are you playing?</h2>
+        <ul class="space-y-3">
+            {% for slot in slot_requests %}
+            <li class="bg-white rounded-lg shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+                {% include "events/_slot_answer.html" with event=slot.event show_event=True %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
     {% if drafts %}
     <section class="mb-8">
         <h2 class="text-lg font-semibold text-ink-700">Drafts</h2>
@@ -44,7 +57,7 @@
     </section>
     {% endif %}
 
-    {% if not drafts and not upcoming and not past_page.object_list %}
+    {% if not slot_requests and not drafts and not upcoming and not past_page.object_list %}
     <p class="text-center py-12 text-ink-500">You haven't created any events yet.</p>
     {% endif %}
 </div>
