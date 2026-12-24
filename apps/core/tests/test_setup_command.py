@@ -17,11 +17,16 @@ the wizard writes to throwaway .env files rather than the project's
 real one.
 """
 
+import os
 import shutil
+import sqlite3
+import subprocess
+import sys
 import tempfile
+from contextlib import closing
 from io import StringIO
 from pathlib import Path
-from unittest import mock
+from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -430,3 +435,55 @@ class BootstrapSectionTest(TestCase):
     def test_all_no_runs_nothing(self):
         mock_call = self._run_bootstrap(confirm_value=False)
         self.assertEqual(mock_call.call_args_list, [])
+
+
+@skipUnless(hasattr(os, "openpty"), "needs a terminal")
+class FirstRunTest(SimpleTestCase):
+    """The wizard as a newcomer runs it: a fresh copy with no .env."""
+
+    def run_setup(self, answers, *flags):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        repo = Path(__file__).resolve().parents[3]
+        shutil.copy(repo / "manage.py", root)
+        for name in ("apps", "config", "templates", "static", "themes"):
+            (root / name).symlink_to(repo / name)
+        # config/settings.py finds the project through its own path.
+        (root / "config").unlink()
+        shutil.copytree(repo / "config", root / "config")
+        env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "SYSTEMROOT")}
+        # A real terminal, because the wizard's second process reads on from
+        # the first one's keyboard. A pipe would be drained by the first.
+        keyboard, terminal = os.openpty()
+        self.addCleanup(os.close, keyboard)
+        os.write(keyboard, answers.encode())
+        with open(terminal) as stdin:
+            result = subprocess.run(
+                [sys.executable, "manage.py", "setup", *flags], cwd=root, env=env,
+                stdin=stdin, capture_output=True, text=True, timeout=120,
+            )
+        return root, result
+
+    def test_works_without_env_and_uses_the_answers(self):
+        # No superuser: createsuperuser needs a real terminal.
+        prompts = {"Site name": "Marker Hub", "DATABASE_URL": "sqlite:///chosen.sqlite3"}
+        infra = ["", "", "", "", "", "", prompts["DATABASE_URL"], "", "n", "n", "n", "n", "y"]
+        rest = ["y", prompts["Site name"], "", "", "", "", "", "n", "n", "n"]
+        root, result = self.run_setup("\n".join(infra + rest) + "\n")
+        self.assertEqual(result.returncode, 0, result.stdout[-1500:] + result.stderr[-1500:])
+        self.assertIn("SiteBranding updated", result.stdout)
+        env = (root / ".env").read_text()
+        self.assertIn("DJANGO_DEBUG=True", env)
+        self.assertNotIn("only-while-setup-runs", env)
+        self.assertFalse((root / "db.sqlite3").exists())
+        with closing(sqlite3.connect(root / "chosen.sqlite3")) as db:
+            self.assertEqual(
+                db.execute("select site_name from pages_sitebranding").fetchall(),
+                [("Marker Hub",)],
+            )
+
+    def test_stops_if_env_is_not_written(self):
+        root, result = self.run_setup("\n" * 12 + "n\n")
+        self.assertEqual(result.returncode, 0, result.stderr[-1500:])
+        self.assertIn("setup stopped here", result.stdout)
+        self.assertFalse((root / ".env").exists())

@@ -6,8 +6,10 @@ In production, write .env by hand: see DEPLOYMENT.md section 2.
 Walks through three sections:
   - Infrastructure  → writes .env (database, secret key, email, Stripe, …)
   - Branding        → writes the SiteBranding model (site name, footer copy, …)
-  - Bootstrap       → runs migrate, optionally creates a superuser, seeds
-                      starter pages, and registers Django Q schedules.
+  - Bootstrap       → optionally creates a superuser, seeds starter pages,
+                      and registers Django Q schedules.
+
+Migrations run before Branding, which needs the database tables.
 
 Idempotent: re-running shows current values as defaults; pressing Enter past
 any prompt keeps the existing value. Backs up .env to .env.backup before
@@ -20,14 +22,17 @@ Usage:
 """
 
 import getpass
+import os
 import re
 import secrets
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 from django.conf import settings
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 
 _KV_RE = re.compile(r"^([A-Z][A-Z0-9_]*)=(.*)$")
@@ -54,6 +59,9 @@ class EnvFile:
         if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ('"', "'"):
             raw = raw[1:-1]
         return raw
+
+    def values(self) -> dict[str, str]:
+        return {key: self.get(key) for key in self._index}
 
     def set(self, key: str, value: str) -> None:
         formatted = self._format(value)
@@ -128,13 +136,37 @@ class Command(BaseCommand):
         self.stdout.write("Press Enter to keep the [bracketed] default. Ctrl-C to abort.\n")
 
         if not opts["skip_infrastructure"]:
-            self._infrastructure()
+            wrote = self._infrastructure()
+            if wrote and not (opts["skip_branding"] and opts["skip_bootstrap"]):
+                return self._continue_with_new_settings(opts)
+            if not (Path(settings.BASE_DIR) / ".env").exists():
+                self.stdout.write("Nothing else can run without .env, so setup stopped here.")
+                return
+        if not opts["skip_bootstrap"]:
+            self._migrate()
         if not opts["skip_branding"]:
             self._branding()
         if not opts["skip_bootstrap"]:
             self._bootstrap()
 
         self.stdout.write(self.style.SUCCESS("\nSetup complete.\n"))
+
+    def _continue_with_new_settings(self, opts):
+        """
+        Run the other sections in a new process. This one started with the
+        old settings, so it could fill the wrong database.
+        """
+        command = [sys.executable, str(Path(settings.BASE_DIR) / "manage.py"),
+                   "setup", "--skip-infrastructure"]
+        command += [f"--{name.replace('_', '-')}"
+                    for name in ("skip_branding", "skip_bootstrap") if opts[name]]
+        new = EnvFile(Path(settings.BASE_DIR) / ".env").values()
+        self.stdout.flush()
+        if subprocess.run(command, env={**os.environ, **new}).returncode:
+            raise CommandError(
+                "Setup stopped early. Fix the problem above, then run it again: "
+                "your answers so far are in .env."
+            )
 
     # ------------------------------------------------------------------ infra
     def _infrastructure(self):
@@ -150,7 +182,7 @@ class Command(BaseCommand):
             env.set("DJANGO_SECRET_KEY", secrets.token_urlsafe(50))
 
         # Core flags
-        debug_default = env.get("DJANGO_DEBUG", "False").lower() in ("true", "1", "yes")
+        debug_default = env.get("DJANGO_DEBUG", "True").lower() in ("true", "1", "yes")
         debug = _confirm("Enable DEBUG mode?", default=debug_default)
         env.set("DJANGO_DEBUG", "True" if debug else "False")
 
@@ -206,8 +238,9 @@ class Command(BaseCommand):
         if _confirm("\nWrite changes to .env?", default=True):
             env.write()
             self.stdout.write(self.style.SUCCESS(f"  Wrote {env.path} (backup at {env.path}.backup)."))
-        else:
-            self.stdout.write(self.style.WARNING("  Skipped — .env not modified."))
+            return True
+        self.stdout.write(self.style.WARNING("  Skipped — .env not modified."))
+        return False
 
     def _email_section(self, env: EnvFile):
         env.set("EMAIL_HOST", _prompt("EMAIL_HOST", env.get("EMAIL_HOST", "localhost")))
@@ -307,11 +340,13 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("  SiteBranding updated."))
 
     # -------------------------------------------------------------- bootstrap
-    def _bootstrap(self):
-        self.stdout.write(self.style.NOTICE("\n-- Bootstrap --"))
-
+    def _migrate(self):
+        self.stdout.write(self.style.NOTICE("\n-- Database --"))
         if _confirm("Run database migrations?", default=True):
             call_command("migrate", interactive=False)
+
+    def _bootstrap(self):
+        self.stdout.write(self.style.NOTICE("\n-- Bootstrap --"))
 
         if _confirm("Create a superuser?", default=self._needs_superuser()):
             call_command("createsuperuser")

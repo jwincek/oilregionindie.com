@@ -36,13 +36,13 @@ pip install -r requirements-dev.txt
 python manage.py setup
 ```
 
-The wizard walks through three sections:
+Pressing Enter at every question gives you a working local site on SQLite. The wizard walks through three sections:
 
 - **Infrastructure** — writes `.env` for `DJANGO_SECRET_KEY` (auto-generated), `DEBUG`, `ALLOWED_HOSTS`, database URL, Redis URL, soft-launch banner, feature toggles (commerce, community), optional SMTP / Stripe / Turnstile / S3 sections. Each prompt shows the current value as the default; pressing Enter keeps it. The existing `.env` is preserved on disk as `.env.backup` before writes.
 - **Branding** — writes a `SiteBranding` Wagtail snippet with site name, tagline, footer blurb, contact email, source-repo URL, and active theme. Shows the discovered themes in [themes/](themes/) as choices for the active-theme picker.
-- **Bootstrap** — runs `migrate`, optionally creates a superuser, optionally seeds Wagtail starter pages, optionally registers Django Q recurring tasks. The defaults flip based on whether each has already been done (no superuser → default Yes; HomePage exists → default No on seed).
+- **Bootstrap** — optionally creates a superuser, optionally seeds Wagtail starter pages, optionally registers Django Q recurring tasks. The defaults flip based on whether each has already been done (no superuser → default Yes; HomePage exists → default No on seed).
 
-Sections can be skipped individually: `--skip-infrastructure`, `--skip-branding`, `--skip-bootstrap`.
+The database tables are created before Branding, which needs them. Sections can be skipped individually: `--skip-infrastructure`, `--skip-branding`, `--skip-bootstrap`.
 
 ### 4. (Optional) Seed sample data
 
@@ -73,7 +73,10 @@ If you'd rather configure by hand:
 
 ```bash
 cp .env.example .env
-# Edit .env: set DJANGO_SECRET_KEY to a long random string
+# Edit .env:
+#   DJANGO_SECRET_KEY: a long random string
+#   DATABASE_URL=sqlite:///db.sqlite3    (the example value is for Docker)
+#   REDIS_URL=                           (blank, unless you run Redis)
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py seed_data --full     # or --pages for a leaner production-like setup
@@ -83,8 +86,10 @@ python manage.py setup_schedules
 ## Docker Setup
 
 ```bash
+cp .env.example .env                   # the containers can't start without it
 docker compose up -d
 docker compose exec web python manage.py setup
+docker compose up -d                   # again, to use your new settings
 ```
 
 The wizard inside the container does the same three sections; the `.env` and `SiteBranding` row are written to the mounted volumes.
@@ -160,10 +165,10 @@ The active theme is `SiteBranding.active_theme`, switchable from `/cms/` → Set
 ### Running tests
 
 ```bash
-python manage.py test --parallel auto apps.core.tests apps.creators.tests apps.venues.tests apps.events.tests
+python manage.py test --parallel auto
 ```
 
-379 tests covering models, views, forms, theming, deploy-time checks, brute-force lockout, and audit-trail wiring. `--parallel auto` lands in ~50s vs ~150s serial.
+This runs the full suite, usually in under a minute. While working on one thing, run just its tests: `python manage.py test apps.events.tests.test_rsvp`.
 
 ### Useful accounts after seeding with --full
 
