@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
+from apps.core.forms import first_error
 from apps.core.models import Notification
 from apps.core.paging import paginate
 from apps.core.throttle import (
@@ -182,6 +183,8 @@ def reply(request, pk):
                 message=f"{display_name} replied to your post{': ' + parent.title if parent.title else ''}",
                 url=f"/community/{parent.pk}/",
             )
+    else:
+        messages.error(request, f"Your reply wasn't posted. {first_error(form)}")
 
     return redirect("community:detail", pk=parent.pk)
 

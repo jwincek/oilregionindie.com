@@ -57,9 +57,11 @@
     </div>
 
     <!-- Venue form (tabs: basics, about, images) -->
-    <form method="post" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6"
+    {# novalidate: a problem on a hidden tab would stop the browser sending the form without saying why. #}
+    <form novalidate method="post" enctype="multipart/form-data" class="bg-white rounded-lg shadow-sm p-6"
           x-show="tab === 'basics' || tab === 'about' || tab === 'images'">
         {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
 
         <!-- Basics tab -->
         <div x-show="tab === 'basics'" class="space-y-5">

@@ -1,4 +1,4 @@
-<div class="bg-white border border-ink-200 rounded-lg p-4 mt-2">
+<div data-inline-form class="bg-white border border-ink-200 rounded-lg p-4 mt-2">
     <form {% if contact %}
           hx-post="{% url 'venues:edit_contact' slug=venue.slug pk=contact.pk %}"
           {% else %}
@@ -8,6 +8,7 @@
           hx-swap="outerHTML"
           class="space-y-3">
         {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
 
         <div class="flex flex-wrap gap-3">
             <div class="w-40">
