@@ -29,7 +29,7 @@ class CalendarViewTest(TestCase):
     def test_calendar_renders_current_month_by_default(self):
         r = self.client.get(self.url)
         self.assertEqual(r.status_code, 200)
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.assertEqual(r.context["year"], today.year)
         self.assertEqual(r.context["month"], today.month)
 
@@ -41,13 +41,13 @@ class CalendarViewTest(TestCase):
 
     def test_invalid_year_or_month_clamps_to_today(self):
         """Garbage strings → current month (no 500)."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         r = self.client.get(self.url, {"year": "garbage", "month": "nope"})
         self.assertEqual(r.context["year"], today.year)
         self.assertEqual(r.context["month"], today.month)
 
     def test_out_of_range_year_clamps_to_current_year(self):
-        today = timezone.now().date()
+        today = timezone.localdate()
         # 1990 is below the floor (2020) — should clamp.
         r = self.client.get(self.url, {"year": "1990", "month": "3"})
         self.assertEqual(r.context["year"], today.year)
@@ -89,7 +89,7 @@ class CalendarViewTest(TestCase):
         self.assertEqual(r.context["next_month"], 1)
 
     def test_is_today_flag_only_on_actual_today(self):
-        today = timezone.now().date()
+        today = timezone.localdate()
         r = self.client.get(self.url, {"year": today.year, "month": today.month})
         all_cells = [cell for week in r.context["calendar_weeks"] for cell in week]
         # Exactly one cell flagged as today.
