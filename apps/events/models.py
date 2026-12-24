@@ -9,11 +9,11 @@ from wagtail.fields import RichTextField
 from wagtail.search import index
 
 from apps.core.image_utils import MAX_POSTER_SIZE, optimize_upload
-from apps.core.rich_text import plain_text
 from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
 
+from .ics import calendar_text
 from .seo import event_ld
 
 
@@ -247,39 +247,8 @@ class Event(index.Indexed, models.Model):
         return event_ld(self)
 
     def to_ics(self, base_url=""):
-        """Render this event as a single-VEVENT iCalendar document (issue #22)."""
-        from datetime import timedelta, timezone as dt_tz
-        from django.utils import timezone
-
-        def esc(text):
-            return (str(text).replace("\\", "\\\\").replace(";", "\\;")
-                    .replace(",", "\\,").replace("\r", "").replace("\n", "\\n"))
-
-        def stamp(value):
-            return value.astimezone(dt_tz.utc).strftime("%Y%m%dT%H%M%SZ")
-
-        end = self.end_datetime or (self.start_datetime + timedelta(hours=2))
-        lines = [
-            "BEGIN:VCALENDAR",
-            "VERSION:2.0",
-            "PRODID:-//Oil Region Creative Hub//Events//EN",
-            "CALSCALE:GREGORIAN",
-            "BEGIN:VEVENT",
-            f"UID:{self.pk}@oilregion",
-            f"DTSTAMP:{stamp(timezone.now())}",
-            f"DTSTART:{stamp(self.start_datetime)}",
-            f"DTEND:{stamp(end)}",
-            f"SUMMARY:{esc(self.title)}",
-            f"URL:{esc(base_url + self.get_absolute_url())}",
-        ]
-        if self.location_display:
-            lines.append(f"LOCATION:{esc(self.location_display)}")
-        if self.description:
-            lines.append(f"DESCRIPTION:{esc(plain_text(self.description)[:500])}")
-        if self.status == self.Status.CANCELLED:
-            lines.append("STATUS:CANCELLED")
-        lines += ["END:VEVENT", "END:VCALENDAR"]
-        return "\r\n".join(lines) + "\r\n"
+        """This event as an iCalendar file (issue #22)."""
+        return calendar_text([self], base_url)
 
     def save(self, *args, **kwargs):
         if not self.slug:

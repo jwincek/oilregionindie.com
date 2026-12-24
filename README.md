@@ -113,6 +113,7 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 ### Events
 - Event creation wizard with conditional fields (free/paid, virtual/in-person)
 - Monthly calendar view alongside list view
+- A calendar of all upcoming events that people can subscribe to from their own calendar app
 - Event lineup management with HTMX add/edit/delete
 - Venue and cost filtering
 - Past events archive with toggle on profile pages

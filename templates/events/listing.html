@@ -8,10 +8,13 @@
         <h1 class="text-3xl font-display font-bold text-ink-800">Upcoming Events</h1>
         <p class="mt-2 text-ink-500">Concerts, art shows, maker markets, and more.</p>
     </div>
-    <a href="{% url 'events:calendar' %}"
-       class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
-        Calendar View
-    </a>
+    <div class="relative flex flex-wrap justify-end gap-3">
+        {% include "events/_subscribe.html" %}
+        <a href="{% url 'events:calendar' %}"
+           class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
+            Calendar View
+        </a>
+    </div>
 </div>
 
 <!-- Filters -->

@@ -1,0 +1,31 @@
+{% comment %}
+Links to follow every event from a calendar app. webcal:// opens the device's
+own calendar app; Google Calendar takes the same address as a parameter.
+Put this in a "relative" row: on phones the panel lines up with the row's edge.
+{% endcomment %}
+{% url 'events_calendar' as calendar_path %}
+{% with host=request.get_host %}
+<div x-data="{ open: false, copied: false }" @keydown.escape="open = false" class="sm:relative">
+    <button type="button" @click="open = !open" :aria-expanded="open"
+            class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
+        Subscribe
+    </button>
+    <div x-show="open" @click.outside="open = false" style="display: none"
+         class="absolute right-0 z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-white border border-ink-200 rounded-md shadow-lg p-4 text-sm">
+        <p class="text-ink-600 mb-3">See every event in your own calendar. New events and changes appear by themselves, usually within a day.</p>
+        <ul class="space-y-2">
+            <li><a href="webcal://{{ host }}{{ calendar_path }}" class="text-brand-700 underline hover:text-brand-800">Apple Calendar or Outlook</a></li>
+            <li><a href="https://calendar.google.com/calendar/r?cid=webcal://{{ host|urlencode }}{{ calendar_path|urlencode }}" target="_blank" rel="noopener" class="text-brand-700 underline hover:text-brand-800">Google Calendar</a></li>
+        </ul>
+        <label for="calendar-address" class="block text-ink-600 mt-4 mb-1">Or paste this address into another app:</label>
+        <div class="flex gap-2">
+            <input id="calendar-address" type="text" readonly x-ref="address" @focus="$el.select()"
+                   value="{{ request.scheme }}://{{ host }}{{ calendar_path }}"
+                   class="min-w-0 flex-1 rounded-md border-ink-400 text-xs">
+            <button type="button" class="shrink-0 text-ink-600 border border-ink-200 px-2 rounded-md hover:text-brand-600"
+                    @click="$refs.address.select(); navigator.clipboard?.writeText($refs.address.value).then(() => copied = true)"
+                    x-text="copied ? 'Copied' : 'Copy'">Copy</button>
+        </div>
+    </div>
+</div>
+{% endwith %}

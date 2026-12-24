@@ -15,7 +15,7 @@ from apps.core.views import (
     notification_inbox, preferences, report_content, request_claim,
     request_removal, submit_feedback, suspended, welcome,
 )
-from apps.hub.feeds import BlogFeed, UpcomingEventsFeed
+from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
 from apps.hub.sitemaps import sitemaps
 from apps.hub.views import admin_dashboard, robots_txt, search
@@ -24,8 +24,9 @@ urlpatterns = [
     # SEO
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
     path("robots.txt", robots_txt, name="robots_txt"),
-    # RSS feeds
+    # Feeds
     path("feeds/events/", UpcomingEventsFeed(), name="events_feed"),
+    path("feeds/events.ics", events_calendar, name="events_calendar"),
     path("feeds/blog/", BlogFeed(), name="blog_feed"),
     # Admin
     path("django-admin/", admin.site.urls),

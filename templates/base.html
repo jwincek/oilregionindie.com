@@ -19,6 +19,7 @@
     <meta property="og:image" content="{% block og_image %}{% if site_branding.og_image %}{% image site_branding.og_image fill-1200x630 format-jpeg as og_default %}{% absolute_image_url og_default %}{% else %}{{ CANONICAL_BASE_URL }}/static/og-image.png{% endif %}{% endblock %}">
     <meta property="og:site_name" content="{{ SITE_NAME }}">
     <link rel="alternate" type="application/rss+xml" title="Upcoming Events" href="/feeds/events/">
+    <link rel="alternate" type="text/calendar" title="Events calendar" href="{% url 'events_calendar' %}">
     <link rel="alternate" type="application/rss+xml" title="Blog" href="/feeds/blog/">
     <meta name="twitter:card" content="summary_large_image">
 
