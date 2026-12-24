@@ -62,6 +62,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sites",
     "django.contrib.sitemaps",
+    # Wagtail's search index uses PostgreSQL fields. Newer Django versions
+    # refuse to start without this; it does nothing on SQLite.
+    "django.contrib.postgres",
     # Third-party
     "allauth",
     "allauth.account",
