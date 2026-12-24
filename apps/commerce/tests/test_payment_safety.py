@@ -10,6 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.commerce.models import Order
+from apps.core.models import Notification
 
 from .helpers import (
     make_group, make_order, make_order_item, make_payable_creator, make_product,
@@ -88,6 +89,40 @@ class PaymentEventTest(TestCase):
         self.send()
         self.assertEqual(self.order.status, Order.Status.REFUNDED)
         self.assertFalse(self.item.is_fulfilled)
+
+    @override_settings(ADMINS=[("Boss", "boss@example.com")])
+    def test_dispute_warns_everyone_but_changes_nothing_yet(self):
+        self.send()
+        mail.outbox.clear()
+        self.assertEqual(self.send("charge.dispute.created", status="needs_response"), 200)
+        self.assertEqual(self.order.status, Order.Status.FULFILLED)
+        self.assertTrue(self.item.is_fulfilled)
+        self.assertEqual({m.to[0] for m in mail.outbox},
+                         {"boss@example.com", self.product.creator.user.email})
+        self.assertTrue(Notification.objects.filter(message__contains="please wait").exists())
+
+    def test_lost_dispute_counts_as_a_refund(self):
+        self.send()
+        self.send("charge.dispute.closed", status="lost")
+        self.assertEqual(self.order.status, Order.Status.REFUNDED)
+        self.assertFalse(self.item.is_fulfilled)
+
+    def test_won_dispute_leaves_the_order_alone(self):
+        self.send()
+        for status in ("won", "warning_closed"):
+            self.send("charge.dispute.closed", status=status)
+            self.assertEqual(self.order.status, Order.Status.FULFILLED)
+
+    def test_dispute_without_a_known_payment(self):
+        for payment in (None, "pi_someone_else"):
+            self.assertEqual(self.send("charge.dispute.created", payment_intent=payment), 200)
+
+    def test_seller_is_told_about_a_refund_once(self):
+        self.send()
+        mail.outbox.clear()
+        for _ in range(2):
+            self.send("charge.refunded", refunded=True)
+        self.assertEqual([m.to for m in mail.outbox], [[self.product.creator.user.email]])
 
     def test_blank_secret_accepts_nothing(self):
         with override_settings(STRIPE_WEBHOOK_SECRET=""):

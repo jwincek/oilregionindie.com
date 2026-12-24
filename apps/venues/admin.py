@@ -57,18 +57,6 @@ class VenueProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
     readonly_fields = ["stripe_account_id", "stripe_onboarded", "submitted_at"]
     actions = ["approve_profiles", "suppress_profiles"]
 
-    @admin.action(description="Approve selected venues (publish)")
-    def approve_profiles(self, request, queryset):
-        from apps.core.notifications import notify_profile_approved
-        profiles = queryset.exclude(publish_status="published")
-        count = 0
-        for profile in profiles:
-            profile.publish_status = "published"
-            profile.save(update_fields=["publish_status", "updated_at"])
-            notify_profile_approved(profile)
-            count += 1
-        self.message_user(request, f"Approved {count} venue(s).")
-
     @admin.action(description="Suppress selected venues (hide after removal request)")
     def suppress_profiles(self, request, queryset):
         from apps.core.models import ModerationEvent

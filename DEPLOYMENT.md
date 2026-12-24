@@ -138,7 +138,13 @@ Set up the webhook at `https://oilregionindie.com/shop/webhooks/stripe/` for eve
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
 - `payment_intent.payment_failed`
-- `charge.refunded` — marks the order refunded and revokes digital download access
+- `charge.refunded` — marks the order refunded, revokes digital download access, and tells the seller
+- `charge.dispute.created` — tells the admins and the seller that a buyer went to their bank
+- `charge.dispute.closed` — treats a lost dispute as a refund, and tells the seller how it ended
+
+**You issue the refunds, not the sellers.** Your Stripe account takes each payment and passes it on, so sellers can't refund it themselves. When you refund a payment in the Stripe dashboard, choose to reverse the transfer too. Otherwise the seller keeps the money and the refund comes out of your balance.
+
+**Disputes also come out of your balance**, including Stripe's fee. Only you can answer one, so watch for Stripe's emails. If you lose, or accept the dispute, reverse the transfer to get the seller's share back.
 
 ### Cloudflare Turnstile
 

@@ -361,6 +361,6 @@ def unshipped_sales_problem(user):
     ).count()
     if waiting:
         return (
-            "You have paid orders that haven't shipped. Ship or refund them "
-            "first, then delete your account."
+            "You have paid orders that haven't shipped. Ship them, or ask "
+            "us to refund the buyers, then delete your account."
         )

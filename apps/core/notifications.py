@@ -92,6 +92,33 @@ def notify_profile_approved(profile):
     )
 
 
+def notify_profile_returned(profile):
+    """Tell an owner that their waiting profile is a draft again."""
+    if profile.user is None:
+        return
+    name, url = str(profile), profile.get_absolute_url()
+    message = (
+        f"\"{name}\" wasn't approved yet, so it is a draft again. "
+        "You can change it and submit it again."
+    )
+    Notification.objects.create(
+        recipient=profile.user,
+        notification_type=Notification.NotificationType.PROFILE_APPROVED,
+        message=message, url=url,
+    )
+    site_name = settings.WAGTAIL_SITE_NAME
+    send_mail(
+        subject=f"[{site_name}] Your profile needs changes",
+        message=(
+            f"{message}\n\nYour profile: {site_url(url)}\n\n"
+            f"Contact us if you have questions.\n\n{site_name}"
+        ),
+        from_email=None,
+        recipient_list=[profile.user.email],
+        fail_silently=True,
+    )
+
+
 def notify_profile_claimed(profile):
     """Tell someone that the profile they claimed is now theirs."""
     name, url = str(profile), profile.get_absolute_url()

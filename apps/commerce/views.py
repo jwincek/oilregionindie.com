@@ -22,7 +22,9 @@ from apps.creators.models import CreatorProfile
 from . import stripe_service
 from .forms import ProductForm, ProductGroupForm, ProductImageForm
 from .models import Order, OrderItem, Product, ProductGroup, ProductGroupItem, ProductImage
-from .notifications import confirm_physical_items, notify_sellers
+from .notifications import (
+    confirm_physical_items, notify_admins_of_dispute, notify_sellers, tell_sellers,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -218,6 +220,10 @@ def stripe_webhook(request):
     elif event["type"] == "charge.refunded":
         charge = event["data"]["object"]
         _handle_charge_refunded(charge)
+    elif event["type"] == "charge.dispute.created":
+        _handle_dispute_opened(event["data"]["object"])
+    elif event["type"] == "charge.dispute.closed":
+        _handle_dispute_closed(event["data"]["object"])
 
     return HttpResponse(status=200)
 
@@ -356,11 +362,50 @@ def _handle_charge_refunded(charge):
     if order is None:
         logger.warning("charge.refunded for unknown payment_intent %s", payment_intent)
         return
+    _take_back(order, "An order was refunded")
 
+
+def _take_back(order, reason):
+    """The buyer has their money again, so end downloads and stop shipping."""
+    if order.status == Order.Status.REFUNDED:
+        return
     order.status = Order.Status.REFUNDED
-    order.save(update_fields=["status"])
+    order.save(update_fields=["status", "updated_at"])
     order.items.update(is_fulfilled=False)
     logger.info("Order %s refunded; download access revoked", order.id)
+    tell_sellers(order, reason, "If you haven't shipped it, please don't.")
+
+
+def _disputed_order(dispute):
+    payment_intent = dispute.get("payment_intent")
+    order = payment_intent and Order.objects.filter(stripe_payment_id=payment_intent).first()
+    if not order:
+        logger.warning("Dispute %s is for an unknown payment", dispute.get("id"))
+    return order
+
+
+def _handle_dispute_opened(dispute):
+    """A buyer asked their bank for the money back. Nothing is decided yet."""
+    order = _disputed_order(dispute)
+    if order:
+        notify_admins_of_dispute(order)
+        tell_sellers(
+            order, "A buyer disputed a payment",
+            "If you haven't shipped it, please wait. We'll tell you how it ends.",
+        )
+
+
+def _handle_dispute_closed(dispute):
+    order = _disputed_order(dispute)
+    if not order or order.status == Order.Status.REFUNDED:
+        return
+    if dispute.get("status") == "lost":
+        _take_back(order, "The buyer won a payment dispute")
+    else:
+        tell_sellers(
+            order, "A payment dispute is over",
+            "The payment stands. If you still have to ship it, you can now.",
+        )
 
 
 # ---------------------------------------------------------------------------

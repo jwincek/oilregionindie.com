@@ -65,7 +65,10 @@ def check_account_status(account_id):
 def create_checkout_session(product, quantity, success_url, cancel_url, buyer_email=None):
     """
     Create a Stripe Checkout Session for purchasing a product.
-    Money goes directly to the creator's connected account.
+
+    This is a "destination charge": the hub's Stripe account takes the payment
+    and passes it on to the creator. So only the hub can refund it, and the
+    hub's balance pays for refunds and disputes (see DEPLOYMENT.md).
     """
     creator = product.creator
 
