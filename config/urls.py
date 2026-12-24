@@ -25,7 +25,6 @@ urlpatterns = [
     # SEO
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
     path("robots.txt", robots_txt, name="robots_txt"),
-    path("manifest.webmanifest", web_manifest, name="web_manifest"),
     # RSS feeds
     path("feeds/events/", UpcomingEventsFeed(), name="events_feed"),
     path("feeds/blog/", BlogFeed(), name="blog_feed"),
@@ -35,6 +34,8 @@ urlpatterns = [
     # Wagtail admin
     path("cms/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
+    # Lets browsers install the site
+    path("manifest.webmanifest", web_manifest, name="web_manifest"),
     # Authentication
     path("accounts/", include("allauth.urls")),
     # Post-signup welcome
