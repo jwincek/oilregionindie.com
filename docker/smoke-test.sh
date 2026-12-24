@@ -64,6 +64,22 @@ dc exec -T web sh -c 'mkdir -p media/commerce/downloads && echo x | tee media/sm
 expect 200 /media/smoke.txt
 expect 404 /media/commerce/downloads/smoke.txt
 
+# Back up, lose something, and get it back.
+export COMPOSE_PROJECT_NAME=oilregion-smoke
+backups=$(mktemp -d)
+bash docker/backup.sh "$backups"
+bash docker/restore.sh --check "$backups"/hub-db-*.sql.gz
+dc exec -T web rm media/smoke.txt
+dc exec -T db psql -q -U oilregion oilregion -c "UPDATE auth_user SET username = 'lost'"
+bash docker/restore.sh --yes "$backups"/hub-db-*.sql.gz "$backups"/hub-media-*.tar.gz
+expect 200 /media/smoke.txt
+[ "$(dc exec -T db psql -At -U oilregion oilregion -c 'SELECT username FROM auth_user')" = smoke ] \
+    || { echo "The restore did not bring the account back" >&2; exit 1; }
+if echo 'not a backup' | gzip > "$backups/bad.sql.gz" && bash docker/restore.sh --yes "$backups/bad.sql.gz"; then
+    echo "A damaged backup was accepted" >&2; exit 1
+fi
+expect 200 /events/
+
 # The worker has no health check, so make sure it isn't crash-looping.
 worker=$(dc ps -q worker)
 [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$worker")" = "true 0" ] \
