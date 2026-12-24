@@ -53,7 +53,7 @@
             {% if request.user.is_authenticated %}
             {% include "community/_like_button.html" with post=post liked=user_liked %}
             {% else %}
-            <span class="text-sm text-ink-500">{{ post.liked_by.count }} likes</span>
+            <span class="text-sm text-ink-500">{{ post.liked_by.count }} like{{ post.liked_by.count|pluralize }}</span>
             {% endif %}
         </div>
     </div>

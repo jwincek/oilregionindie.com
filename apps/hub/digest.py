@@ -9,10 +9,12 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db.models import Q
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.community.models import CommunityPost
 from apps.core.models import UserProfile
+from apps.core.site_url import site_url
 from apps.events.models import Event
 
 
@@ -28,29 +30,30 @@ def compile_digest(user_profile, since):
         return None
 
     # New events from followed venues or featuring followed creators
-    new_events = Event.objects.filter(
-        is_published=True,
+    now = timezone.now()
+    coming = Event.objects.filter(
+        is_published=True, start_datetime__gte=now,
+    ).exclude(status=Event.Status.CANCELLED)
+    new_events = coming.filter(
         created_at__gte=since,
     ).filter(
         Q(venue__in=followed_venues) | Q(creators__in=followed_creators)
-    ).select_related("venue").distinct()[:10]
+    ).select_related("venue").order_by("start_datetime").distinct()[:10]
 
     # Community posts from followed creators' users
     followed_user_ids = list(followed_creators.values_list("user_id", flat=True))
-    new_posts = CommunityPost.visible().filter(
+    posts = CommunityPost.visible() if settings.FEATURE_COMMUNITY else CommunityPost.objects.none()
+    new_posts = posts.filter(
         author_id__in=followed_user_ids,
         parent__isnull=True,
         created_at__gte=since,
     ).select_related("author__profile")[:10]
 
     # Upcoming events at followed venues (next 14 days)
-    upcoming_cutoff = timezone.now() + timedelta(days=14)
-    upcoming_events = Event.objects.filter(
-        is_published=True,
+    upcoming_events = coming.filter(
         venue__in=followed_venues,
-        start_datetime__gte=timezone.now(),
-        start_datetime__lte=upcoming_cutoff,
-    ).select_related("venue").order_by("start_datetime")[:5]
+        start_datetime__lte=now + timedelta(days=14),
+    ).exclude(pk__in=[event.pk for event in new_events]).select_related("venue").order_by("start_datetime")[:5]
 
     if not new_events.exists() and not new_posts.exists() and not upcoming_events.exists():
         return None
@@ -82,6 +85,8 @@ def send_digest(user_profile, since=None):
     context = {
         "user_profile": user_profile,
         "site_name": site_name,
+        "base_url": site_url(""),
+        "preferences_url": site_url(reverse("preferences")),
         **activity,
     }
     text_body = render_to_string("hub/emails/digest.txt", context)
@@ -106,7 +111,7 @@ def send_all_digests(since=None):
         since = timezone.now() - timedelta(days=7)
 
     profiles = UserProfile.objects.filter(
-        email_digest=True,
+        email_digest=True, is_suspended=False, user__is_active=True,
     ).select_related("user").prefetch_related(
         "followed_creators", "followed_venues"
     )

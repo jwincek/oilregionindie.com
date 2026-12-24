@@ -36,4 +36,5 @@
     <p class="text-ink-500 text-center py-8">No posts yet. Check back soon.</p>
     {% endfor %}
 </div>
+{% include "includes/_pager.html" with page=posts label="Blog posts" %}
 {% endblock %}

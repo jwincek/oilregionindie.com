@@ -62,6 +62,10 @@ def index(request):
 @require_GET
 def detail(request, pk):
     """Post detail with replies."""
+    return _render_detail(request, pk, ReplyForm())
+
+
+def _render_detail(request, pk, reply_form):
     post = get_object_or_404(
         CommunityPost.visible().select_related("author__profile").prefetch_related(
             "tags",
@@ -70,7 +74,6 @@ def detail(request, pk):
         pk=pk,
         parent__isnull=True,
     )
-    reply_form = ReplyForm() if request.user.is_authenticated else None
     user_liked = (
         request.user.is_authenticated
         and post.liked_by.filter(pk=request.user.pk).exists()
@@ -78,7 +81,7 @@ def detail(request, pk):
 
     return render(request, "community/detail.html", {
         "post": post,
-        "reply_form": reply_form,
+        "reply_form": reply_form if request.user.is_authenticated else None,
         "user_liked": user_liked,
     })
 
@@ -162,7 +165,7 @@ def reply(request, pk):
         if too_many_recent(CommunityPost, POST_WINDOW, limit,
                            author=request.user, parent__isnull=False):
             messages.error(request, "You're replying too quickly — take a short break and try again.")
-            return redirect("community:detail", pk=parent.pk)
+            return _render_detail(request, pk, form)
         if is_duplicate(CommunityPost, DUP_WINDOW, author=request.user,
                         parent=parent, body=body):
             messages.error(request, "You already posted that reply.")
@@ -185,6 +188,7 @@ def reply(request, pk):
             )
     else:
         messages.error(request, f"Your reply wasn't posted. {first_error(form)}")
+        return _render_detail(request, pk, form)  # with what they typed
 
     return redirect("community:detail", pk=parent.pk)
 
