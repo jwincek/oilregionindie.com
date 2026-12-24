@@ -166,6 +166,7 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 - Booking expiration for stale requests
 - Django Q2 scheduled tasks (digests, expiration, reminders)
 - Sitemap.xml, robots.txt, RSS feeds, OG meta tags
+- Installable on phones and computers, with the hub's own name, icon, and colors
 - Custom 404/500 error pages
 - Soft launch mode with demo badges and dismissible banner
 

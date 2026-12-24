@@ -66,6 +66,14 @@ class SiteBranding(BaseGenericSetting):
         help_text="Replaces the site name in the menu bar, which is dark. "
                   "Shown up to 40 pixels high.",
     )
+    app_icon = models.ForeignKey(
+        "wagtailimages.Image",
+        null=True, blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="Shown in browser tabs, and on phones when people add the "
+                  "site to their home screen. Square, at least 512 x 512 pixels.",
+    )
     og_image = models.ForeignKey(
         "wagtailimages.Image",
         null=True, blank=True,
@@ -84,7 +92,7 @@ class SiteBranding(BaseGenericSetting):
             heading="Contact & links",
         ),
         MultiFieldPanel(
-            [FieldPanel("logo"), FieldPanel("og_image")],
+            [FieldPanel("logo"), FieldPanel("app_icon"), FieldPanel("og_image")],
             heading="Imagery",
         ),
         MultiFieldPanel(

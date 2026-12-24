@@ -19,11 +19,13 @@ from apps.hub.feeds import BlogFeed, UpcomingEventsFeed
 from apps.hub.map_views import map_view
 from apps.hub.sitemaps import sitemaps
 from apps.hub.views import admin_dashboard, robots_txt, search
+from apps.pages.views import web_manifest
 
 urlpatterns = [
     # SEO
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
     path("robots.txt", robots_txt, name="robots_txt"),
+    path("manifest.webmanifest", web_manifest, name="web_manifest"),
     # RSS feeds
     path("feeds/events/", UpcomingEventsFeed(), name="events_feed"),
     path("feeds/blog/", BlogFeed(), name="blog_feed"),

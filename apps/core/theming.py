@@ -3,7 +3,10 @@ Theme support — filesystem-driven, no PHP-style runtime.
 
 A theme is a directory under ``./themes/`` containing:
 
-  theme.json   metadata (required: name, version)
+  theme.json   metadata (required: name, version). Optional theme_color and
+               background_color, as #rrggbb: phones use them around the
+               page and when the site is installed. Match --color-ink-800
+               and --color-brand-50.
   theme.css    CSS variable overrides loaded after the defaults in
                base.html. Optional but expected.
   templates/   optional Django template overrides; checked before the
@@ -18,6 +21,7 @@ content, not apps.
 """
 
 import json
+import re
 from pathlib import Path
 
 from django.apps import apps as django_apps
@@ -56,6 +60,21 @@ def theme_choices() -> list[tuple[str, str]]:
     if not discovered:
         return [("default", "Default")]
     return [(slug, meta.get("name", slug)) for slug, meta in discovered.items()]
+
+
+DEFAULT_COLORS = {"theme_color": "#1a3a5c", "background_color": "#f5f1eb"}
+
+
+def theme_colors(theme: str) -> dict[str, str]:
+    """The theme's theme_color and background_color, or the default ones."""
+    try:
+        meta = json.loads((themes_dir() / (theme or "default") / "theme.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        meta = {}
+    return {
+        key: meta[key] if re.fullmatch(r"#[0-9a-fA-F]{6}", str(meta.get(key))) else default
+        for key, default in DEFAULT_COLORS.items()
+    }
 
 
 # Cache the active theme per process so the template loader doesn't hit

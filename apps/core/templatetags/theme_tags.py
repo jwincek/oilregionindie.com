@@ -15,7 +15,15 @@ production and the plain path in DEBUG mode.
 from django import template
 from django.contrib.staticfiles.storage import staticfiles_storage
 
+from apps.core.theming import theme_colors
+
 register = template.Library()
+
+
+@register.simple_tag
+def theme_color(active_theme):
+    """The color phones show around the page."""
+    return theme_colors(active_theme)["theme_color"]
 
 
 @register.simple_tag

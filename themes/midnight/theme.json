@@ -3,5 +3,7 @@
   "version": "1.0.0",
   "author": "Oil Region Creative Hub",
   "description": "A cool, dark variant — deep indigo on charcoal. Demonstrates how a theme overrides only CSS variables, no template changes needed.",
+  "theme_color": "#1e293b",
+  "background_color": "#eef2ff",
   "license": "AGPL-3.0"
 }

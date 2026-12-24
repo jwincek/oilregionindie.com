@@ -8,9 +8,20 @@
     <meta name="description" content="{% block meta_description %}{% firstof site_branding.tagline 'An open-source hub for independent musicians, visual artists, makers, venues, and fans.' %}{% endblock %}">
 
     <!-- Favicon -->
+    {% if site_branding.app_icon %}
+    {% image site_branding.app_icon fill-32x32 format-png as tab_icon %}
+    {% image site_branding.app_icon fill-180x180 format-png bgcolor-ffffff as phone_icon %}
+    <link rel="icon" href="{{ tab_icon.url }}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ phone_icon.url }}">
+    {% else %}
     <link rel="icon" href="/static/favicon.ico" sizes="32x32">
     <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+    {% endif %}
+
+    <!-- Lets people install the site from their browser -->
+    <link rel="manifest" href="{% url 'web_manifest' %}">
+    <meta name="theme-color" content="{% theme_color active_theme %}">
 
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website">
