@@ -21,13 +21,11 @@ class CompatibilityCheckTest(SimpleTestCase):
         return check.render(results, "https://example.com/run", "2026-12-23")
 
     def test_lifts_only_the_named_caps(self):
-        text = (settings.BASE_DIR / "requirements.in").read_text()
-        lines = check.lift_caps(text).splitlines()
-        self.assertIn("Django>=5.2", lines)
-        self.assertIn("wagtail>=7.4", lines)
-        self.assertTrue(any(line.startswith("sentry-sdk") and "<" in line for line in lines))
-        # Nothing but those two lines changes.
-        self.assertEqual(len(set(text.splitlines()) - set(lines)), 2)
+        # Not the real requirements.in: the check runs this test after editing it.
+        text = "# Django 5\nDjango>=5.2,<5.3\nwagtail>=7.4,<7.5\ndjango-axes>=8,<9\nsentry-sdk>=3.1,<4\n"
+        self.assertEqual(
+            check.lift_caps(text),
+            "# Django 5\nDjango>=5.2\nwagtail>=7.4\ndjango-axes>=8,<9\nsentry-sdk>=3.1,<4\n")
 
     def test_lists_version_differences(self):
         self.assertEqual(
@@ -42,9 +40,12 @@ class CompatibilityCheckTest(SimpleTestCase):
         self.assertEqual(check.deprecations(output, "/tmp/hub"),
                          ["apps/x/views.py:3 RemovedInDjango70Warning: old"])
 
-    def test_a_crash_without_test_names_shows_the_last_lines(self):
-        self.assertEqual(check.failures("starting\nImportError: gone\n"),
-                         ["starting", "ImportError: gone"])
+    def test_a_crash_without_test_names_shows_the_error_not_the_cleanup(self):
+        output = "\n".join(["starting", "web-1    | SystemCheckError: bad", "why"]
+                           + ["Container removed"] * 40)
+        self.assertEqual(check.failures(output)[:2],
+                         ["web-1    | SystemCheckError: bad", "why"])
+        self.assertEqual(check.failures("one\ntwo\n"), ["one", "two"])
 
     def test_a_missing_result_is_not_reported_as_a_pass(self):
         body, state = self.render({"allowed": result("allowed")})

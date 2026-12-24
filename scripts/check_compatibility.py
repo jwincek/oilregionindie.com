@@ -58,9 +58,15 @@ def changes(old, new):
 
 
 def failures(output):
-    """The tests that failed, or the last lines if it never got that far."""
+    """The tests that failed, or if there are none, the first error, or the last lines."""
     names = re.findall(r"^((?:FAIL|ERROR): .+)$", output, re.MULTILINE)
-    return list(dict.fromkeys(names)) or output.strip().splitlines()[-15:]
+    if names:
+        return list(dict.fromkeys(names))
+    lines = output.strip().splitlines()
+    # Container logs put "web-1  | " in front.
+    error = re.compile(r"(?:\S+\s+\| )?(?:[\w.]*(?:Error|Exception): |Expected \d+ for )")
+    start = next((i for i, line in enumerate(lines) if error.match(line)), -15)
+    return lines[start:][:15]
 
 
 def deprecations(output, copy):
@@ -112,7 +118,10 @@ def run(which, docker=False):
         locked = pins((copy / "requirements-dev.txt").read_text())
         if which == "next":
             source = copy / "requirements.in"
-            source.write_text(lift_caps(source.read_text()))
+            before = source.read_text()
+            if lift_caps(before) == before:
+                sys.exit("Found no caps to lift in requirements.in. Update LIFTED or lift_caps().")
+            source.write_text(lift_caps(before))
 
         for path in (venv, tools):
             subprocess.run([sys.executable, "-m", "venv", path], check=True)

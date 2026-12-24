@@ -38,7 +38,8 @@ Newest first. Note the date, the versions, what broke, and what fixed it.
 
 ### 2026-12-23: Django 6.1.4 with Wagtail 8.1.1
 
-- **Result:** all tests passed on SQLite with no code changes, and no migrations were needed. Nobody has tried the site in a browser with these versions.
+- **Result:** the site does not start on PostgreSQL. Its startup checks fail with `postgres.E005`, because these versions require `django.contrib.postgres` in `INSTALLED_APPS`. On SQLite everything passed, so trust the PostgreSQL result.
+- **Fix:** add `"django.contrib.postgres"` to `INSTALLED_APPS`. In a trial copy, the app's tests then passed on PostgreSQL, and no migrations were needed. They also passed with our current versions, so this can be added before the upgrade. The production stack and the site in a browser have not been tried with it.
 - **To do before a later Django:** it deprecates `fail_silently` when sending email, and the `EMAIL_BACKEND` setting, in favor of a new `MAILERS` setting. We use `fail_silently` in several places. The new setting isn't in 5.2, so change this as part of the upgrade, not before.
 - **Decision:** stay on the long-term support versions.
 
