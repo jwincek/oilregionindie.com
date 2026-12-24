@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{# Gives our header, footer, and styles to any allauth page without a template of its own here. #}
+{% block title %}{% block head_title %}Your account{% endblock %} — {{ SITE_NAME }}{% endblock %}
+{% block main_class %}prose max-w-lg mx-auto px-4 py-12{% endblock %}

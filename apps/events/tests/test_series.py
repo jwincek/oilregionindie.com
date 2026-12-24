@@ -36,6 +36,11 @@ class EventSeriesModelTest(TestCase):
                    location_name="Two Corners Down")
         self.assertEqual(series.events.count(), 2)
 
+    def test_series_outlives_the_admin_who_made_it(self):
+        series = make_series()
+        series.created_by.delete()
+        self.assertEqual(self.client.get(series.get_absolute_url()).status_code, 200)
+
 
 class SeriesPageTest(TestCase):
     def setUp(self):

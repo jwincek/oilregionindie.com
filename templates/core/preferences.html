@@ -33,6 +33,14 @@
         </div>
     </form>
 
+    <!-- Email address -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mt-6">
+        <h2 class="font-semibold text-ink-800 mb-3">Email Address</h2>
+        <p class="text-sm text-ink-500 mb-3">We write to {{ user.email }}.</p>
+        <a href="{% url 'account_email' %}"
+           class="text-sm text-brand-600 hover:underline font-medium">Change email address</a>
+    </div>
+
     <!-- Password change -->
     <div class="bg-white rounded-lg shadow-sm p-6 mt-6">
         <h2 class="font-semibold text-ink-800 mb-3">Password</h2>
