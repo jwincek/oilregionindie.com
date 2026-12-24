@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.core.blocks import is_blocked_between
 from apps.core.models import BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
@@ -235,8 +236,9 @@ class EventSlotForm(forms.ModelForm):
             "status": forms.Select(attrs={"class": "form-select"}),
         }
 
-    def __init__(self, *args, event=None, **kwargs):
+    def __init__(self, *args, event=None, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.organizers = [user, event.created_by if event else None]
         # Limit venue_area choices to the event's venue (if any)
         if event and event.venue:
             self.fields["venue_area"].queryset = event.venue.areas.all()
@@ -249,6 +251,14 @@ class EventSlotForm(forms.ModelForm):
             publish_status="published"
         ).order_by("display_name")
         self.fields["creator"].empty_label = "— not on the hub? add a guest below —"
+
+    def clean_creator(self):
+        creator = self.cleaned_data.get("creator")
+        if creator and "creator" in self.changed_data and any(
+            is_blocked_between(organizer, creator.user) for organizer in self.organizers
+        ):
+            raise forms.ValidationError("You can't add this performer to the lineup.")
+        return creator
 
     def clean(self):
         cleaned = super().clean()

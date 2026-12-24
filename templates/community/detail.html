@@ -65,7 +65,7 @@
         </h2>
 
         {% for reply in post.replies.all %}
-        <div class="bg-white rounded-lg shadow-sm p-4 mb-3">
+        <div id="reply-{{ reply.pk }}" class="bg-white rounded-lg shadow-sm p-4 mb-3">
             <div class="flex items-start justify-between">
                 <div class="text-sm text-ink-600 whitespace-pre-line flex-1">{{ reply.body }}</div>
                 {% if request.user == reply.author %}
@@ -80,6 +80,10 @@
                 <span class="font-medium text-ink-600">{{ reply.author.profile.get_display_name }}</span>
                 <span>{{ reply.created_at|timesince }} ago</span>
             </div>
+            {% if request.user != reply.author %}
+            {% url 'community:detail' pk=post.pk as post_url %}
+            {% with reply_id=reply.pk|stringformat:"s" %}<div class="mt-1">{% include "includes/_report_button.html" with report_type="reply" report_id=reply.pk report_url=post_url|add:"#reply-"|add:reply_id %}</div>{% endwith %}
+            {% endif %}
         </div>
         {% endfor %}
     </div>

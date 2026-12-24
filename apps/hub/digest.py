@@ -37,7 +37,7 @@ def compile_digest(user_profile, since):
 
     # Community posts from followed creators' users
     followed_user_ids = list(followed_creators.values_list("user_id", flat=True))
-    new_posts = CommunityPost.objects.filter(
+    new_posts = CommunityPost.visible().filter(
         author_id__in=followed_user_ids,
         parent__isnull=True,
         created_at__gte=since,

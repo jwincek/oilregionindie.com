@@ -188,6 +188,8 @@ class PublishableProfile(models.Model):
         null=True, blank=True,
         help_text="When the profile was submitted for review",
     )
+    # Tells a profile hidden by its owner's suspension from one an admin hid.
+    hidden_by_suspension = models.BooleanField(default=False, editable=False)
 
     # Stripe Connect
     stripe_account_id = models.CharField(max_length=255, blank=True)
@@ -310,7 +312,8 @@ class UserProfile(models.Model):
     # Moderation
     is_suspended = models.BooleanField(
         default=False,
-        help_text="Suspended users cannot log in or interact with the platform",
+        help_text="Suspended users cannot log in, and their profiles, events, and "
+                  "posts are hidden",
     )
 
     # Preferences
@@ -407,6 +410,9 @@ class Report(models.Model):
         POST = "post", "Community Post"
         ENDORSEMENT = "endorsement", "Endorsement"
         USER = "user", "User"
+        EVENT = "event", "Event"
+        REPLY = "reply", "Community Reply"
+        PRODUCT = "product", "Product"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending Review"
@@ -551,6 +557,7 @@ class ModerationEvent(models.Model):
         USER_UNBLOCKED = "user_unblocked", "User unblocked"
         PROFILE_SUPPRESSED = "profile_suppressed", "Profile suppressed"
         ACCOUNT_SUSPENDED = "account_suspended", "Account suspended"
+        ACCOUNT_RESTORED = "account_restored", "Suspension lifted"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event_type = models.CharField(max_length=32, choices=EventType.choices)

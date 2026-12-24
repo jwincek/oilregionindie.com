@@ -95,5 +95,10 @@
             {% endfor %}
         </div>
     </div>
+    {% if request.user != group.creator.user %}
+    <div class="flex justify-end mt-4">
+        {% include "includes/_report_button.html" with report_type="product" report_id=group.pk report_url=request.get_full_path %}
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

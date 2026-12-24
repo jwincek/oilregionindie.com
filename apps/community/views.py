@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Prefetch
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
@@ -23,9 +24,9 @@ DUP_WINDOW = timedelta(minutes=30)
 @require_GET
 def index(request):
     """Community post listing with filtering."""
-    posts = CommunityPost.objects.filter(parent__isnull=True).select_related(
+    posts = CommunityPost.visible().filter(parent__isnull=True).select_related(
         "author"
-    ).prefetch_related("tags", "replies")
+    ).prefetch_related("tags", Prefetch("replies", CommunityPost.visible()))
 
     post_type = request.GET.get("type")
     if post_type:
@@ -58,8 +59,9 @@ def index(request):
 def detail(request, pk):
     """Post detail with replies."""
     post = get_object_or_404(
-        CommunityPost.objects.select_related("author__profile").prefetch_related(
-            "tags", "replies__author"
+        CommunityPost.visible().select_related("author__profile").prefetch_related(
+            "tags",
+            Prefetch("replies", CommunityPost.visible().select_related("author__profile")),
         ),
         pk=pk,
         parent__isnull=True,
@@ -147,7 +149,7 @@ def delete(request, pk):
 @require_POST
 def reply(request, pk):
     """Add a reply to a post."""
-    parent = get_object_or_404(CommunityPost, pk=pk, parent__isnull=True)
+    parent = get_object_or_404(CommunityPost.visible(), pk=pk, parent__isnull=True)
 
     form = ReplyForm(request.POST)
     if form.is_valid():
@@ -185,7 +187,7 @@ def reply(request, pk):
 @require_POST
 def toggle_like(request, pk):
     """Like or unlike a community post."""
-    post = get_object_or_404(CommunityPost, pk=pk)
+    post = get_object_or_404(CommunityPost.visible(), pk=pk)
 
     if post.liked_by.filter(pk=request.user.pk).exists():
         post.liked_by.remove(request.user)

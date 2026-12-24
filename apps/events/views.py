@@ -401,7 +401,7 @@ def _get_editable_event(request, slug):
 def _lineup_context(event):
     return {
         "event": event,
-        "slots": event.lineup,
+        "slots": event.all_slots,
     }
 
 
@@ -422,7 +422,7 @@ def add_slot(request, slug):
         return err
 
     if request.method == "POST":
-        form = EventSlotForm(request.POST, event=event)
+        form = EventSlotForm(request.POST, event=event, user=request.user)
         if form.is_valid():
             slot = form.save(commit=False)
             slot.event = event
@@ -450,7 +450,7 @@ def edit_slot(request, slug, pk):
     old_slot_status = slot.status
 
     if request.method == "POST":
-        form = EventSlotForm(request.POST, instance=slot, event=event)
+        form = EventSlotForm(request.POST, instance=slot, event=event, user=request.user)
         if form.is_valid():
             form.save()
             if (
@@ -816,6 +816,12 @@ def endorse(request, creator_slug, venue_slug):
     is_venue_side = venue.can_be_edited_by(request.user)
     if not is_creator_side and not is_venue_side:
         return HttpResponseForbidden()
+
+    if any(is_blocked_between(a, b) for a, b in (
+        (request.user, creator.user), (request.user, venue.user), (creator.user, venue.user),
+    )):
+        messages.error(request, "You can't endorse this profile.")
+        return redirect(creator.get_absolute_url() if is_venue_side else venue.get_absolute_url())
 
     # Check for existing endorsement from this user
     if Endorsement.objects.filter(creator=creator, venue=venue, author=request.user).exists():

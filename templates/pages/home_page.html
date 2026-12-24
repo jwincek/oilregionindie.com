@@ -30,11 +30,11 @@
 </section>
 
 <!-- Featured Creators -->
-{% if page.featured_creators.exists %}
+{% if featured_creators %}
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <h2 class="text-2xl font-display font-bold text-ink-800 mb-8 text-center">Featured Creators</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {% for feature in page.featured_creators.all %}
+        {% for feature in featured_creators %}
         <a href="{{ feature.creator.get_absolute_url }}"
            class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
             {% if feature.creator.header_image %}
@@ -80,12 +80,12 @@
 {% endif %}
 
 <!-- Featured Venues -->
-{% if page.featured_venues.exists %}
+{% if featured_venues %}
 <section class="bg-ink-50 py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 class="text-2xl font-display font-bold text-ink-800 mb-8 text-center">Featured Venues</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {% for feature in page.featured_venues.all %}
+            {% for feature in featured_venues %}
             <a href="{{ feature.venue.get_absolute_url }}"
                class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
                 {% if feature.venue.header_image %}
