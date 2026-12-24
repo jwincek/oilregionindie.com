@@ -220,7 +220,7 @@ The wizard writes these for you. See [.env.example](.env.example) for the full l
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions and areas where help is needed. For setup, see [GETTING-STARTED.md](GETTING-STARTED.md); for deployment, see [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions and areas where help is needed. For setup, see [GETTING-STARTED.md](GETTING-STARTED.md); for deployment, see [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md) and [DEPLOYMENT.md](DEPLOYMENT.md). To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 

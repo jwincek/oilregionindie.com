@@ -2,7 +2,9 @@
 
 Thanks for your interest. Code, design, documentation, tests, and feedback are all welcome.
 
-For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `python manage.py setup` walks you through the whole bootstrap in a few minutes. Using a coding agent? Point it at [AGENTS.md](AGENTS.md).
+For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `python manage.py setup` walks you through the whole bootstrap in a few minutes. Using a coding agent? Point it at [AGENTS.md](AGENTS.md), and read [Using AI Tools](#using-ai-tools).
+
+Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md).
 
 ## Where Help Is Needed
 
@@ -41,6 +43,23 @@ For setup, see [GETTING-STARTED.md](GETTING-STARTED.md). The short version: `pyt
 2. Create a branch and make your change, with tests.
 3. Run `lint-imports` and `python manage.py test --parallel auto`. If you touched models, also run `python manage.py makemigrations --check --dry-run`.
 4. Open a pull request, with `Fixes #N` if it closes an issue. The test suite (on PostgreSQL) and the production image build must both pass before it can merge.
+
+Keep each pull request to one change. One person reviews them all, and small ones get reviewed sooner.
+
+Some changes get a closer review, so explain them well and keep them separate from other work: sign-in and permissions, payments, uploads, personal data, dependencies, and anything in `.github/` or `docker/`.
+
+## Using AI Tools
+
+AI tools are welcome here, and parts of this project were written with them. The same rules apply to every change, however it was written:
+
+- **A person is responsible for it.** Read all of it before you open the pull request. Be ready to explain it and to answer review questions yourself.
+- **Say so.** If an AI tool did much of the work, note it in the pull request. It won't count against you.
+- **Say what you tested.** Report what you ran or tried yourself, and what you didn't. An AI tool's claim that something works isn't a test.
+- **Talk first about big ideas.** Open an issue before generating a large change. Large pull requests that nobody discussed may be closed without a full review.
+- **Check what it brings in.** Don't submit code that you don't have the right to share under this project's license. Make sure that any new package exists, is maintained, and is needed.
+- **Protect private information.** Don't paste personal data or secrets from a live hub into an AI tool.
+
+Issues and comments are held to the same standard: please don't post AI output that you haven't checked.
 
 ## Dependencies
 
