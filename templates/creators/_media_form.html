@@ -18,12 +18,12 @@
             <div class="flex-[2] min-w-[200px]">
                 <label for="{{ form.title.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Title</label>
                 {{ form.title }}
-                {% if form.title.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.title.errors.0 }}</p>{% endif %}
+                {% if form.title.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.title.errors.0 }}</p>{% endif %}
             </div>
             <div class="flex-1 min-w-[120px]">
                 <label for="{{ form.media_type.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Type</label>
                 {{ form.media_type }}
-                {% if form.media_type.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.media_type.errors.0 }}</p>{% endif %}
+                {% if form.media_type.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.media_type.errors.0 }}</p>{% endif %}
             </div>
         </div>
 
@@ -32,14 +32,14 @@
             <label for="{{ form.file.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Upload File</label>
             {{ form.file }}
             {% if item and item.file %}
-            <p class="text-xs text-ink-400 mt-1">Current: {{ item.file.name }}</p>
+            <p class="text-xs text-ink-500 mt-1">Current: {{ item.file.name }}</p>
             {% endif %}
         </div>
 
         <!-- Embed URL with preview -->
         <div>
             <label for="{{ form.embed_url.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">
-                Embed URL <span class="font-normal text-ink-400">(YouTube, SoundCloud, Vimeo)</span>
+                Embed URL <span class="font-normal text-ink-500">(YouTube, SoundCloud, Vimeo)</span>
             </label>
             <div class="relative">
                 {{ form.embed_url }}
@@ -54,18 +54,18 @@
                     Preview
                 </button>
             </div>
-            {% if form.embed_url.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.embed_url.errors.0 }}</p>{% endif %}
-            <p id="embed-preview-loading" class="htmx-indicator text-xs text-ink-400 mt-1">Loading preview...</p>
+            {% if form.embed_url.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.embed_url.errors.0 }}</p>{% endif %}
+            <p id="embed-preview-loading" class="htmx-indicator text-xs text-ink-500 mt-1">Loading preview...</p>
             <div id="embed-preview" aria-live="polite"></div>
         </div>
 
         <!-- Embed code -->
         <div>
             <label for="{{ form.embed_code.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">
-                Paste Embed Code <span class="font-normal text-ink-400">(Bandcamp, etc.)</span>
+                Paste Embed Code <span class="font-normal text-ink-500">(Bandcamp, etc.)</span>
             </label>
             {{ form.embed_code }}
-            {% if form.embed_code.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.embed_code.errors.0 }}</p>{% endif %}
+            {% if form.embed_code.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.embed_code.errors.0 }}</p>{% endif %}
         </div>
 
         <!-- Description -->
@@ -91,7 +91,7 @@
             <label for="{{ form.thumbnail.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Thumbnail</label>
             {{ form.thumbnail }}
             {% if item and item.thumbnail %}
-            <p class="text-xs text-ink-400 mt-1">Current: {{ item.thumbnail.name }}</p>
+            <p class="text-xs text-ink-500 mt-1">Current: {{ item.thumbnail.name }}</p>
             {% endif %}
         </div>
 

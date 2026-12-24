@@ -2,13 +2,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-                <h3 class="font-display font-bold text-brand-300 text-lg mb-3">{{ SITE_NAME }}</h3>
+                <h2 class="font-display font-bold text-brand-300 text-lg mb-3">{{ SITE_NAME }}</h2>
                 <p class="text-ink-300 text-sm leading-relaxed">
                     {{ site_branding.origin_story }}
                 </p>
             </div>
             <div>
-                <h4 class="font-semibold text-white text-sm mb-3">Explore</h4>
+                <h2 class="font-semibold text-white text-sm mb-3">Explore</h2>
                 <ul class="space-y-2 text-sm">
                     <li><a href="{% url 'creators:directory' %}" class="hover:text-brand-300 transition">Creator Directory</a></li>
                     <li><a href="{% url 'venues:directory' %}" class="hover:text-brand-300 transition">Venues</a></li>
@@ -17,7 +17,7 @@
                 </ul>
             </div>
             <div>
-                <h4 class="font-semibold text-white text-sm mb-3">For Creators</h4>
+                <h2 class="font-semibold text-white text-sm mb-3">For Creators</h2>
                 <ul class="space-y-2 text-sm">
                     <li><a href="{% url 'account_signup' %}" class="hover:text-brand-300 transition">Join the Hub</a></li>
                     <li><a href="{% url 'creators:setup' %}" class="hover:text-brand-300 transition">Create a Profile</a></li>
@@ -26,7 +26,7 @@
                 </ul>
             </div>
         </div>
-        <div class="border-t border-ink-700 mt-8 pt-8 text-center text-sm text-ink-400">
+        <div class="border-t border-ink-700 mt-8 pt-8 text-center text-sm text-ink-300">
             <p>
                 &copy; {% now "Y" %} {{ SITE_NAME }}. Open source under AGPL-3.0.
                 <a href="{% url 'get_app' %}" class="text-ink-300 hover:text-brand-300 transition ml-2">Get the App</a>

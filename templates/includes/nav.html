@@ -1,5 +1,5 @@
 {% load wagtailimages_tags %}
-<nav class="bg-ink-800 text-white" x-data="{ mobileOpen: false }">
+<nav aria-label="Main" class="bg-ink-800 text-white" x-data="{ mobileOpen: false }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
             <!-- Logo / Brand -->
@@ -21,15 +21,17 @@
                 <a href="{% url 'events:listing' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Events</a>
                 {% if FEATURE_COMMUNITY %}<a href="{% url 'community:index' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Community</a>{% endif %}
                 <a href="{% url 'map' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Map</a>
-                <a href="{% url 'search' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">
+                <a href="{% url 'search' %}" aria-label="Search" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">
                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </a>
 
                 {% if user.is_authenticated %}
-                <div class="relative" x-data="{ open: false }">
-                    <button @click="open = !open" class="flex items-center text-sm font-medium text-ink-100 hover:text-brand-300 transition">
+                <div class="relative" x-data="{ open: false }"
+                     @keydown.escape="if (open) { open = false; $refs.account.focus() }"
+                     @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) open = false">
+                    <button x-ref="account" @click="open = !open" :aria-expanded="open" class="flex items-center text-sm font-medium text-ink-100 hover:text-brand-300 transition">
                         {{ user.get_short_name|default:user.email }}
-                        <svg class="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg aria-hidden="true" class="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>

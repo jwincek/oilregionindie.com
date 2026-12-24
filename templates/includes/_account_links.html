@@ -10,7 +10,7 @@
 </a>
 {% if user.creator_profile or user.venue_profiles.exists %}
 <a href="{% url 'events:booking_inbox' %}" class="{{ link_class }}">
-    Booking Requests{% if pending_booking_count %} <span class="bg-amber-500 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ pending_booking_count }}</span>{% endif %}
+    Booking Requests{% if pending_booking_count %} <span class="bg-amber-700 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ pending_booking_count }}</span>{% endif %}
 </a>
 <a href="{% url 'events:create' %}" class="{{ link_class }}">Create Event</a>
 {% endif %}

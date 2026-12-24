@@ -38,14 +38,14 @@
             </div>
             {% endfor %}
         </div>
-        <div class="flex justify-between mt-2 text-xs text-ink-400">
+        <div class="flex justify-between mt-2 text-xs text-ink-500">
             {% if daily_views %}
             <span>{{ daily_views.0.0|date:"M d" }}</span>
             <span>{{ daily_views|last|first|date:"M d" }}</span>
             {% endif %}
         </div>
         {% else %}
-        <p class="text-sm text-ink-400 text-center py-8">No views recorded yet. Views will appear as people visit your profile.</p>
+        <p class="text-sm text-ink-500 text-center py-8">No views recorded yet. Views will appear as people visit your profile.</p>
         {% endif %}
     </div>
 
@@ -54,19 +54,19 @@
         <h2 class="font-semibold text-ink-800 mb-3">Profile Status</h2>
         <dl class="grid grid-cols-2 gap-4 text-sm">
             <div>
-                <dt class="text-ink-400">Status</dt>
+                <dt class="text-ink-500">Status</dt>
                 <dd class="font-medium text-ink-800">{{ profile.get_publish_status_display }}</dd>
             </div>
             <div>
-                <dt class="text-ink-400">Created</dt>
+                <dt class="text-ink-500">Created</dt>
                 <dd class="text-ink-600">{{ profile.created_at|date:"N j, Y" }}</dd>
             </div>
             <div>
-                <dt class="text-ink-400">Products</dt>
+                <dt class="text-ink-500">Products</dt>
                 <dd class="text-ink-600">{{ profile.products.count }}</dd>
             </div>
             <div>
-                <dt class="text-ink-400">Media Items</dt>
+                <dt class="text-ink-500">Media Items</dt>
                 <dd class="text-ink-600">{{ profile.media_items.count }}</dd>
             </div>
         </dl>

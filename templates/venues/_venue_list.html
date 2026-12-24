@@ -7,40 +7,40 @@
     {% if query %}
     {% url_without_param "/venues/" "q" as clear_q %}
     <a href="{{ clear_q }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        "{{ query }}" <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> "{{ query }}" <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_type %}
     {% url_without_param "/venues/" "type" as clear_type %}
     <a href="{{ clear_type }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_type|title }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_type|title }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_amenity_label %}
     {% url_without_param "/venues/" "amenity" as clear_amenity %}
     <a href="{{ clear_amenity }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_amenity_label }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_amenity_label }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_location %}
     {% url_without_param "/venues/" "location" as clear_loc %}
     <a href="{{ clear_loc }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_location }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_location }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_availability %}
     {% url_without_param "/venues/" "availability" as clear_avail %}
     <a href="{{ clear_avail }}" class="inline-flex items-center gap-1 bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded hover:bg-ink-200 transition">
-        {{ current_availability }} <span class="text-ink-400">&times;</span>
+        <span class="sr-only">Remove filter:</span> {{ current_availability }} <span aria-hidden="true">&times;</span>
     </a>
     {% endif %}
 
     {% if current_type or current_amenity or current_availability or current_location or query %}
-    <a href="{% url 'venues:directory' %}" class="text-xs text-ink-400 hover:text-brand-600 transition ml-1">Clear all</a>
+    <a href="{% url 'venues:directory' %}" class="text-xs text-ink-500 hover:text-brand-600 transition ml-1">Clear all</a>
     {% endif %}
 </div>
 
@@ -63,14 +63,14 @@
         <div class="h-32 overflow-hidden">{% banner_pattern venue.name %}</div>
         {% endif %}
         <div class="p-4">
-            <h3 class="font-semibold text-ink-800">
+            <h2 class="font-semibold text-ink-800">
                 {{ venue.name }}
                 {% if venue|is_demo %}{% demo_badge %}{% endif %}
-            </h3>
+            </h2>
             <span class="text-xs text-brand-600 font-medium">{{ venue.get_venue_type_display }}</span>
             <p class="text-sm text-ink-500 mt-1">{{ venue.city }}, {{ venue.state }}</p>
             {% if venue.capacity %}
-            <p class="text-xs text-ink-400 mt-1">Capacity: {{ venue.capacity }}</p>
+            <p class="text-xs text-ink-500 mt-1">Capacity: {{ venue.capacity }}</p>
             {% endif %}
             {% for avail in venue.active_availabilities %}
             {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
@@ -82,7 +82,7 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="text-center py-12 text-ink-400">
+<div class="text-center py-12 text-ink-500">
     <p class="text-lg">No venues found matching your filters.</p>
     {% if current_type or current_amenity or current_availability or current_location or query %}
     <a href="{% url 'venues:directory' %}"

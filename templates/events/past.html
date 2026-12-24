@@ -16,7 +16,7 @@
 <div class="space-y-4">
     {% for event in events %}
     <a href="{{ event.get_absolute_url }}"
-       class="block bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition opacity-80 hover:opacity-100">
+       class="block bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
         <div class="md:flex">
             {% if event.poster_image %}
             <div class="md:w-48 h-32 md:h-auto overflow-hidden flex-shrink-0">
@@ -24,10 +24,10 @@
             </div>
             {% endif %}
             <div class="p-4 flex-1">
-                <h3 class="font-semibold text-ink-800 text-lg">
+                <h2 class="font-semibold text-ink-800 text-lg">
                     {{ event.title }}
                     {% if event|is_demo %}{% demo_badge %}{% endif %}
-                </h3>
+                </h2>
                 <span class="inline-block bg-ink-100 text-ink-600 text-xs font-medium px-2 py-0.5 rounded mt-1">
                     {{ event.get_event_type_display }}
                 </span>
@@ -43,7 +43,7 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="text-center py-12 text-ink-400">
+<div class="text-center py-12 text-ink-500">
     <p class="text-lg">No past events yet.</p>
 </div>
 {% endif %}

@@ -29,15 +29,15 @@
             </label>
             {{ field }}
             {% if field.help_text %}
-            <p class="mt-1 text-xs text-ink-400">{{ field.help_text }}</p>
+            <p class="mt-1 text-xs text-ink-500">{{ field.help_text }}</p>
             {% endif %}
             {% if field.errors %}
-            <p class="mt-1 text-xs text-red-600">{{ field.errors.0 }}</p>
+            <p class="mt-1 text-xs text-red-700">{{ field.errors.0 }}</p>
             {% endif %}
         </div>
         {% endfor %}
 
-        <p class="text-xs text-ink-400">
+        <p class="text-xs text-ink-500">
             Please follow our <a href="/code-of-conduct/" class="text-brand-600 hover:underline">Code of Conduct</a> when posting.
         </p>
 

@@ -13,12 +13,12 @@
             <div class="flex-1 min-w-[140px]">
                 <label for="{{ form.platform.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Platform</label>
                 {{ form.platform }}
-                {% if form.platform.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.platform.errors.0 }}</p>{% endif %}
+                {% if form.platform.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.platform.errors.0 }}</p>{% endif %}
             </div>
             <div class="flex-[2] min-w-[200px]">
                 <label for="{{ form.url.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">URL</label>
                 {{ form.url }}
-                {% if form.url.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.url.errors.0 }}</p>{% endif %}
+                {% if form.url.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.url.errors.0 }}</p>{% endif %}
             </div>
             <div class="w-20">
                 <label for="{{ form.sort_order.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Order</label>

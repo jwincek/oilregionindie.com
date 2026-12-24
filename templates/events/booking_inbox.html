@@ -22,13 +22,13 @@
             <div class="flex-1 min-w-[180px]">
                 <label for="q" class="block text-xs font-medium text-ink-600 mb-1">Search</label>
                 <input type="text" name="q" id="q" value="{{ query }}"
-                       class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                       class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm"
                        placeholder="Creator, venue, or message...">
             </div>
             <div class="w-40">
                 <label for="status" class="block text-xs font-medium text-ink-600 mb-1">Status</label>
                 <select name="status" id="status"
-                        class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                        class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm">
                     <option value="">All</option>
                     <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option>
                     <option value="accepted" {% if status_filter == "accepted" %}selected{% endif %}>Accepted</option>
@@ -41,7 +41,7 @@
                 Filter
             </button>
             {% if query or status_filter %}
-            <a href="{% url 'events:booking_inbox' %}" class="text-xs text-ink-400 hover:text-brand-600 transition">Clear</a>
+            <a href="{% url 'events:booking_inbox' %}" class="text-xs text-ink-500 hover:text-brand-600 transition">Clear</a>
             {% endif %}
         </form>
     </div>
@@ -76,7 +76,7 @@
                         Pending
                     </span>
                 </div>
-                <p class="text-sm text-ink-400 mt-2">{{ booking.created_at|timesince }} ago</p>
+                <p class="text-sm text-ink-500 mt-2">{{ booking.created_at|timesince }} ago</p>
             </a>
             {% endfor %}
         </div>
@@ -108,7 +108,7 @@
                         Sent
                     </span>
                 </div>
-                <p class="text-sm text-ink-400 mt-2">{{ booking.created_at|timesince }} ago</p>
+                <p class="text-sm text-ink-500 mt-2">{{ booking.created_at|timesince }} ago</p>
             </a>
             {% endfor %}
         </div>
@@ -135,12 +135,12 @@
                     <span class="text-xs font-medium px-2 py-1 rounded shrink-0 ml-4
                         {% if booking.status == 'accepted' %}bg-green-100 text-green-700
                         {% elif booking.status == 'declined' %}bg-red-100 text-red-700
-                        {% elif booking.status == 'withdrawn' %}bg-ink-100 text-ink-500
-                        {% else %}bg-ink-100 text-ink-500{% endif %}">
+                        {% elif booking.status == 'withdrawn' %}bg-ink-100 text-ink-600
+                        {% else %}bg-ink-100 text-ink-600{% endif %}">
                         {{ booking.get_status_display }}
                     </span>
                 </div>
-                <p class="text-sm text-ink-400 mt-2">{{ booking.created_at|timesince }} ago</p>
+                <p class="text-sm text-ink-500 mt-2">{{ booking.created_at|timesince }} ago</p>
             </a>
             {% endfor %}
         </div>
@@ -148,7 +148,7 @@
     {% endif %}
 
     {% if not received_pending and not sent_pending and not resolved %}
-    <div class="text-center py-12 text-ink-400">
+    <div class="text-center py-12 text-ink-500">
         {% if query or status_filter %}
         <p class="text-lg">No booking requests match your filters.</p>
         <p class="mt-2"><a href="{% url 'events:booking_inbox' %}" class="text-brand-600 hover:underline">Clear filters</a></p>

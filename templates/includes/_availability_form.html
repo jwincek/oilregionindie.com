@@ -13,7 +13,7 @@
             <div class="flex-1 min-w-[180px]">
                 <label for="{{ form.availability_type.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Type</label>
                 {{ form.availability_type }}
-                {% if form.availability_type.errors %}<p class="text-xs text-red-600 mt-0.5">{{ form.availability_type.errors.0 }}</p>{% endif %}
+                {% if form.availability_type.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.availability_type.errors.0 }}</p>{% endif %}
             </div>
             <div class="flex-1 min-w-[200px]">
                 <label for="{{ form.note.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Note (optional)</label>

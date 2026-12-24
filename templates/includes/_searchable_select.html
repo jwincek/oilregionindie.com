@@ -1,6 +1,7 @@
-{% load filter_tags %}{% searchable_select_data ss_options_json ss_current ss_current_label as ss_xdata %}<div class="min-w-[160px] relative" x-data="{{ ss_xdata }}" @click.away="open = false">
+{% load filter_tags %}{% searchable_select_data ss_options_json ss_current ss_current_label as ss_xdata %}<div class="min-w-[160px] relative" x-data="{{ ss_xdata }}" @click.away="open = false"
+     @keydown.escape="close()" @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) open = false">
 
-    <label class="block text-sm font-medium text-ink-600 mb-1">{{ ss_label }}</label>
+    <label for="{{ ss_name }}-search" class="block text-sm font-medium text-ink-600 mb-1">{{ ss_label }}</label>
 
     <input type="hidden" name="{{ ss_name }}" x-ref="hiddenInput"
            :value="selectedValue"
@@ -8,33 +9,33 @@
            hx-include="closest form" hx-push-url="true" hx-trigger="change">
 
     <div class="relative">
-        <input type="text"
+        <input type="text" id="{{ ss_name }}-search" autocomplete="off"
                x-show="open || !selectedLabel"
                x-ref="searchInput"
                x-model="search"
                @focus="open = true"
-               @keydown.escape="open = false"
-               class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm pr-8"
+               class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm pr-8"
                placeholder="{{ ss_placeholder|default:'Type to filter...' }}">
 
         <button type="button"
-                x-show="selectedLabel && !open"
+                x-show="selectedLabel && !open" x-ref="current"
                 @click="open = true; $nextTick(function() { $refs.searchInput.focus() })"
                 class="w-full text-left rounded-md border border-ink-200 shadow-sm bg-white px-3 py-2 text-sm text-ink-800 pr-8">
+            <span class="sr-only">{{ ss_label }}:</span>
             <span x-text="selectedLabel" class="truncate block"></span>
         </button>
 
         <button type="button"
                 x-show="selectedValue"
-                @click.stop="clear()"
-                class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 text-sm">&times;</button>
+                @click.stop="clear()" aria-label="Clear {{ ss_label }}"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-500 hover:text-ink-600 text-sm">&times;</button>
     </div>
 
     <div x-show="open && filtered.length > 0" x-transition
          class="absolute z-50 mt-1 w-full bg-white border border-ink-200 rounded-md shadow-lg max-h-48 overflow-y-auto">
         <button type="button"
                 @click="select('', '')"
-                class="w-full text-left px-3 py-1.5 text-sm text-ink-400 hover:bg-brand-50 transition">All</button>
+                class="w-full text-left px-3 py-1.5 text-sm text-ink-500 hover:bg-brand-50 transition">All</button>
         <template x-for="(opt, idx) in filtered" :key="opt.value + '-' + idx">
             <button type="button"
                     @click="select(opt.value, opt.label)"
@@ -42,14 +43,14 @@
                     :class="opt.value === selectedValue ? 'bg-brand-50 font-medium' : ''">
                 <span class="truncate" x-text="opt.label"></span>
                 <span x-show="opt.count !== undefined"
-                      class="text-xs text-ink-400 shrink-0"
+                      class="text-xs text-ink-500 shrink-0"
                       x-text="'(' + opt.count + ')'"></span>
             </button>
         </template>
     </div>
 
-    <div x-show="open && search && filtered.length === 0"
-         class="absolute z-50 mt-1 w-full bg-white border border-ink-200 rounded-md shadow-lg p-3 text-sm text-ink-400">
+    <div x-show="open && search && filtered.length === 0" role="status"
+         class="absolute z-50 mt-1 w-full bg-white border border-ink-200 rounded-md shadow-lg p-3 text-sm text-ink-500">
         No matches
     </div>
 </div>

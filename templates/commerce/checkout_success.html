@@ -5,7 +5,7 @@
 {% block content %}
 <div class="max-w-lg mx-auto text-center py-12">
     <div class="bg-green-50 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-        <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-8 h-8 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
         </svg>
     </div>
@@ -26,15 +26,15 @@
                 Download
             </a>
             {% elif item.product.is_digital %}
-            <span class="text-xs text-ink-400">Processing...</span>
+            <span class="text-xs text-ink-500">Processing...</span>
             {% else %}
-            <span class="text-xs text-ink-400">Ships soon</span>
+            <span class="text-xs text-ink-500">Ships soon</span>
             {% endif %}
         </div>
     </div>
     {% endfor %}
 
-    <p class="text-sm text-ink-400 mt-4">
+    <p class="text-sm text-ink-500 mt-4">
         A confirmation has been sent to <strong>{{ order.buyer_email }}</strong>.
     </p>
 

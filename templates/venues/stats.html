@@ -17,19 +17,19 @@
         <div class="bg-white rounded-lg shadow-sm p-6 text-center">
             <p class="text-3xl font-bold text-ink-800">{{ profile_views_30d }}</p>
             <p class="text-sm text-ink-500 mt-1">Venue views (30d)</p>
-            <p class="text-xs text-ink-400">{{ profile_views_all }} all-time</p>
+            <p class="text-xs text-ink-500">{{ profile_views_all }} all-time</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm p-6 text-center">
             <p class="text-3xl font-bold text-ink-800">{{ event_views_30d }}</p>
             <p class="text-sm text-ink-500 mt-1">Event views (30d)</p>
-            <p class="text-xs text-ink-400">{{ event_views_all }} all-time</p>
+            <p class="text-xs text-ink-500">{{ event_views_all }} all-time</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm p-6 text-center">
             <p class="text-3xl font-bold text-brand-600">{{ total_going }}</p>
             <p class="text-sm text-ink-500 mt-1">Going</p>
         </div>
         <div class="bg-white rounded-lg shadow-sm p-6 text-center">
-            <p class="text-3xl font-bold text-brand-500">{{ total_interested }}</p>
+            <p class="text-3xl font-bold text-brand-600">{{ total_interested }}</p>
             <p class="text-sm text-ink-500 mt-1">Interested</p>
         </div>
     </div>
@@ -42,7 +42,7 @@
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
-                    <tr class="text-left text-ink-400 border-b border-ink-100">
+                    <tr class="text-left text-ink-500 border-b border-ink-100">
                         <th class="py-2 pr-4 font-medium">Event</th>
                         <th class="py-2 px-3 font-medium text-right">Views</th>
                         <th class="py-2 px-3 font-medium text-right">Going</th>
@@ -54,7 +54,7 @@
                     <tr class="border-b border-ink-50 last:border-0">
                         <td class="py-2 pr-4">
                             <a href="{{ row.event.get_absolute_url }}" class="text-brand-600 hover:underline">{{ row.event.title }}</a>
-                            <span class="block text-xs text-ink-400">{{ row.event.start_datetime|date:"M j, Y" }}</span>
+                            <span class="block text-xs text-ink-500">{{ row.event.start_datetime|date:"M j, Y" }}</span>
                         </td>
                         <td class="py-2 px-3 text-right text-ink-700">{{ row.views }}</td>
                         <td class="py-2 px-3 text-right text-ink-700">{{ row.going }}</td>
@@ -65,7 +65,7 @@
             </table>
         </div>
         {% else %}
-        <p class="text-sm text-ink-400 text-center py-8">No events yet. Engagement will appear here once you have events with views and RSVPs.</p>
+        <p class="text-sm text-ink-500 text-center py-8">No events yet. Engagement will appear here once you have events with views and RSVPs.</p>
         {% endif %}
     </div>
 </div>

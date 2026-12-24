@@ -14,7 +14,7 @@
             </div>
             {% else %}
             <div class="bg-ink-100 rounded-lg h-64 flex items-center justify-center">
-                <span class="text-ink-400 text-sm">No image</span>
+                <span class="text-ink-600 text-sm">No image</span>
             </div>
             {% endif %}
         </div>
@@ -34,7 +34,7 @@
             </div>
 
             {% if group.is_collection and group.savings_display %}
-            <p class="text-sm text-green-600 mb-4">
+            <p class="text-sm text-green-700 mb-4">
                 Save {{ group.savings_display }} vs. buying individually ({{ group.individual_total_display }})
             </p>
             {% endif %}
@@ -71,7 +71,7 @@
             {% for item in group.items.all %}
             <div class="bg-white rounded-lg shadow-sm p-4 flex items-center justify-between">
                 <div class="flex items-center gap-4">
-                    <span class="text-xs text-ink-400 font-mono w-6 text-center">{{ item.sort_order|add:1 }}</span>
+                    <span class="text-xs text-ink-500 font-mono w-6 text-center">{{ item.sort_order|add:1 }}</span>
                     <div>
                         {% if group.is_collection %}
                         <a href="{{ item.product.get_absolute_url }}" class="font-medium text-ink-800 hover:text-brand-600 transition">
@@ -80,7 +80,7 @@
                         {% else %}
                         <span class="font-medium text-ink-800">{{ item.product.title }}</span>
                         {% endif %}
-                        <p class="text-xs text-ink-400">{{ item.product.get_product_type_display }}</p>
+                        <p class="text-xs text-ink-500">{{ item.product.get_product_type_display }}</p>
                     </div>
                 </div>
                 {% if group.is_collection %}

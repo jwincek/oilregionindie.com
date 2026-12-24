@@ -11,7 +11,7 @@
                 <span>{{ event.start_datetime|date:"l, M d" }}</span>
                 <span>{{ event.start_datetime|date:"g:i A" }}</span>
                 {% if event.is_free %}
-                <span class="text-green-600">Free</span>
+                <span class="text-green-700">Free</span>
                 {% else %}
                 <span class="text-brand-600">{{ event.ticket_price_display }}</span>
                 {% endif %}
@@ -30,7 +30,7 @@
                 {% endfor %}
                 {% with total=event.lineup|length %}
                 {% if total > 4 %}
-                <span class="text-xs text-ink-400 ml-1">+{{ total|add:"-4" }} more</span>
+                <span class="text-xs text-ink-500 ml-1">+{{ total|add:"-4" }} more</span>
                 {% endif %}
                 {% endwith %}
             </div>
@@ -39,7 +39,7 @@
         {% endfor %}
     </div>
     {% else %}
-    <p class="text-sm text-ink-400">
+    <p class="text-sm text-ink-500">
         {% if show == "past" %}No past events.{% else %}No upcoming events.{% endif %}
     </p>
     {% endif %}
@@ -53,7 +53,7 @@
         {% else %}
         <button hx-get="{% url 'venues:profile_events' slug=venue.slug %}?show=past"
                 hx-target="#profile-events" hx-swap="outerHTML"
-                class="text-ink-400 hover:text-brand-600">Show past events</button>
+                class="text-ink-500 hover:text-brand-600">Show past events</button>
         {% endif %}
     </div>
 </div>

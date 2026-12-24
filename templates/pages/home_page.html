@@ -59,7 +59,7 @@
                 </h3>
                 <p class="text-sm text-brand-600 mt-0.5">{{ feature.creator.discipline_list }}</p>
                 {% if feature.creator.location %}
-                <p class="text-xs text-ink-400 mt-1">{{ feature.creator.location }}</p>
+                <p class="text-xs text-ink-500 mt-1">{{ feature.creator.location }}</p>
                 {% endif %}
                 {% for avail in feature.creator.active_availabilities %}
                 {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
@@ -105,7 +105,7 @@
                         {% if feature.venue|is_demo %}{% demo_badge %}{% endif %}
                     </h3>
                     <p class="text-sm text-brand-600 mt-0.5">{{ feature.venue.get_venue_type_display }}</p>
-                    <p class="text-xs text-ink-400 mt-1">{{ feature.venue.city }}, {{ feature.venue.state }}</p>
+                    <p class="text-xs text-ink-500 mt-1">{{ feature.venue.city }}, {{ feature.venue.state }}</p>
                     {% for avail in feature.venue.active_availabilities %}
                     {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
                     <span class="bg-green-50 text-green-700 text-xs font-medium px-1.5 py-0.5 rounded">{{ avail.availability_type.name }}</span>
@@ -149,11 +149,11 @@
                 </div>
                 <div class="text-right shrink-0 ml-4">
                     {% if event.is_free %}
-                    <span class="text-green-600 text-sm font-medium">Free</span>
+                    <span class="text-green-700 text-sm font-medium">Free</span>
                     {% else %}
                     <span class="text-brand-600 text-sm font-medium">{{ event.ticket_price_display }}</span>
                     {% endif %}
-                    <span class="block text-xs text-ink-400 mt-0.5">{{ event.get_event_type_display }}</span>
+                    <span class="block text-xs text-ink-500 mt-0.5">{{ event.get_event_type_display }}</span>
                 </div>
             </div>
         </a>
@@ -190,7 +190,7 @@
                 </h3>
                 <p class="text-xs text-brand-600 mt-0.5">{{ creator.discipline_list|truncatewords:4 }}</p>
                 {% if creator.location %}
-                <p class="text-xs text-ink-400 mt-0.5">{{ creator.location }}</p>
+                <p class="text-xs text-ink-500 mt-0.5">{{ creator.location }}</p>
                 {% endif %}
             </a>
             {% endfor %}
@@ -202,12 +202,12 @@
             {% for venue in recent_venues %}
             <a href="{{ venue.get_absolute_url }}"
                class="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition text-center">
-                <p class="text-xs text-ink-400 mb-1">{{ venue.get_venue_type_display }}</p>
+                <p class="text-xs text-ink-500 mb-1">{{ venue.get_venue_type_display }}</p>
                 <h3 class="font-medium text-ink-800 text-sm">
                     {{ venue.name }}
                     {% if venue|is_demo %}{% demo_badge %}{% endif %}
                 </h3>
-                <p class="text-xs text-ink-400 mt-0.5">{{ venue.city }}, {{ venue.state }}</p>
+                <p class="text-xs text-ink-500 mt-0.5">{{ venue.city }}, {{ venue.state }}</p>
             </a>
             {% endfor %}
         </div>

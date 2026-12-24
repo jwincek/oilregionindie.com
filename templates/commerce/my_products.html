@@ -48,9 +48,9 @@
                     <span class="bg-blue-100 text-blue-700 text-xs px-1.5 py-0.5 rounded">Digital</span>
                     {% endif %}
                     {% if not product.is_active %}
-                    <span class="bg-ink-100 text-ink-500 text-xs px-1.5 py-0.5 rounded">Inactive</span>
+                    <span class="bg-ink-100 text-ink-600 text-xs px-1.5 py-0.5 rounded">Inactive</span>
                     {% elif not product.in_stock %}
-                    <span class="bg-red-100 text-red-600 text-xs px-1.5 py-0.5 rounded">Out of Stock</span>
+                    <span class="bg-red-100 text-red-700 text-xs px-1.5 py-0.5 rounded">Out of Stock</span>
                     {% endif %}
                 </div>
             </div>
@@ -59,18 +59,18 @@
                 <form method="post" action="{% url 'commerce:mark_sold' pk=product.pk %}" class="inline">
                     {% csrf_token %}
                     <button type="submit" onclick="return confirm('Mark as sold out?')"
-                            class="text-xs text-ink-400 hover:text-amber-600 px-2 py-1 transition">Sold</button>
+                            class="text-xs text-ink-500 hover:text-amber-700 px-2 py-1 transition">Sold</button>
                 </form>
                 {% elif not product.in_stock and not product.is_digital %}
                 <div x-data="{ restockOpen: false }" class="inline relative">
                     <button @click="restockOpen = !restockOpen" type="button"
-                            class="text-xs text-ink-400 hover:text-green-600 px-2 py-1 transition">Restock</button>
+                            class="text-xs text-ink-500 hover:text-green-700 px-2 py-1 transition">Restock</button>
                     <div x-show="restockOpen" x-transition @click.away="restockOpen = false"
                          class="absolute right-0 mt-1 bg-white border border-ink-200 rounded-md shadow-lg p-3 z-50 w-48">
                         <form method="post" action="{% url 'commerce:restock' pk=product.pk %}">
                             {% csrf_token %}
-                            <label class="block text-xs font-medium text-ink-600 mb-1">Quantity</label>
-                            <input type="number" name="quantity" min="1" value="1"
+                            <label for="quantity-{{ product.pk }}" class="block text-xs font-medium text-ink-600 mb-1">Quantity</label>
+                            <input type="number" name="quantity" id="quantity-{{ product.pk }}" min="1" value="1"
                                    class="w-full rounded-md border-ink-400 text-sm mb-2">
                             <div class="flex gap-2">
                                 <button type="submit" class="bg-ink-800 text-white text-xs px-3 py-1 rounded-md">Set</button>
@@ -82,15 +82,15 @@
                 </div>
                 {% endif %}
                 <a href="{{ product.get_absolute_url }}"
-                   class="text-xs text-ink-400 hover:text-brand-600 px-2 py-1 transition">View</a>
+                   class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">View</a>
                 <a href="{% url 'commerce:edit_product' pk=product.pk %}"
-                   class="text-xs text-ink-400 hover:text-brand-600 px-2 py-1 transition">Edit</a>
+                   class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">Edit</a>
             </div>
         </div>
         {% endfor %}
     </div>
     {% else %}
-    <div class="text-center py-12 text-ink-400">
+    <div class="text-center py-12 text-ink-500">
         <p class="text-lg">No products yet.</p>
         <p class="mt-2">
             {% if profile.can_accept_payments %}
@@ -115,15 +115,15 @@
                     <span>{{ group.bundle_price_display }}</span>
                     <span>{{ group.items.count }} item{{ group.items.count|pluralize }}</span>
                     {% if not group.is_active %}
-                    <span class="bg-ink-100 text-ink-500 text-xs px-1.5 py-0.5 rounded">Inactive</span>
+                    <span class="bg-ink-100 text-ink-600 text-xs px-1.5 py-0.5 rounded">Inactive</span>
                     {% endif %}
                 </div>
             </div>
             <div class="flex gap-2">
                 <a href="{{ group.get_absolute_url }}"
-                   class="text-xs text-ink-400 hover:text-brand-600 px-2 py-1 transition">View</a>
+                   class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">View</a>
                 <a href="{% url 'commerce:edit_group' pk=group.pk %}"
-                   class="text-xs text-ink-400 hover:text-brand-600 px-2 py-1 transition">Edit</a>
+                   class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">Edit</a>
             </div>
         </div>
         {% endfor %}

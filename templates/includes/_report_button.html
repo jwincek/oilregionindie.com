@@ -8,8 +8,8 @@ Required context:
 
 {% if request.user.is_authenticated %}
 <div x-data="{ reportOpen: false }" class="inline">
-    <button @click="reportOpen = !reportOpen"
-            class="text-xs text-ink-400 hover:text-red-500 transition">
+    <button type="button" @click="reportOpen = !reportOpen" :aria-expanded="reportOpen"
+            class="text-xs text-ink-500 hover:text-red-700 transition">
         Report
     </button>
 
@@ -20,8 +20,8 @@ Required context:
             <input type="hidden" name="content_type" value="{{ report_type }}">
             <input type="hidden" name="content_id" value="{{ report_id }}">
             <input type="hidden" name="content_url" value="{{ report_url }}">
-            <label class="block text-xs font-medium text-ink-600 mb-1">Why are you reporting this?</label>
-            <textarea name="reason" required rows="3"
+            <label for="report-{{ report_type }}-{{ report_id }}" class="block text-xs font-medium text-ink-600 mb-1">Why are you reporting this?</label>
+            <textarea name="reason" id="report-{{ report_type }}-{{ report_id }}" required rows="3"
                       class="w-full rounded-md border-ink-400 text-sm mb-2"
                       placeholder="Describe the issue..."></textarea>
             <div class="flex justify-end gap-2">

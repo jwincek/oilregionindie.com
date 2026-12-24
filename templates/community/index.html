@@ -21,14 +21,14 @@
               hx-trigger="change from:select, submit">
 
             <div class="flex-1 min-w-[200px]">
-                <label class="block text-xs font-medium text-ink-600 mb-1">Search</label>
-                <input type="text" name="q" value="{{ query }}"
+                <label for="filter-search" class="block text-xs font-medium text-ink-600 mb-1">Search</label>
+                <input type="text" name="q" id="filter-search" value="{{ query }}"
                        class="form-input w-full text-sm" placeholder="Search posts...">
             </div>
 
             <div class="w-40">
-                <label class="block text-xs font-medium text-ink-600 mb-1">Type</label>
-                <select name="type" class="form-select w-full text-sm">
+                <label for="filter-type" class="block text-xs font-medium text-ink-600 mb-1">Type</label>
+                <select name="type" id="filter-type" class="form-select w-full text-sm">
                     <option value="">All types</option>
                     {% for value, label in post_types %}
                     <option value="{{ value }}" {% if current_type == value %}selected{% endif %}>{{ label }}</option>
@@ -37,8 +37,8 @@
             </div>
 
             <div class="w-40">
-                <label class="block text-xs font-medium text-ink-600 mb-1">Tag</label>
-                <select name="tag" class="form-select w-full text-sm">
+                <label for="filter-tag" class="block text-xs font-medium text-ink-600 mb-1">Tag</label>
+                <select name="tag" id="filter-tag" class="form-select w-full text-sm">
                     <option value="">All tags</option>
                     {% for tag in tags %}
                     <option value="{{ tag.slug }}" {% if current_tag == tag.slug %}selected{% endif %}>{{ tag.name }}</option>

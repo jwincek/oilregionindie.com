@@ -23,7 +23,7 @@
                 {% if post.subtitle %}
                 <p class="text-ink-500 mt-1">{{ post.subtitle }}</p>
                 {% endif %}
-                <div class="flex gap-4 mt-3 text-sm text-ink-400">
+                <div class="flex gap-4 mt-3 text-sm text-ink-500">
                     <span>{{ post.first_published_at|date:"M d, Y" }}</span>
                     {% if post.author_name %}
                     <span>by {{ post.author_name }}</span>
@@ -33,7 +33,7 @@
         </div>
     </a>
     {% empty %}
-    <p class="text-ink-400 text-center py-8">No posts yet. Check back soon.</p>
+    <p class="text-ink-500 text-center py-8">No posts yet. Check back soon.</p>
     {% endfor %}
 </div>
 {% endblock %}

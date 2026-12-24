@@ -37,11 +37,11 @@
                 <input type="email" name="email" id="id_email" value="{{ form.email.value|default:'' }}"
                        autofocus autocomplete="email" required
                        class="w-full rounded-lg border-ink-400 shadow-sm px-3.5 py-2.5
-                              focus:border-brand-400 focus:ring-2 focus:ring-brand-200 text-sm text-ink-800
+                              focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm text-ink-800
                               placeholder-ink-300 transition"
                        placeholder="you@example.com">
                 {% if form.email.errors %}
-                <p class="mt-1 text-xs text-red-600">{{ form.email.errors.0 }}</p>
+                <p class="mt-1 text-xs text-red-700">{{ form.email.errors.0 }}</p>
                 {% endif %}
             </div>
 
@@ -50,11 +50,11 @@
                 <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}"
                        autocomplete="username" required
                        class="w-full rounded-lg border-ink-400 shadow-sm px-3.5 py-2.5
-                              focus:border-brand-400 focus:ring-2 focus:ring-brand-200 text-sm text-ink-800
+                              focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm text-ink-800
                               placeholder-ink-300 transition"
                        placeholder="Choose a username">
                 {% if form.username.errors %}
-                <p class="mt-1 text-xs text-red-600">{{ form.username.errors.0 }}</p>
+                <p class="mt-1 text-xs text-red-700">{{ form.username.errors.0 }}</p>
                 {% endif %}
             </div>
 
@@ -63,10 +63,10 @@
                 <input type="password" name="password1" id="id_password1"
                        autocomplete="new-password" required
                        class="w-full rounded-lg border-ink-400 shadow-sm px-3.5 py-2.5
-                              focus:border-brand-400 focus:ring-2 focus:ring-brand-200 text-sm text-ink-800
+                              focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm text-ink-800
                               transition">
                 {% if form.password1.errors %}
-                <p class="mt-1 text-xs text-red-600">{{ form.password1.errors.0 }}</p>
+                <p class="mt-1 text-xs text-red-700">{{ form.password1.errors.0 }}</p>
                 {% endif %}
             </div>
 
@@ -75,10 +75,10 @@
                 <input type="password" name="password2" id="id_password2"
                        autocomplete="new-password" required
                        class="w-full rounded-lg border-ink-400 shadow-sm px-3.5 py-2.5
-                              focus:border-brand-400 focus:ring-2 focus:ring-brand-200 text-sm text-ink-800
+                              focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm text-ink-800
                               transition">
                 {% if form.password2.errors %}
-                <p class="mt-1 text-xs text-red-600">{{ form.password2.errors.0 }}</p>
+                <p class="mt-1 text-xs text-red-700">{{ form.password2.errors.0 }}</p>
                 {% endif %}
             </div>
 
@@ -89,10 +89,10 @@
             {% turnstile_widget %}
 
             {% if form.cf_turnstile_response.errors %}
-            <p class="text-xs text-red-600">{{ form.cf_turnstile_response.errors.0 }}</p>
+            <p class="text-xs text-red-700">{{ form.cf_turnstile_response.errors.0 }}</p>
             {% endif %}
 
-            <p class="text-xs text-ink-400 text-center">
+            <p class="text-xs text-ink-500 text-center">
                 By creating an account, you agree to our
                 <a href="/terms/" class="text-brand-600 hover:underline">Terms of Service</a>
                 and <a href="/code-of-conduct/" class="text-brand-600 hover:underline">Code of Conduct</a>.

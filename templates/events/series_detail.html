@@ -28,7 +28,7 @@
         <div class="space-y-3">
             {% for event in events %}
             <a href="{{ event.get_absolute_url }}"
-               class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg hover:bg-brand-50 transition {% if event.status == 'cancelled' %}opacity-60{% endif %}">
+               class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg hover:bg-brand-50 transition">
                 <div class="min-w-0">
                     <p class="font-medium text-ink-800">
                         {{ event.title }}
@@ -52,7 +52,7 @@
             {% endfor %}
         </div>
         {% else %}
-        <p class="text-ink-400">No events announced yet — check back soon.</p>
+        <p class="text-ink-500">No events announced yet — check back soon.</p>
         {% endif %}
     </div>
 </div>

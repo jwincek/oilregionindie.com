@@ -36,7 +36,7 @@
         <form method="post" action="{% url 'events:remove_from_venue' event.slug %}"
               onsubmit="return confirm('Remove this event from your venue? It can\'t be listed there again.')">
             {% csrf_token %}
-            <button type="submit" class="text-red-600 font-medium hover:underline">Remove from venue</button>
+            <button type="submit" class="text-red-700 font-medium hover:underline">Remove from venue</button>
         </form>
     </div>
     {% endif %}
@@ -169,7 +169,7 @@
         <h2 class="text-xl font-display font-bold text-ink-800 mb-6">Lineup</h2>
         <div class="space-y-4">
             {% for slot in event.lineup %}
-            <div class="flex items-center gap-4 p-3 rounded-lg {% if slot.status == 'cancelled' %}opacity-50{% endif %} hover:bg-brand-50 transition">
+            <div class="flex items-center gap-4 p-3 rounded-lg hover:bg-brand-50 transition">
                 {% if slot.creator.profile_image %}
                 <img src="{{ slot.creator.profile_image.url }}" alt=""
                      class="w-12 h-12 rounded-full object-cover flex-shrink-0">
@@ -187,7 +187,7 @@
                     <p class="text-sm text-ink-500">{{ slot.creator.discipline_list }}</p>
                     {% else %}
                     <span class="font-medium text-ink-800">{{ slot.guest_name }}</span>
-                    <p class="text-sm text-ink-400">Guest performer</p>
+                    <p class="text-sm text-ink-500">Guest performer</p>
                     {% endif %}
                 </div>
                 <div class="text-right text-sm text-ink-500">
@@ -195,16 +195,16 @@
                     <p>{{ slot.start_time|date:"g:i A" }}{% if slot.end_time %} — {{ slot.end_time|date:"g:i A" }}{% endif %}</p>
                     {% endif %}
                     {% if slot.venue_area %}
-                    <p class="text-ink-400">{{ slot.venue_area.name }}</p>
+                    <p class="text-ink-500">{{ slot.venue_area.name }}</p>
                     {% endif %}
                     {% if slot.set_description %}
-                    <p class="text-ink-400 italic">{{ slot.set_description }}</p>
+                    <p class="text-ink-500 italic">{{ slot.set_description }}</p>
                     {% endif %}
                 </div>
                 {% if slot.status == "cancelled" %}
-                <span class="text-xs text-red-500 font-medium">Cancelled</span>
+                <span class="text-xs text-red-700 font-medium">Cancelled</span>
                 {% elif slot.status == "pending" %}
-                <span class="text-xs text-yellow-600 font-medium">TBC</span>
+                <span class="text-xs text-amber-700 font-medium">TBC</span>
                 {% endif %}
             </div>
             {% endfor %}

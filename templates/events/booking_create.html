@@ -42,7 +42,7 @@
             <a href="{{ creator.get_absolute_url }}" class="font-semibold text-ink-800 hover:text-brand-600 transition">{{ creator.display_name }}</a>
             <p class="text-sm text-brand-600">{{ creator.discipline_list }}</p>
             {% if creator.location %}
-            <p class="text-sm text-ink-400">{{ creator.location }}</p>
+            <p class="text-sm text-ink-500">{{ creator.location }}</p>
             {% endif %}
             {% for avail in creator.active_availabilities %}
             {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-1">{% endif %}
@@ -68,7 +68,7 @@
         <div>
             <label for="from_venue" class="block text-sm font-medium text-ink-700 mb-1">Sending from</label>
             <select name="from_venue" id="from_venue"
-                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm">
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm">
                 {% for v in user_venues %}
                 <option value="{{ v.slug }}" {% if v.slug == venue.slug %}selected{% endif %}>{{ v.name }}</option>
                 {% endfor %}
@@ -78,15 +78,15 @@
 
         <!-- Event type as cards -->
         <div>
-            <label class="block text-sm font-medium text-ink-700 mb-2">What kind of event?</label>
-            {% if form.event_type.errors %}<p class="mb-2 text-xs text-red-600">{{ form.event_type.errors.0 }}</p>{% endif %}
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" x-data="{ selected: '{{ form.event_type.value|default:"concert"|escapejs }}' }">
+            <p id="event-type-label" class="block text-sm font-medium text-ink-700 mb-2">What kind of event?</p>
+            {% if form.event_type.errors %}<p class="mb-2 text-xs text-red-700">{{ form.event_type.errors.0 }}</p>{% endif %}
+            <div role="group" aria-labelledby="event-type-label" class="grid grid-cols-2 sm:grid-cols-3 gap-2" x-data="{ selected: '{{ form.event_type.value|default:"concert"|escapejs }}' }">
                 {% for choice in form.event_type %}
                 <label class="cursor-pointer">
                     <input type="radio" name="event_type" value="{{ choice.data.value }}"
-                           class="sr-only" x-model="selected"
+                           class="sr-only peer" x-model="selected"
                            {% if choice.data.value == form.event_type.value %}checked{% endif %}>
-                    <div class="border rounded-lg p-3 text-center text-sm transition"
+                    <div class="border rounded-lg p-3 text-center text-sm transition peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600"
                          :class="selected === '{{ choice.data.value }}' ? 'border-brand-500 bg-brand-50 text-brand-700 font-medium' : 'border-ink-200 text-ink-600 hover:border-ink-300'">
                         {{ choice.choice_label }}
                     </div>
@@ -110,7 +110,7 @@
             {% endfor %}
             {% endif %}
             {{ form.preferred_dates }}
-            {% if form.preferred_dates.errors %}<p class="mt-1 text-xs text-red-600">{{ form.preferred_dates.errors.0 }}</p>{% endif %}
+            {% if form.preferred_dates.errors %}<p class="mt-1 text-xs text-red-700">{{ form.preferred_dates.errors.0 }}</p>{% endif %}
         </div>
 
         <!-- Message with guided prompts -->
@@ -118,7 +118,7 @@
             <label for="{{ form.message.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
                 Your message
             </label>
-            <p class="mb-2 text-xs text-ink-400">
+            <p class="mb-2 text-xs text-ink-500">
                 {% if direction == "to-venue" %}
                 Introduce yourself, describe what you'd like to do (perform, exhibit, demonstrate, sell), how long, and any technical or space needs.
                 {% else %}
@@ -127,11 +127,11 @@
             </p>
             <textarea name="message" id="{{ form.message.id_for_label }}" rows="5" required
                       x-on:input="charCount = $el.value.length"
-                      class="form-textarea w-full rounded-md border-ink-400 shadow-sm focus:border-brand-300 focus:ring-brand-300 text-sm"
+                      class="form-textarea w-full rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm"
                       placeholder="{% if direction == 'to-venue' %}Hi! I'd love to be part of an event at your venue. I'm a... and I'd like to...{% else %}We're looking for a creator for our upcoming event. The event is...{% endif %}">{{ form.message.value|default:"" }}</textarea>
             <div class="flex justify-between mt-1">
-                {% if form.message.errors %}<p class="text-xs text-red-600">{{ form.message.errors.0 }}</p>{% endif %}
-                <span class="text-xs text-ink-400 ml-auto" :class="charCount > 0 && charCount < 50 ? 'text-amber-500' : ''"
+                {% if form.message.errors %}<p class="text-xs text-red-700">{{ form.message.errors.0 }}</p>{% endif %}
+                <span class="text-xs text-ink-500 ml-auto" :class="charCount > 0 && charCount < 50 ? 'text-amber-700' : ''"
                       x-text="charCount + ' characters'"></span>
             </div>
         </div>
