@@ -14,7 +14,7 @@ BLOCKS = re.compile(r"<(ul|ol|li|h[1-6]|blockquote|div)\b", re.I)
 @register.filter
 def user_html(value):
     """
-    Print text that a form has already cleaned with bleach, keeping its line breaks.
+    Print text that a form has already cleaned with clean_html, keeping its line breaks.
 
     Most people type plain text into these fields: a blank line starts a new
     paragraph. Anyone who writes their own <p> or <br> tags gets just those.

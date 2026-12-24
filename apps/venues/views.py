@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.facets import decorate_options, facet_counts
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
+from apps.core.rich_text import text_contains
 
 from .forms import VenueContactForm, VenueProfileForm, VenueSocialLinkForm
 from .models import VenueContact, VenueProfile, VenueSocialLink
@@ -85,11 +86,11 @@ def directory(request):
                 venues = search_results
             else:
                 venues = venues.filter(
-                    Q(name__icontains=query) | Q(description__icontains=query)
+                    Q(name__icontains=query) | text_contains("description", query)
                 )
         except Exception:
             venues = venues.filter(
-                Q(name__icontains=query) | Q(description__icontains=query)
+                Q(name__icontains=query) | text_contains("description", query)
             )
     else:
         venues = venues.distinct()

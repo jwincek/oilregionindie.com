@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
+from apps.core.rich_text import text_contains
 from apps.core.throttle import effective_limit, too_many_recent
 
 from . import duplication
@@ -65,11 +66,11 @@ def listing(request):
                 events = search_results
             else:
                 events = events.filter(
-                    Q(title__icontains=query) | Q(description__icontains=query)
+                    Q(title__icontains=query) | text_contains("description", query)
                 )
         except Exception:
             events = events.filter(
-                Q(title__icontains=query) | Q(description__icontains=query)
+                Q(title__icontains=query) | text_contains("description", query)
             )
 
     from apps.venues.models import VenueProfile
