@@ -8,7 +8,7 @@ boundary so tests don't depend on the Stripe library or network.
 
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.creators.tests.helpers import make_creator, make_user
@@ -42,6 +42,17 @@ class ConnectSetupViewTest(TestCase):
         self.assertEqual(r.status_code, 200)
         # No stripe_account_id yet → no status lookup attempted.
         self.assertIsNone(r.context["account_status"])
+
+    @override_settings(STRIPE_PLATFORM_FEE_PERCENT=5)
+    def test_says_who_takes_payments_and_pays_stripes_fees(self):
+        """Charges go through the hub's account (see create_checkout_session)."""
+        owner = make_user()
+        _new_creator_without_stripe(user=owner)
+        self.client.force_login(owner)
+        r = self.client.get(reverse("commerce:connect_setup"))
+        self.assertContains(r, "the hub's Stripe account takes the payment")
+        self.assertContains(r, "fees come out of the hub's side")
+        self.assertNotContains(r, "never holds")
 
     @mock.patch("apps.commerce.views.stripe_service.check_account_status")
     def test_account_status_fetched_when_stripe_id_present(self, mock_check):

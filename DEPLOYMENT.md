@@ -142,6 +142,8 @@ Set up the webhook at `https://oilregionindie.com/shop/webhooks/stripe/` for eve
 - `charge.dispute.created` — tells the admins and the seller that a buyer went to their bank
 - `charge.dispute.closed` — treats a lost dispute as a refund, and tells the seller how it ended
 
+**Stripe's processing fees come out of your balance**, not the seller's share. With `STRIPE_PLATFORM_FEE_PERCENT=0`, each sale costs you that fee. The platform fee is a whole-number percentage of the product price, without shipping, so check that it covers Stripe's fee on small sales too.
+
 **You issue the refunds, not the sellers.** Your Stripe account takes each payment and passes it on, so sellers can't refund it themselves. When you refund a payment in the Stripe dashboard, choose to reverse the transfer too. Otherwise the seller keeps the money and the refund comes out of your balance.
 
 **Disputes also come out of your balance**, including Stripe's fee. Only you can answer one, so watch for Stripe's emails. If you lose, or accept the dispute, reverse the transfer to get the seller's share back.

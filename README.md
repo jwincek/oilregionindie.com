@@ -6,7 +6,7 @@ An open-source platform for independent musicians, visual artists, makers, venue
 
 ## What It Does
 
-Creators build profiles showcasing their work across disciplines — a guitar-playing silversmith can list both crafts in one place. Venues list their spaces with contacts, amenities, and availability. Fans discover creators and events through directory filtering, full-text search, an interactive map, and a monthly calendar. Booking requests flow bidirectionally between creators and venues. Payments go directly to creators via Stripe Connect — the platform never holds funds.
+Creators build profiles showcasing their work across disciplines — a guitar-playing silversmith can list both crafts in one place. Venues list their spaces with contacts, amenities, and availability. Fans discover creators and events through directory filtering, full-text search, an interactive map, and a monthly calendar. Booking requests flow bidirectionally between creators and venues. Buyers pay through the hub's Stripe account, and Stripe Connect passes each creator's share on automatically.
 
 ## Quick Start
 
