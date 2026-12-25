@@ -936,11 +936,19 @@ class Command(BaseCommand):
                 )),
                 ("heading", "Payments"),
                 ("paragraph", (
-                    "<p>Product purchases are processed through Stripe. The platform facilitates the transaction but "
-                    "does not hold funds — payments go directly to the creator's connected Stripe account. "
-                    "Refund and dispute policies are handled between the buyer and creator, with Stripe's standard "
-                    "dispute resolution process available. If a purchase is refunded, access to any digital "
-                    "downloads from that purchase is revoked.</p>"
+                    "<p>Purchases are processed by Stripe. Our Stripe account receives each payment, and Stripe "
+                    "automatically passes the seller's share on to the seller's own Stripe account. If we charge "
+                    "a platform fee, it is taken out first. Sellers are responsible for the products they list "
+                    "and for delivering them.</p>"
+                    "<p><b>Refunds.</b> If something is wrong with a purchase, please contact the seller first. "
+                    "Sellers can't send a refund themselves, so once a refund is agreed, we issue it to the "
+                    "buyer through Stripe. You can also contact us if you can't reach the seller.</p>"
+                    "<p><b>Disputes.</b> If a buyer disputes a payment with their bank or card company, we "
+                    "respond through Stripe and may ask the seller for information. The bank or card company "
+                    "decides the outcome.</p>"
+                    "<p>When a payment is refunded, or a dispute is decided for the buyer, we may take back the "
+                    "seller's share of that payment, and access to any digital downloads from that purchase "
+                    "ends.</p>"
                 )),
                 ("heading", "Platform Availability"),
                 ("paragraph", (
@@ -1267,14 +1275,16 @@ class Command(BaseCommand):
                     "You can add products and set up your shop from \"My Products\" in the menu — "
                     "no payment setup required to get started. When you're ready to accept payments, "
                     "connect with Stripe from the setup page (click \"Set Up Payments\" on your edit page). "
-                    "Payments go directly to your Stripe account — the platform never holds your funds.</p>"
+                    "Buyers pay through the hub's Stripe account, and Stripe automatically passes your share "
+                    "on to yours.</p>"
                     "<p><b>Can I sell digital products?</b><br>"
                     "Yes. Mark a product as digital and upload the file. After purchase, buyers "
                     "receive an email with their download links — no account needed. If a "
                     "purchase is refunded, download access is revoked automatically.</p>"
                     "<p><b>How do I refund a buyer?</b><br>"
                     "Contact us and we'll do it. Refunds are made from our side of the payment, "
-                    "so you can't make one from your own Stripe account.</p>"
+                    "so you can't make one from your own Stripe account. Your share of the payment "
+                    "is normally taken back when the buyer is refunded.</p>"
                     "<p><b>Can I group products together?</b><br>"
                     "Yes. Create a product group from \"My Products.\" Groups can be either a "
                     "\"Collection\" (items also sold on their own, like the songs on an album) "

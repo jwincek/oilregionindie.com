@@ -71,7 +71,7 @@
             </div>
             <div class="flex gap-3">
                 <span class="bg-brand-100 text-brand-700 text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
-                <p>When a buyer purchases your product, payment goes directly to your Stripe account. The platform never holds your money.</p>
+                <p>When a buyer purchases your product, the hub's Stripe account takes the payment, and Stripe automatically passes your share on to your Stripe account. If a buyer needs a refund, contact us and we'll issue it. Your share is normally taken back.</p>
             </div>
             <div class="flex gap-3">
                 <span class="bg-brand-100 text-brand-700 text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
@@ -85,7 +85,7 @@
         <h2 class="font-semibold text-ink-800 mb-2">Platform Fee</h2>
         <p class="text-sm text-ink-600">
             The platform takes a <strong>{{ platform_fee }}%</strong> fee on each transaction to cover hosting
-            and development costs. Stripe's own processing fees (2.9% + 30¢) are separate and deducted by Stripe.
+            and development costs. Stripe's card processing fees come out of the hub's side, not your share.
         </p>
     </div>
     {% endif %}
