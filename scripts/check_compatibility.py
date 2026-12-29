@@ -152,7 +152,8 @@ def run(which, docker=False):
                               copy, env)
         record("No new migrations needed", passed, failures(output))
         passed, output = call(
-            [python, "manage.py", "test", "--parallel", "auto"], copy,
+            # The "lts" test only says that we don't ship these versions.
+            [python, "manage.py", "test", "--parallel", "auto", "--exclude-tag", "lts"], copy,
             {**env, "PYTHONWARNINGS": "default"})
         record("Test suite", passed, failures(output))
         ran = re.search(r"^Ran (\d+) tests?", output, re.MULTILINE)

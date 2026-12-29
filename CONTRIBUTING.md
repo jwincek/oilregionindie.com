@@ -97,6 +97,7 @@ These aren't obvious from reading the code and save you from style-nit feedback 
 - **Apps live in `apps/`.** Each Django app is a subdirectory.
 - **Shared models in `apps/core/`** — `PublishableProfile` (abstract base for creator/venue profiles), Notification, Report, BlockedWord, ProfileView, Address.
 - **`core` does not import feature apps.** `lint-imports` checks this in CI. The two exceptions in [.importlinter](.importlinter) are deliberate; please don't add more. Code that combines several apps, like the map or sitemap, goes in `apps/hub`.
+- **The latest long-term support release of Django and Wagtail**, not the newest release. Please don't use features that need a later version. [DEPENDENCIES.md](DEPENDENCIES.md) says when we move.
 - **Function-based views**, not class-based. Match what's there.
 - **HTMX partials are prefixed with `_`** (e.g., `_creator_list.html`). Views check `request.htmx` to decide which template to render.
 - **Reusable template includes live in `templates/includes/`** — `_follow_button.html`, `_report_button.html`, `_searchable_select.html`, `_multi_select.html`, `_availability_list.html`, `_unpublished_reminder.html`.

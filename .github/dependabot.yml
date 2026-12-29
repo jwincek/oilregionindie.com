@@ -5,8 +5,15 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    # One collective PR for minor/patch bumps keeps the noise down; majors
-    # (Django 6, Wagtail 8, ...) arrive individually for deliberate review.
+    # We run the latest long-term support Django and Wagtail, so only propose
+    # patches for them. A person moves us to the next one: see DEPENDENCIES.md.
+    ignore:
+      - dependency-name: django
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: wagtail
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    # One collective PR for minor/patch bumps keeps the noise down; other
+    # majors arrive individually for deliberate review.
     groups:
       minor-and-patch:
         update-types:

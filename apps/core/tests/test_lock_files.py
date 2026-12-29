@@ -6,10 +6,12 @@ Catch an .in edit without a rebuild, and the two lock files drifting apart.
 import re
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, tag
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
+# The latest long-term support releases. See DEPENDENCIES.md before changing them.
+LTS = {"django": "5.2", "wagtail": "7.4"}
 REBUILD = "Rebuild the lock files: see Dependencies in CONTRIBUTING.md."
 
 
@@ -41,6 +43,15 @@ class LockFilesTest(SimpleTestCase):
 
     def test_dev_lock_matches_its_source(self):
         self.assertSatisfied("requirements-dev.in", "requirements-dev.txt")
+
+    @tag("lts")
+    def test_django_and_wagtail_are_long_term_support_releases(self):
+        pins = locked("requirements.txt")
+        for name, release in LTS.items():
+            with self.subTest(name=name):
+                self.assertEqual(
+                    ".".join(pins[name].split(".")[:2]), release,
+                    "We only run long-term support releases: see DEPENDENCIES.md.")
 
     def test_development_uses_the_production_versions(self):
         runtime, dev = locked("requirements.txt"), locked("requirements-dev.txt")
