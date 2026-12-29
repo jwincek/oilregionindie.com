@@ -1,7 +1,7 @@
 # Runtime dependencies. Edit this file, not requirements.txt, then rebuild both
 # lock files (the commands are in CONTRIBUTING.md).
 
-# Core — both pinned to LTS lines so deployers can pin and forget:
+# Core: always the latest LTS lines (see DEPENDENCIES.md before changing these).
 # Django 5.2 LTS (security support through April 2028),
 # Wagtail 7.4 LTS (security support through November 2027).
 Django>=5.2,<5.3

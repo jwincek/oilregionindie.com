@@ -48,6 +48,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 - **Do not add debounced `keyup` search.** It misbehaves on iOS/Safari. Text inputs submit explicitly; auto-submit on a `<select>` `change` is fine.
 - **Money is integer cents** (`price_cents`). Forms expose dollars through proxy fields.
 - **Dependencies are locked.** Edit `requirements.in` or `requirements-dev.in`, never the generated `.txt` files, then rebuild both (see Dependencies in [CONTRIBUTING.md](CONTRIBUTING.md)). Before an upgrade, read [DEPENDENCIES.md](DEPENDENCIES.md) and the open issue labelled `compatibility`; afterwards, add what you learned to that file.
+- **Stay on the latest LTS of Django and Wagtail.** Take patches only until the next long-term support release, even if a newer version passes every check. See [DEPENDENCIES.md](DEPENDENCIES.md).
 - **Never hardcode branding.** Site name, tagline, contact email and similar come from `SiteBranding`.
 - **Gate optional features.** Links to commerce or community pages need `{% if FEATURE_COMMERCE %}` or `{% if FEATURE_COMMUNITY %}`, because their URLs do not exist when the flag is off.
 - **User-submitted text** goes through `BlockedWord.check_content()` in the form's `clean_*` method.

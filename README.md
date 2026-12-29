@@ -78,7 +78,7 @@ oilregion-hub/
 | Bot Protection | Cloudflare Turnstile |
 | Deployment | Docker Compose |
 
-Django 5.2 LTS is supported through April 2028 — deployers can pin a version and forget.
+The hub stays on the latest long-term support releases of Django and Wagtail, so there are fewer big upgrades to make. Django 5.2 is supported until April 2028 and Wagtail 7.4 until November 2027. See [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## Built for Forks
 
