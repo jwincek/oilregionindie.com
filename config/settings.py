@@ -24,6 +24,8 @@ ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 SOFT_LAUNCH = env.bool("SOFT_LAUNCH", default=False)
 # A "Give feedback" button on every page. On during soft launch unless set.
 FEEDBACK_BUTTON = env.bool("FEEDBACK_BUTTON", default=SOFT_LAUNCH)
+# Ask search engines not to list the site, for a quiet public test.
+HIDE_FROM_SEARCH = env.bool("HIDE_FROM_SEARCH", default=False)
 # The release being run, recorded with feedback. Also picks the image in
 # docker-compose.release.yml.
 HUB_VERSION = env("HUB_VERSION", default="")
@@ -98,6 +100,7 @@ SITE_ID = 1
 # ---------------------------------------------------------------------------
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.HideFromSearchMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "apps.core.middleware.NullByteMiddleware",

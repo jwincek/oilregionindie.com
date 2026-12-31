@@ -218,6 +218,7 @@ The wizard writes these for you. See [.env.example](.env.example) for the full l
 | `FEATURE_COMMERCE` | Enable shop, Stripe Connect surfaces | `True` |
 | `FEATURE_COMMUNITY` | Enable discussion posts, follows | `True` |
 | `SOFT_LAUNCH` | Enable soft-launch banner and demo badges | `False` |
+| `HIDE_FROM_SEARCH` | Ask search engines not to list the site | `False` |
 | `STRIPE_PUBLIC_KEY` / `STRIPE_SECRET_KEY` | Stripe keys | (required when `FEATURE_COMMERCE=True`) |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile | (disabled if blank) |
 | `DJANGO_ADMINS` | Admin emails for notifications (`Name:email`) | (none) |

@@ -34,6 +34,7 @@ DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=oilregionindie.com,www.oilregionindie.com
 WAGTAILADMIN_BASE_URL=https://oilregionindie.com
 SOFT_LAUNCH=True
+HIDE_FROM_SEARCH=True
 
 POSTGRES_PASSWORD=<run: openssl rand -hex 24>
 DATABASE_URL=postgres://oilregion:<the same password>@db:5432/oilregion
@@ -68,6 +69,7 @@ DJANGO_SECRET_KEY=<run: openssl rand -hex 32>
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=oilregionindie.com,www.oilregionindie.com
 SOFT_LAUNCH=True  # Set to False when ready to remove demo badges/banner
+HIDE_FROM_SEARCH=True  # Set to False at launch, or search engines won't list the site
 
 # Feature toggles — disable optional surfaces if you don't need them.
 # Apps stay installed (migrations preserved); these only gate URL routing
@@ -185,6 +187,33 @@ Production uses `docker/nginx.prod.conf`, which serves static/media and passes t
   Start the stack with `docker-compose.server.yml` as well (§4). It publishes nginx on `127.0.0.1:8080`, where only Caddy can reach it. Set `HUB_PORT` in `.env` to use another port, and change the Caddyfile to match.
 
 If you use Cloudflare for DNS, set the record to "DNS only". With its proxy on, the sign-in lockout may see Cloudflare's address instead of the visitor's.
+
+### A Shared Password for Private Testing
+
+`SOFT_LAUNCH` only adds a banner. To let in only the people you invite, have Caddy ask for one shared password before anyone reaches the site. This needs Caddy 2.8 or later.
+
+1. Make a long password, then run `caddy hash-password` and type it in. It prints a hash.
+2. Add the hash to `/etc/caddy/Caddyfile`, and run `sudo systemctl reload caddy`:
+
+   ```
+   oilregionindie.com, www.oilregionindie.com {
+       basic_auth {
+           testers <the hash>
+       }
+       reverse_proxy 127.0.0.1:8080
+   }
+   ```
+
+3. Send testers the name `testers` and the password. They still sign up for their own accounts.
+4. Check it from your own computer: `python3 scripts/check_site.py DOMAIN --login testers`
+
+While it's on, calendar subscriptions, link previews and **Get the App** may not work, Stripe can't report payments, and an outside uptime monitor needs the password. Links in emails ask for it again in a new browser.
+
+To open the site, remove the `basic_auth` block and reload Caddy. This isn't covered for Coolify: check its docs for a way to put a password in front of a Docker Compose application.
+
+### Search Engines
+
+`HIDE_FROM_SEARCH=True` asks search engines not to list any page. Use it while anyone with the link may visit. It isn't protection: visitors can still get in, badly behaved bots ignore it, and it doesn't cover uploaded image files opened directly. **Set it to `False` at launch.** Pages can then take days or weeks to appear in searches.
 
 ## 3b. Deploying with Coolify
 
@@ -417,7 +446,7 @@ Anyone can ask for something to be removed at `/removal/`, without an account. R
 
 When you're ready to remove the demo banner and badges:
 
-1. Set `SOFT_LAUNCH=False` in `.env`
+1. Set `SOFT_LAUNCH=False` and `HIDE_FROM_SEARCH=False` in `.env`
 2. Apply it: `docker compose -f docker-compose.prod.yml -f docker-compose.server.yml up -d` (on Coolify: redeploy)
 3. Optionally delete seed data profiles from Django admin (real profiles will have replaced them)
 
