@@ -5,7 +5,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.creators.models import CreatorProfile
+from apps.creators.models import CreatorProfile, CreatorSocialLink, MediaItem
 from apps.events.models import Event
 
 
@@ -24,6 +24,14 @@ class SampleDataTest(TestCase):
         for path in ("/", "/creators/", "/venues/", "/events/", "/about/", "/help/", "/terms/"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
+
+    def test_samples_never_link_to_real_accounts(self):
+        links = CreatorSocialLink.objects.values_list("url", flat=True)
+        self.assertTrue(links)
+        for url in links:
+            with self.subTest(url=url):
+                self.assertTrue(url.startswith("https://example.com/"))
+        self.assertFalse(MediaItem.objects.exclude(embed_url="").exists())
 
     @override_settings(TURNSTILE_SITE_KEY="", TURNSTILE_SECRET_KEY="")
     def test_sample_accounts_can_sign_in(self):

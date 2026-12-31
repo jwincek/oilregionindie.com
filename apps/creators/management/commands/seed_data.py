@@ -224,6 +224,9 @@ class Command(BaseCommand):
         def amenity(name):
             return Amenity.objects.get(name=name)
 
+        # Sample people and links are made up. Link only to example.com, which
+        # is reserved: a name on a real site may belong to somebody.
+
         # --- Sample users (password: "testpass123" for all) ---
         self.stdout.write("  Creating sample users...")
         users = {}
@@ -258,7 +261,7 @@ class Command(BaseCommand):
         alice.sync_disciplines_from_skills()
         CreatorSocialLink.objects.create(
             creator=alice, platform=SocialPlatform.BANDCAMP,
-            url="https://alicebrewster.bandcamp.com",
+            url="https://example.com/alice-brewster",
         )
 
         # Bob — visual artist + jeweler (the cross-discipline case)
@@ -279,11 +282,11 @@ class Command(BaseCommand):
         bob.sync_disciplines_from_skills()
         CreatorSocialLink.objects.create(
             creator=bob, platform=SocialPlatform.INSTAGRAM,
-            url="https://instagram.com/bobhartman_art",
+            url="https://example.com/bob-hartman",
         )
         CreatorSocialLink.objects.create(
             creator=bob, platform=SocialPlatform.ETSY,
-            url="https://etsy.com/shop/bobhartmansilver",
+            url="https://example.com/bob-hartman-shop",
         )
 
         # Carol — photographer
@@ -359,17 +362,17 @@ class Command(BaseCommand):
         )
         grace.sync_disciplines_from_skills()
 
-        # --- Band: The Concrete Summer ---
+        # --- Band: The Demo Derricks (made up) ---
         band_user = User.objects.create_user(
-            username="concrete_summer",
-            email="theconcretesummer@oilregion-demo.example",
+            username="demo_derricks",
+            email="derricks@oilregion-demo.example",
             password="testpass123",
         )
         band = CreatorProfile.objects.create(
             user=band_user,
-            display_name="The Concrete Summer",
+            display_name="The Demo Derricks",
             profile_type=CreatorProfile.ProfileType.BAND,
-            bio="<p>Indie rock from Oil City. Loud guitars, louder harmonies.</p>",
+            bio="<p>A made-up indie rock band, here to show what a band's page looks like.</p>",
             location="Oil City, PA",
             home_region="Venango County, PA",
             publish_status="published",
@@ -383,7 +386,7 @@ class Command(BaseCommand):
         band.sync_disciplines_from_skills()
         CreatorSocialLink.objects.create(
             creator=band, platform=SocialPlatform.BANDCAMP,
-            url="https://theconcretesummer.bandcamp.com",
+            url="https://example.com/the-demo-derricks",
         )
 
         # Memberships
@@ -394,17 +397,17 @@ class Command(BaseCommand):
             group=band, member=frank, role="Bass", sort_order=2,
         )
 
-        # --- Collective: Oil City Arts Collective ---
+        # --- Collective: The Demo Makers Collective (made up) ---
         collective_user = User.objects.create_user(
-            username="oc_arts",
-            email="collective@oilregion-demo.example",
+            username="demo_makers",
+            email="makers@oilregion-demo.example",
             password="testpass123",
         )
         collective = CreatorProfile.objects.create(
             user=collective_user,
-            display_name="Oil City Arts Collective",
+            display_name="The Demo Makers Collective",
             profile_type=CreatorProfile.ProfileType.COLLECTIVE,
-            bio="<p>A loose collective of visual artists, makers, and musicians from the Oil Region.</p>",
+            bio="<p>A made-up group of artists and makers, here to show what a collective's page looks like.</p>",
             location="Oil City, PA",
             home_region="Venango County, PA",
             publish_status="published",
@@ -419,13 +422,13 @@ class Command(BaseCommand):
         MediaItem.objects.create(
             creator=alice, title="Reckoning (Live at Mid-Town)",
             media_type=MediaItem.MediaType.AUDIO,
-            embed_url="https://soundcloud.com/example/reckoning-live",
+            description="Sample entry with no recording. A real one would have a player here.",
             is_featured=True, sort_order=1,
         )
         MediaItem.objects.create(
             creator=alice, title="Upstream",
             media_type=MediaItem.MediaType.AUDIO,
-            embed_url="https://soundcloud.com/example/upstream",
+            description="Sample entry with no recording.",
             sort_order=2,
         )
         MediaItem.objects.create(
@@ -435,9 +438,9 @@ class Command(BaseCommand):
             is_featured=True, sort_order=1,
         )
         MediaItem.objects.create(
-            creator=band, title="Static Characters (Full Set, Petrol Alley 2019)",
+            creator=band, title="Full Set at Petrol Alley",
             media_type=MediaItem.MediaType.EMBED,
-            embed_url="https://youtube.com/watch?v=example",
+            description="Sample entry with no video. A real one would have a player here.",
             is_featured=True, sort_order=1,
         )
 
