@@ -8,6 +8,7 @@ profile creation flow, and HTMX partial responses.
 from django.test import TestCase, RequestFactory
 from django.urls import reverse
 
+from apps.core.models import AvailabilityType
 from apps.creators.models import CreatorProfile
 
 from .helpers import (
@@ -226,6 +227,28 @@ class SetupViewTest(TestCase):
         creator = self.user.creator_profile
         self.assertEqual(creator.display_name, "New Creator")
         self.assertEqual(creator.slug, "new-creator")
+
+    def test_booking_requests_are_offered_and_ticked(self):
+        AvailabilityType.objects.get_or_create(
+            slug="available-for-booking", defaults={"name": "Available for Booking"},
+        )
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(self.url), 'name="accept_bookings" checked')
+        self.client.post(self.url, {
+            "display_name": "Open", "profile_type": "individual", "accept_bookings": "on",
+        })
+        self.assertTrue(self.user.creator_profile.is_available_for_booking)
+
+    def test_booking_requests_can_be_declined(self):
+        AvailabilityType.objects.get_or_create(
+            slug="available-for-booking", defaults={"name": "Available for Booking"},
+        )
+        self.client.force_login(self.user)
+        # A form sent back with an error remembers the answer.
+        response = self.client.post(self.url, {"display_name": "", "profile_type": "individual"})
+        self.assertNotContains(response, 'name="accept_bookings" checked')
+        self.client.post(self.url, {"display_name": "Closed", "profile_type": "individual"})
+        self.assertFalse(self.user.creator_profile.is_available_for_booking)
 
     def test_skills_sync_disciplines_on_setup(self):
         """Skills selected during setup should auto-populate disciplines."""

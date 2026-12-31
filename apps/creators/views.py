@@ -330,6 +330,8 @@ def setup(request):
             form.save_m2m()
             # Sync disciplines from selected skills
             profile.sync_disciplines_from_skills()
+            if "accept_bookings" in request.POST:
+                AvailabilityType.turn_on("available-for-booking", profile)
             return redirect("creators:detail", slug=profile.slug)
     else:
         form = CreatorProfileForm()
@@ -347,6 +349,7 @@ def setup(request):
         "form": form,
         "skill_options_json": skill_options,
         "genre_options_json": genre_options,
+        "accept_bookings": request.method != "POST" or "accept_bookings" in request.POST,
     })
 
 

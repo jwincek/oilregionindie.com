@@ -112,11 +112,17 @@ def _event_follower_profiles(event):
 def _event_notify_users(event):
     """
     Users to notify when an event changes: followers of the organizing
-    profiles, plus anyone who RSVP'd to this specific event (issue #85).
+    profiles, anyone who RSVP'd to this specific event (issue #85), and the
+    performers on its lineup, other than whoever runs the event.
     Deduped — a follower who also RSVP'd is notified once.
     """
     users = {p.user for p in _event_follower_profiles(event)}
     users.update(r.user for r in event.rsvps.select_related("user"))
+    slots = event.slots.exclude(status="cancelled").filter(creator__user__isnull=False)
+    users.update(
+        s.creator.user for s in slots.select_related("creator__user")
+        if s.creator.user_id != event.created_by_id
+    )
     return users
 
 
@@ -133,7 +139,7 @@ def _recent_event_notices(**filters):
     )
 
 
-def _announce(event, message, skip=()):
+def _announce(event, message, skip=(), also=()):
     """Tell everyone following an event, apart from those told a lot today."""
     url = event.get_absolute_url()
     enough = set(
@@ -141,22 +147,25 @@ def _announce(event, message, skip=()):
         .annotate(n=Count("pk")).filter(n__gte=DAILY_NOTICES)
         .values_list("recipient", flat=True)
     )
-    for user in _event_notify_users(event):
+    for user in _event_notify_users(event) | set(also):
         if user not in skip and user.pk not in enough:
             _tell(user, message, url)
 
 
 def notify_event_status_changed(event):
     """
-    In-app notification to followers and RSVPs when an event is
-    cancelled or postponed (issues #20, #85).
+    In-app notification to followers, RSVPs, performers and the venue when
+    an event is cancelled or postponed (issues #20, #85).
     """
-    _announce(event, f'"{event.title}" has been {event.get_status_display().lower()}')
+    venue = event.venue
+    host = {venue.user} if venue and venue.user_id and venue.user_id != event.created_by_id else ()
+    _announce(
+        event, f'"{event.title}" has been {event.get_status_display().lower()}', also=host)
 
 
 def notify_event_relocated(event, old_location):
     """
-    In-app notification to followers and RSVPs when an event moves
+    In-app notification to followers, RSVPs and performers when an event moves
     (issues #44, #85) — the rain-out that relocates rather than cancels.
     """
     _announce(

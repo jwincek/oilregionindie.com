@@ -315,11 +315,16 @@ def setup(request):
             venue.user = request.user
             venue.save()
             form.save_m2m()
+            if "accept_bookings" in request.POST:
+                AvailabilityType.turn_on("accepting-booking-requests", venue)
             return redirect("venues:detail", slug=venue.slug)
     else:
         form = VenueProfileForm()
 
-    return render(request, "venues/setup.html", {"form": form})
+    return render(request, "venues/setup.html", {
+        "form": form,
+        "accept_bookings": request.method != "POST" or "accept_bookings" in request.POST,
+    })
 
 
 @login_required

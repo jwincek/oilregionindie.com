@@ -774,6 +774,13 @@ class AvailabilityType(models.Model):
         super().save(*args, **kwargs)
 
     @classmethod
+    def turn_on(cls, slug, profile):
+        """Set this availability on a profile, if the hub offers it."""
+        found = cls.objects.filter(slug=slug).first()
+        if found:
+            profile.availabilities.get_or_create(availability_type=found)
+
+    @classmethod
     def for_creators(cls):
         return cls.objects.filter(applies_to__in=[cls.AppliesTo.CREATOR, cls.AppliesTo.BOTH])
 
