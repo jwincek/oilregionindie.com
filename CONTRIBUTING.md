@@ -8,32 +8,30 @@ Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md).
 
 ## Where Help Is Needed
 
-### Features
+Open an issue before starting anything large, so nobody builds the same thing twice. Feedback from people using the hub decides what comes first.
 
-- **Distance-based filtering** — the Address model has lat/lng fields and geocoding works. A "within X miles" filter on the directories would compose with the existing map and the new faceted-counts pattern.
-- **Saved/bookmarked profiles and events** — let fans bookmark things they're interested in.
-- **Social share links** — simple URL-based share buttons on profiles, events, and products.
-- **Image lightbox** — click-to-enlarge for media items and product images.
-- **REST API** — Django REST Framework or Django Ninja endpoints for potential mobile/desktop clients.
-- **Pagination prefetch on hover** — HTMX's `preload` extension or `hx-trigger="mouseenter once"`. Only worth it if pagination feels slow.
+### Good Places to Start
 
-### Design & Frontend
+- **Share buttons** on profiles, events, and products. Use the phone's own share menu where there is one, and plain links elsewhere, with no scripts from other sites.
+- **Click to enlarge** for media items, event posters, and product images. It has to work from the keyboard too.
+- **More themes in `themes/`**: `default` and `midnight` ship. High-contrast and print-friendly themes would both be welcome.
+- **Trying it on real devices**: phones, tablets, and screen readers. Also follow [GETTING-STARTED.md](GETTING-STARTED.md) on Windows or Linux and tell us where you got stuck.
 
-- **Template refinement** — Tailwind templates are functional but could use design polish.
-- **Responsive testing** — mobile layouts, touch interactions.
-- **Accessibility** — skip navigation links, keyboard navigation, more `aria-live` regions beyond the directory result counts already wired up.
-- **More themes in `themes/`** — `default` and `midnight` ship; a high-contrast theme, a print stylesheet, or community-contributed palettes are all welcome additions.
+### Larger Features
 
-### Testing
-
-- **Pages app tests** — the blog, `SiteBranding`, and Wagtail page rendering; only the `set_wagtail_site` command has its own tests today.
-- **Integration tests** — signup-to-published-profile flow, booking request lifecycle, notification delivery.
+- **Distance filter**: "within X miles" on the venue and event listings. Addresses already have coordinates. A creator's address may be their home, so distances to creators must never be shown or make it possible to work out where they live.
+- **Bookmarks**: a private list of saved profiles and events. Following and "Interested" already cover part of this.
 
 ### Infrastructure
 
-- **Lightweight analytics** — Plausible or Umami integration for privacy-friendly traffic insights.
-- **Automated backups** — a management command to replace the manual `pg_dump` cron job described in [DEPLOYMENT.md](DEPLOYMENT.md).
-- **Deployment guides for other platforms** — current [DEPLOYMENT.md](DEPLOYMENT.md) covers Docker Compose and Coolify; Railway, Fly.io, and DigitalOcean App Platform recipes would help.
+- **Lightweight analytics**: an optional, privacy-friendly service such as Plausible or Umami, off by default. The Privacy Policy would need to mention it.
+- **Deployment guides for other platforms**: [DEPLOYMENT.md](DEPLOYMENT.md) covers a plain server with Docker Compose, and Coolify.
+
+### Not Yet
+
+- **A public API** can wait until something needs it.
+- **Loading pages before they're clicked** is only worth it if paging feels slow.
+- **Direct messages** would bring a lot of moderation work. Share your view in [the discussion](https://github.com/jwincek/oilregionindie.com/discussions/29).
 
 ## Submitting Changes
 
