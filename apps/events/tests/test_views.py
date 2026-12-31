@@ -386,3 +386,12 @@ class EventEditViewTest(TestCase):
         self.assertEqual(response.status_code, 403)
         self.event.refresh_from_db()
         self.assertNotEqual(self.event.title, "Hacked")
+
+
+class EventsAreNotSpecialsTest(TestCase):
+    def test_both_forms_say_what_an_event_is(self):
+        event = make_event()
+        self.client.force_login(event.created_by)
+        for url in (reverse("events:create"), reverse("events:edit", args=[event.slug])):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), "drink specials", count=1)

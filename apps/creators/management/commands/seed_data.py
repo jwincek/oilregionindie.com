@@ -1217,6 +1217,10 @@ class Command(BaseCommand):
                     "<p>Your profile is the place to showcase your work. Community posts should be conversations, "
                     "not advertisements. Occasional sharing of your own events or releases is welcome; "
                     "flooding the feed with promotional content is not.</p>"
+                    "<p>Events are for something happening: a show, a class, an exhibit, a market. Regular menus, "
+                    "drink specials, and sales belong on your own page, not in the event listings or the community. "
+                    "A special that goes with a real event is fine to mention in its description. "
+                    "We may take down listings that don't fit.</p>"
                 )),
                 ("heading", "Protecting Yourself"),
                 ("paragraph", (
