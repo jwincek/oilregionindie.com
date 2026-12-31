@@ -65,6 +65,7 @@ Creators and venues share following, blocking, claims, removal requests, and ava
 - **Changes to approved profiles alert the admins.** Wrap a view that saves a profile's name, images, or public links in `watch_profile()` from `apps/core/profile_changes.py`.
 - **Seeded pages live in two places.** Editing page content in `apps/creators/management/commands/seed_data.py` affects only fresh databases. Existing pages must be synced separately: see `.claude/skills/sync-seeded-pages/SKILL.md`.
 - **Account deletion must erase history.** `django-simple-history` rows survive `user.delete()`; `purge_user_history` in `apps/core/tasks.py` removes them. It matches users by field name (`user_fields`), so if a model with history points to a user through a new field name, add that name there.
+- **Uploaded files and addresses are erased automatically** when nothing uses them (`apps/core/leftovers.py`). It covers new file fields and links to `Address` by itself. `QuerySet.update()` and raw SQL skip it, so don't change those fields that way.
 - **`ModerationEvent` is the durable safety record.** Pruning and account deletion leave it alone on purpose.
 - **Scheduled task paths are stored in the database.** Django Q calls tasks by dotted path. If you move one, leave a forwarder at the old path, as `apps/core/tasks.py` does for the digest, and update `setup_schedules`.
 - **Passing tests do not prove the page works.** For template, JavaScript, Wagtail, or production-config changes, follow `.claude/skills/verify/SKILL.md`.

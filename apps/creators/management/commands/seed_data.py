@@ -1142,10 +1142,9 @@ class Command(BaseCommand):
                 ("paragraph", (
                     "<p>You can delete your account from Preferences (type DELETE to confirm). If you sell, ship any "
                     "open orders first. Deleting permanently removes your account, your profiles and content, and the "
-                    "edit history tied to you.</p>"
-                    "<p>Some things remain: purchase records, the safety log, and backups, as described above. Uploaded "
-                    "image files and addresses you entered are taken off the site, but aren't erased from our server "
-                    "automatically. Email us and we'll erase those too.</p>"
+                    "edit history tied to you. Files you uploaded and addresses you entered are erased too, unless "
+                    "something else on the site still uses them, such as someone else's copy of your event.</p>"
+                    "<p>Some things remain: purchase records, the safety log, and backups, as described above.</p>"
                 )),
                 ("heading", "Children"),
                 ("paragraph", (

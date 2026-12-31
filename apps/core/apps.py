@@ -9,3 +9,7 @@ class CoreConfig(AppConfig):
     def ready(self):
         import apps.core.signals  # noqa: F401
         import apps.core.checks  # noqa: F401
+
+        from . import leftovers
+
+        leftovers.connect()

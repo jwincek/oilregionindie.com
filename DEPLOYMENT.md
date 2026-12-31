@@ -405,14 +405,8 @@ Anyone can ask for something to be removed at `/removal/`, without an account. R
 **Intimate images are urgent.** The US Take It Down Act gives covered sites 48 hours from a valid request, so more than one person should get these emails.
 
 1. Open the request and find the content. Signed-in members can also report these with the ordinary Report button, so read those promptly too.
-2. Delete the image or post in Django admin, not just the text around it.
-3. **Delete the uploaded file too.** Removing it from the site leaves the file on the server, where its address still works. Copy the file's path from the admin page before step 2, then run:
-
-   ```bash
-   docker compose -f docker-compose.prod.yml exec web rm "media/PATH"
-   ```
-
-   With S3-style storage, delete it from the bucket. Look for identical copies, such as on a duplicated event.
+2. Copy the image's address, then delete the image or post in Django admin. **Hiding it or suspending the account isn't enough:** the file still opens at its own address.
+3. Open the address you copied in a private window. It should no longer work. If it does, something else uses the same file, such as a duplicated event: remove it there too. Also look for identical copies that were uploaded separately. If you have a CDN in front of the site, clear its copy.
 4. Reply to the person, write down what you did in the report's notes, and mark it **Action taken**.
 
 **Apparent child sexual abuse material** must be reported to [NCMEC's CyberTipline](https://report.cybertip.org/). Don't copy or share it, and ask NCMEC or a lawyer what to keep before you delete anything.
