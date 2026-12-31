@@ -1,6 +1,23 @@
+from django.conf import settings
 from django.contrib.auth import logout
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect
+
+
+class HideFromSearchMiddleware:
+    """
+    With HIDE_FROM_SEARCH on, ask search engines not to list any page.
+    robots.txt still lets them in: they have to load a page to see this.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if settings.HIDE_FROM_SEARCH:
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return response
 
 
 class SuspensionMiddleware:

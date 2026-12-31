@@ -3,6 +3,7 @@
 import argparse
 import importlib.util
 import ssl
+from unittest import mock
 
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -19,7 +20,7 @@ HSTS = ("Strict-Transport-Security", "max-age=3600")
 class FakeSite:
     """A correctly deployed site. Tests break one thing at a time."""
 
-    base, host, https = BASE, "hub.test", True
+    base, host, https, login = BASE, "hub.test", True, None
 
     def __init__(self):
         page = ('<link href="/static/site.css">'
@@ -30,9 +31,11 @@ class FakeSite:
         self.pages["/static/site.css"] = self.pages["/static/og.png"] = (200, [], "")
         self.pages[check_site.PUBLIC_FILE] = (200, [], "test")
         self.pages["http://hub.test/"] = (301, [("Location", BASE + "/")], "")
-        self.days, self.open_ports = 60, set()
+        self.days, self.open_ports, self.asks_for_password = 60, set(), False
 
-    def fetch(self, url):
+    def fetch(self, url, use_login=True):
+        if self.asks_for_password and not (self.login and use_login):
+            return check_site.Response(401)
         status, headers, body = self.pages.get(url, (404, [], "Not found"))
         return check_site.Response(status, headers, body.encode())
 
@@ -55,7 +58,7 @@ class CheckSiteTest(SimpleTestCase):
 
     def test_healthy_site_passes_everything(self):
         self.assertEqual(self.problems(), {})
-        self.assertEqual(len(check_site.run(self.site)), 12)
+        self.assertEqual(len(check_site.run(self.site)), 13)
 
     def test_broken_page(self):
         self.site.pages["/map/"] = (500, [], "")
@@ -67,6 +70,29 @@ class CheckSiteTest(SimpleTestCase):
                 self.site.pages["/privacy/"] = page
                 self.assertEqual(
                     self.problems(), {"Terms and Privacy Policy are filled in": "WARN"})
+
+    def test_shared_password(self):
+        self.site.asks_for_password = True
+        self.assertEqual(self.problems(), {"Shared password": "FAIL"})
+        self.site.login = ("testers", "secret")
+        self.assertEqual(self.problems(), {})
+        self.site.asks_for_password = False
+        self.assertEqual(self.problems(), {"Shared password is required": "FAIL"})
+
+    def test_password_is_sent_only_to_the_site_over_https(self):
+        site = check_site.Site(BASE, ("testers", "secret"))
+        for url, sent in (
+            ("/", True), (BASE + "/x", True), ("http://hub.test/", False),
+            ("https://cdn.example/a.css", False), (BASE + ".evil.example/", False),
+        ):
+            with self.subTest(url=url), mock.patch.object(site, "_opener") as opener:
+                site.fetch(url)
+                self.assertEqual(opener.open.call_args[0][0].has_header("Authorization"), sent)
+
+    def test_hidden_from_search_engines(self):
+        status, headers, page = self.site.pages["/"]
+        self.site.pages["/"] = (status, [*headers, ("X-Robots-Tag", "noindex, nofollow")], page)
+        self.assertEqual(self.problems(), {"Search engines may list the site": "WARN"})
 
     def test_missing_static_file(self):
         del self.site.pages["/static/site.css"]

@@ -48,6 +48,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
   }
   ```
 
+- [ ] For private testing, [add a shared password](DEPLOYMENT.md#a-shared-password-for-private-testing) to that file. Without one, anyone who finds the address can sign up.
 - [ ] Start the site, and check that all five services are running:
 
   ```bash
@@ -103,7 +104,7 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
   python3 scripts/check_site.py DOMAIN
   ```
 
-  It tests HTTPS, the main pages, icons and scripts, debug mode, the public address, paid-file blocking, and open ports. Nothing should say `FAIL`, and `SKIP` means it couldn't tell. After changing a setting, run the start command again, or redeploy: restarting alone doesn't pick it up.
+  With a shared password, add `--login testers`. It tests HTTPS, the main pages, icons and scripts, debug mode, the public address, paid-file blocking, and open ports. Nothing should say `FAIL`, and `SKIP` means it couldn't tell. After changing a setting, run the start command again, or redeploy: restarting alone doesn't pick it up.
 - [ ] Delete both test files: `rm media/check-site.txt media/commerce/downloads/check-site.txt`
 - [ ] You can sign in at `/cms/`.
 - [ ] The Terms and Privacy Policy describe **your** hub. Fill in every `[FILL IN` at `/cms/`, change the state if you aren't in Pennsylvania, and have a lawyer read both before you open to the public. The check above warns about blanks that are left.
@@ -118,6 +119,10 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
 
 ## 4. After a stable week
 
+Open up in steps. Keep the shop off (`FEATURE_COMMERCE=False`) until you know what sales tax you must collect.
+
+- [ ] **Quiet public test:** email, backups and the main tasks work, and the policies are filled in and reviewed. Remove the shared password, and keep `HIDE_FROM_SEARCH=True`. Try the calendar subscription and **Get the App**, which may not work behind a password.
+- [ ] **Launch:** set `HIDE_FROM_SEARCH=False` so that search engines can list the site.
 - [ ] Set `SECURE_HSTS_SECONDS=31536000`. Browsers will then refuse plain HTTP for `DOMAIN` **and all its subdomains** for a year, so check that every subdomain has HTTPS first.
 - [ ] Set `SOFT_LAUNCH=False` when you're ready to remove the preview banner and feedback button.
 

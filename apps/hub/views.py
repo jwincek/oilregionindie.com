@@ -184,6 +184,9 @@ def admin_dashboard(request):
 
 @require_GET
 def robots_txt(request):
+    if settings.HIDE_FROM_SEARCH:
+        # Not "Disallow": see HideFromSearchMiddleware.
+        return HttpResponse("User-agent: *\nAllow: /\n", content_type="text/plain")
     # The Sitemap line has to be a full address; crawlers may skip a path.
     sitemap = site_url(reverse("django.contrib.sitemaps.views.sitemap"))
     return HttpResponse(

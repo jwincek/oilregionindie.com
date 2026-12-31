@@ -4,6 +4,9 @@ Check a deployed hub from the outside.
 
     python3 scripts/check_site.py hub.example.com
 
+If the site has a shared password, add the name for it, such as --login testers,
+and type the password when asked.
+
 Run it from your own computer, not the server, so it sees what visitors see.
 It needs only Python 3.9 or later, only reads pages, and changes nothing.
 It exits with 1 if anything failed.
@@ -12,6 +15,8 @@ SKIP means it could not tell, not that the check passed.
 """
 
 import argparse
+import base64
+import getpass
 import re
 import socket
 import ssl
@@ -58,17 +63,23 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Site:
-    def __init__(self, base):
+    def __init__(self, base, login=None):
         self.base = base
+        self.login = login  # (name, password) that the proxy asks for
         parts = urlsplit(base)
         self.host, self.https = parts.hostname, parts.scheme == "https"
         self.port = parts.port or (443 if self.https else 80)
         self._opener = urllib.request.build_opener(_NoRedirect)
 
-    def fetch(self, url):
+    def fetch(self, url, use_login=True):
         """GET one URL without following redirects."""
-        request = urllib.request.Request(
-            urljoin(self.base + "/", url), headers={"User-Agent": "check-site"})
+        url = urljoin(self.base + "/", url)
+        headers = {"User-Agent": "check-site"}
+        # Never over plain HTTP, or to another site that a page links to.
+        if self.login and use_login and url.startswith(self.base + "/"):
+            pair = ":".join(self.login).encode()
+            headers["Authorization"] = "Basic " + base64.b64encode(pair).decode()
+        request = urllib.request.Request(url, headers=headers)
         try:
             with self._opener.open(request, timeout=20) as r:
                 return Response(r.status, r.headers.items(), r.read(2_000_000))
@@ -151,6 +162,24 @@ def check_pages(site):
             "no Strict-Transport-Security header"
 
 
+def check_password(site):
+    if not site.login:
+        return
+    name = "Shared password is required"
+    paths = ["/", "/accounts/signup/", "/static/", "/media/"]
+    is_open = [p for p in paths if site.fetch(p, use_login=False).status != 401]
+    yield (FAIL if is_open else PASS), name, \
+        ", ".join(is_open) + " opens without it" if is_open else ""
+
+
+def check_search_engines(site):
+    name = "Search engines may list the site"
+    if "noindex" in site.fetch("/").header("x-robots-tag"):
+        yield WARN, name, "they are asked not to. At launch, set HIDE_FROM_SEARCH=False"
+    else:
+        yield PASS, name, ""
+
+
 def check_debug(site):
     r = site.fetch("/check-site-missing-page/")
     if "DEBUG = True" in r.text or "djdt" in r.text:
@@ -216,11 +245,18 @@ def check_ports(site):
 
 
 def run(site, ports=True):
-    checks = [check_pages, check_debug, check_public_address, check_policies, check_paid_files]
+    checks = [check_password, check_pages, check_search_engines, check_debug, check_public_address, check_policies, check_paid_files]
     if site.https:
         checks = [check_certificate, check_http_redirect, *checks]
         if ports:
             checks.append(check_ports)
+    try:
+        refused = site.fetch("/").status == 401
+    except OSError:
+        refused = False  # the checks below say why
+    if refused:
+        return [(FAIL, "Shared password", "the site refused the name or password" if site.login
+                 else "the site asks for one. Add --login and its name, such as --login testers")]
     results = []
     for check in checks:
         try:
@@ -249,10 +285,13 @@ def main():
     parser.add_argument("address", type=site_address, help="such as hub.example.com")
     parser.add_argument("--no-ports", action="store_true",
                         help="don't check for open ports (use this on shared hosting)")
+    parser.add_argument("--login", metavar="NAME",
+                        help="the name for the site's shared password, which you're asked for")
     args = parser.parse_args()
+    login = (args.login, getpass.getpass("Shared password: ")) if args.login else None
 
     print(f"Checking {args.address}\n")
-    results = run(Site(args.address), ports=not args.no_ports)
+    results = run(Site(args.address, login), ports=not args.no_ports)
     for status, name, detail in results:
         print(f"{status}  {name}" + (f": {detail}" if detail else ""))
 

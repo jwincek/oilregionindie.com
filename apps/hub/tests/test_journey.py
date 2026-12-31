@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -85,6 +86,9 @@ class AnswerBookingTest(TestCase):
     WAGTAIL_SITE_NAME="Test Hub", WAGTAILADMIN_BASE_URL="https://hub.test",
 )
 class NewMemberTest(TestCase):
+    def setUp(self):
+        cache.clear()  # allauth won't email one address twice in 3 minutes
+
     def test_reaches_the_welcome_page_after_confirming(self):
         self.client.post(reverse("account_signup"), {
             "email": "new@example.com", "username": "newmember",
