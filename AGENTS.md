@@ -4,6 +4,21 @@ Guidance for coding agents working in this repository. Humans: start with [READM
 
 Oil Region Creative Hub is a Django 5.2 / Wagtail 7.4 platform for independent creators, venues, and fans. It is server-rendered with HTMX and Alpine.js, deployed with Docker Compose, and built to be forked by other arts communities.
 
+## Setup
+
+`python manage.py setup` asks questions, so it needs a person. Without one, in a fresh clone:
+
+```bash
+python3.13 -m venv venv && source venv/bin/activate
+pip install -r requirements-dev.txt
+[ -e .env ] || printf '%s\n' DJANGO_SECRET_KEY=local-only DJANGO_DEBUG=True DATABASE_URL=sqlite:///db.sqlite3 REDIS_URL= > .env
+python manage.py migrate
+python manage.py seed_data --full
+DJANGO_SUPERUSER_PASSWORD=local-admin-1 python manage.py createsuperuser --noinput --username admin --email admin@example.com
+```
+
+This is for local use only. Sample accounts, such as `demo_derricks`, use the password `testpass123`. Emails are written to `tmp_emails/`.
+
 ## Commands
 
 Run these from the repo root with your virtualenv's Python (the maintainer's is `./venv3-13/bin/python`; there may be no `python` on the path).
@@ -35,6 +50,17 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 Feature apps may import `apps.core`; `apps.core` must not import feature apps, even inside a function. CI enforces this with `lint-imports`. The two exceptions in `.importlinter` are deliberate: do not add more. Code that needs one feature app belongs in that app; code that combines several belongs in `apps/hub`, which nothing else may import.
 
 Creators and venues share following, blocking, claims, removal requests, and availability. Those views are in `core` and find the profile model through `apps/core/profile_types.py`, where each app registers its own.
+
+## Reviewing
+
+For anyone asked to examine this project rather than change it:
+
+- **Work on a local copy only.** Never test a live hub or someone else's account.
+- **Reproduce a problem before reporting it.** Give the steps, the commit, and what you ran. Say which findings you only read in the code.
+- **Security findings go to the person you work for,** who reports them privately (see [SECURITY.md](SECURITY.md)). Don't open public issues or pull requests about them.
+- **Check whether it's deliberate.** Look in Rules and Traps below, the comments near the code, and issues labelled `design-decision`. For example, endorsements have no ratings, and booking dates are free text.
+- **Report a few things that matter,** most serious first. Don't file issues in bulk, or post anything a person hasn't checked.
+- **Places worth a skeptical look:** who may see or edit what (`can_be_edited_by`, drafts, suspended accounts, blocks), payments and paid downloads in `apps/commerce`, text and uploads from members, and account deletion.
 
 ## Rules
 

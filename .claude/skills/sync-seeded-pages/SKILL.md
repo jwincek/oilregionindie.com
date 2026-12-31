@@ -45,8 +45,10 @@ for slug, body in sorted(bodies.items()):
     print(f"synced /{slug}/ ({len(body)} blocks)")
 ```
 
+`python` means your virtualenv's Python.
+
 ```bash
-./venv3-13/bin/python manage.py shell < sync_pages.py
+python manage.py shell < sync_pages.py
 ```
 
 ## Verify
@@ -54,7 +56,7 @@ for slug, body in sorted(bodies.items()):
 Fetch the rendered pages and grep for the new text — remember `HTTP_HOST`:
 
 ```bash
-./venv3-13/bin/python manage.py shell -c "
+python manage.py shell -c "
 from django.test import Client
 html = Client(HTTP_HOST='localhost').get('/help/').content.decode()
 print('new text present:', 'the phrase you added' in html)

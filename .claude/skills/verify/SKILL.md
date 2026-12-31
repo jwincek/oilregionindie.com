@@ -7,6 +7,8 @@ Tests prove logic; this proves the app runs. Reach for it when the change has a
 runtime surface the suite can't see — templates, JS, the map, Wagtail admin,
 nginx/proxy config, the Dockerfile, or a "clicking it does nothing" bug.
 
+`python` means your virtualenv's Python.
+
 ## Path A — production-stack smoke boot
 
 Boots the full prod stack (gunicorn + Postgres + Redis + nginx + worker) with a
@@ -60,7 +62,7 @@ use Playwright directly.
 # one-time, in a scratch dir:
 npm i playwright && npx playwright install --with-deps chromium
 # run the dev server on a non-clashing port:
-nohup ./venv3-13/bin/python manage.py runserver 127.0.0.1:8020 > /tmp/dev.log 2>&1 & echo $! > /tmp/dev.pid
+nohup python manage.py runserver 127.0.0.1:8020 > /tmp/dev.log 2>&1 & echo $! > /tmp/dev.pid
 ```
 
 Drive it with a Node script: `chromium.launch()` → `newPage()` → `goto('http://127.0.0.1:8020/...')`
@@ -73,7 +75,7 @@ itself as "Map container is already initialized" in the console.
 - **`Client(HTTP_HOST='localhost')`** — a bare Django test Client in
   `manage.py shell` 400s on ALLOWED_HOSTS without it.
 - **Seed real data first** if the page needs content: `manage.py seed_data --full`
-  (geocodes venue addresses via Nominatim — needs network).
+  (looks up venue addresses online, so it needs a network).
 - Always tear down / kill the dev server when done.
 
 ## Adapting to a similar project

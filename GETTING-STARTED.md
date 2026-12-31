@@ -83,6 +83,8 @@ python manage.py seed_data --full     # or --pages for a leaner production-like 
 python manage.py setup_schedules
 ```
 
+Using a coding agent? It can't answer the wizard's questions, so point it at the Setup section of [AGENTS.md](AGENTS.md).
+
 ## Docker Setup
 
 ```bash
