@@ -7,12 +7,12 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.core.models import Notification
-from apps.creators.tests.helpers import make_user
+from apps.creators.tests.helpers import make_creator, make_user
 from apps.events.models import Event, EventRSVP
 from apps.events.notifications import (
     _event_notify_users, notify_event_relocated, notify_event_status_changed,
 )
-from apps.events.tests.helpers import make_event
+from apps.events.tests.helpers import make_event, make_event_slot
 from apps.venues.tests.helpers import make_venue
 
 
@@ -110,6 +110,20 @@ class RSVPNotificationTest(TestCase):
                 notification_type=Notification.NotificationType.EVENT,
             ).exists()
         )
+
+    def test_performers_and_the_venue_hear_about_a_cancellation(self):
+        playing = make_creator(user=make_user())
+        off_the_bill = make_creator(user=make_user())
+        organizer = make_creator(user=self.event.created_by)
+        make_event_slot(self.event, playing)
+        make_event_slot(self.event, off_the_bill, status="cancelled")
+        make_event_slot(self.event, organizer)
+        self.event.venue = make_venue(user=make_user())
+        self.event.status = Event.Status.CANCELLED
+        self.event.save()
+        notify_event_status_changed(self.event)
+        told = set(Notification.objects.values_list("recipient", flat=True))
+        self.assertEqual(told, {playing.user_id, self.event.venue.user_id})
 
     def test_relocation_notifies_rsvpers(self):
         rsvper = make_user()

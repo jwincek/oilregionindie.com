@@ -8,6 +8,7 @@ edit with permission checking, and HTMX partial responses.
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.core.models import AvailabilityType
 from apps.venues.models import VenueProfile
 
 from .helpers import make_amenity, make_user, make_venue
@@ -242,6 +243,17 @@ class VenueSetupViewTest(TestCase):
         self.assertTrue(VenueProfile.objects.filter(user=self.user, name="New Venue").exists())
         venue = VenueProfile.objects.get(user=self.user, name="New Venue")
         self.assertEqual(venue.slug, "new-venue")
+
+    def test_booking_requests_follow_the_checkbox(self):
+        AvailabilityType.objects.get_or_create(
+            slug="accepting-booking-requests", defaults={"name": "Accepting Booking Requests"},
+        )
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(self.url), 'name="accept_bookings" checked')
+        self.client.post(self.url, venue_form_data(name="Open", accept_bookings="on"))
+        self.client.post(self.url, venue_form_data(name="Closed"))
+        self.assertTrue(VenueProfile.objects.get(name="Open").is_accepting_bookings)
+        self.assertFalse(VenueProfile.objects.get(name="Closed").is_accepting_bookings)
 
     def test_creates_address_on_post(self):
         """Form should create an Address object linked to the venue."""

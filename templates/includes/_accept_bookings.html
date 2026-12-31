@@ -1,0 +1,9 @@
+{# Last step of profile setup. Without this, nobody can send the new profile a booking request. #}
+<div class="mb-5">
+    <label class="flex items-center gap-2 text-sm font-medium text-ink-700 cursor-pointer">
+        <input type="checkbox" name="accept_bookings" {% if accept_bookings %}checked{% endif %}
+               class="rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+        Accept booking requests
+    </label>
+    <p class="mt-1 text-xs text-ink-500">{{ hint }} You can change this any time under Availability on your edit page.</p>
+</div>
