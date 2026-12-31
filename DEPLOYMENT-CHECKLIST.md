@@ -106,6 +106,9 @@ Work through this for a first deploy. [DEPLOYMENT.md](DEPLOYMENT.md) explains ea
   It tests HTTPS, the main pages, icons and scripts, debug mode, the public address, paid-file blocking, and open ports. Nothing should say `FAIL`, and `SKIP` means it couldn't tell. After changing a setting, run the start command again, or redeploy: restarting alone doesn't pick it up.
 - [ ] Delete both test files: `rm media/check-site.txt media/commerce/downloads/check-site.txt`
 - [ ] You can sign in at `/cms/`.
+- [ ] The Terms and Privacy Policy describe **your** hub. Fill in every `[FILL IN` at `/cms/`, change the state if you aren't in Pennsylvania, and have a lawyer read both before you open to the public. The check above warns about blanks that are left.
+- [ ] If members can post music or images, register a copyright agent at [copyright.gov](https://www.copyright.gov/dmca-directory/), and put the agent's details in the Terms.
+- [ ] Send a test request with **Remove Content** in the footer. The email reaches everyone in `DJANGO_ADMINS`, and you know [what to do with one](DEPLOYMENT.md#removal-requests).
 - [ ] Sign up with a real address. The email arrives, isn't in spam, and its link works.
 - [ ] Upload an image. It displays.
 - [ ] Send a test message with the **Give feedback** button. It appears in Django admin under **Core → Feedback**.

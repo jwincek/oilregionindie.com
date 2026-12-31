@@ -904,35 +904,69 @@ class Command(BaseCommand):
             subtitle="",
             body=[
                 ("paragraph", (
-                    "<p>By creating an account on the Oil Region Creative Hub, you agree to the following terms. "
-                    "These terms are written in plain language to be understandable, not to obscure your rights.</p>"
+                    "<p>The Oil Region Creative Hub is run by [FILL IN: legal name of the person or company that runs "
+                    'the hub], in Pennsylvania. In these terms, "we" and "us" mean that operator. By creating an '
+                    "account, you agree to these terms. They are written in plain language to be understood, not to "
+                    "obscure your rights.</p>"
                 )),
                 ("heading", "Your Account"),
                 ("paragraph", (
-                    "<p>You must provide a valid email address and accurate information when creating your account. "
-                    "You are responsible for maintaining the security of your account and for all activity that occurs under it. "
-                    "You must be at least 13 years old to create an account.</p>"
+                    "<p>You must provide a valid email address and accurate information when creating your account. You "
+                    "are responsible for keeping your account secure and for what happens under it.</p>"
+                    "<p>You must be at least 13 years old to create an account, and at least 18 to sell.</p>"
                 )),
                 ("heading", "Your Content"),
                 ("paragraph", (
-                    "<p>You retain ownership of any content you post — profile information, media, community posts, "
-                    "endorsements, and messages. By posting content on the platform, you grant the Oil Region Creative Hub "
-                    "a non-exclusive license to display it as part of the platform's normal operation (e.g., showing your "
-                    "profile in the directory, displaying your posts in the community feed).</p>"
-                    "<p>You may delete your content at any time. If you delete your account, we will remove your content "
-                    "within a reasonable timeframe.</p>"
+                    "<p>You keep ownership of what you post: profile information, media, events, community posts, "
+                    "endorsements and messages. By posting, you give us a non-exclusive, royalty-free license to store, "
+                    "resize and display it as part of running the hub, such as showing your profile in the directory or "
+                    "your event in the calendar and the weekly email.</p>"
+                    "<p>Only post what you have the right to share. That includes music, photos, artwork and flyers made "
+                    "by other people, and photos of other people.</p>"
+                    "<p>You can delete your content or your account at any time. The license ends when the content is "
+                    'deleted. Our <a href="/privacy/">Privacy Policy</a> explains what is kept after that, and why.</p>'
                 )),
                 ("heading", "Acceptable Use"),
                 ("paragraph", (
                     "<p>You agree not to:</p>"
                     "<ul>"
-                    "<li>Post content that is illegal, harassing, threatening, or discriminatory</li>"
+                    "<li>Post content that is illegal, harassing, threatening or discriminatory</li>"
+                    "<li>Post sexual content involving anyone under 18, or intimate images of anyone without their "
+                    "consent, including AI-made ones</li>"
+                    "<li>Post other people's private information without their permission</li>"
                     "<li>Impersonate another person or misrepresent your identity</li>"
-                    "<li>Use the platform to spam, scam, or mislead other users</li>"
-                    "<li>Attempt to access other users' accounts or private data</li>"
+                    "<li>Use the platform to spam, scam or mislead other people</li>"
+                    "<li>Try to access other people's accounts or private data</li>"
                     "<li>Use automated tools to scrape content or create accounts</li>"
                     "</ul>"
-                    "<p>Violations may result in content removal or account suspension at our discretion.</p>"
+                    "<p>We report apparent child sexual abuse material to the National Center for Missing and Exploited "
+                    "Children, as the law requires.</p>"
+                )),
+                ("heading", "Intimate Images"),
+                ("paragraph", (
+                    "<p>If an intimate image or video of you is on the hub without your consent, use the <a "
+                    "href=\"/removal/\">removal form</a>. This includes images made or altered with AI. You don't need an "
+                    "account, and someone you've authorized can ask for you.</p>"
+                    "<p>We will remove it, and any identical copies we know of, within 48 hours of a valid request. A "
+                    "valid request has your name, a way to reach you, where the image is, and a statement that you "
+                    "believe in good faith that it was shared without consent. The form asks for all of these.</p>"
+                )),
+                ("heading", "Copyright"),
+                ("paragraph", (
+                    '<p>If your work is on the hub without your permission, use the <a href="/removal/">removal form</a> '
+                    "or write to our copyright agent: [FILL IN: name, postal address, phone and email of the agent "
+                    "registered with the U.S. Copyright Office].</p>"
+                    "<p>We remove material after a valid notice and tell the person who posted it. If they believe that "
+                    "was a mistake, they can send us a counter-notice, and we may restore the material as copyright law "
+                    "allows. We close the accounts of people who repeatedly infringe.</p>"
+                )),
+                ("heading", "Events and Bookings"),
+                ("paragraph", (
+                    "<p>Events are run by the people and venues who list them, not by us. They are responsible for "
+                    "permits, safety, accessibility, tickets, refunds and what happens at the event. We don't check "
+                    "every listing, so contact the venue if you need to be sure.</p>"
+                    "<p>Bookings are agreements between the creator and the venue. We aren't a party to them, and we "
+                    "aren't anyone's agent or employer.</p>"
                 )),
                 ("heading", "Payments"),
                 ("paragraph", (
@@ -950,25 +984,52 @@ class Command(BaseCommand):
                     "seller's share of that payment, and access to any digital downloads from that purchase "
                     "ends.</p>"
                 )),
+                ("heading", "Selling"),
+                ("paragraph", (
+                    "<p>Sellers must be at least 18 and able to make a contract. You agree to describe your products "
+                    "honestly, to ship or deliver what you sell within a reasonable time, and to sell only what you have "
+                    "the right to sell.</p>"
+                    "<p>Don't sell anything illegal, weapons, alcohol, tobacco, drugs, adult content, event tickets you "
+                    "don't have the right to sell, or anything <a "
+                    "href=\"https://stripe.com/legal/restricted-businesses\">Stripe doesn't allow</a>.</p>"
+                    "<p>You are responsible for your own income taxes. Where the law makes us responsible for collecting "
+                    "sales tax, we may add it to a purchase.</p>"
+                )),
+                ("heading", "Moderation and Appeals"),
+                ("paragraph", (
+                    '<p>If you break these terms or our <a href="/code-of-conduct/">Code of Conduct</a>, we may warn '
+                    "you, remove content, or suspend or close your account. We may act without warning if someone could "
+                    "be harmed or the law requires it.</p>"
+                    "<p>While an account is suspended, you can't sign in, and your profiles, events, posts and products "
+                    "are hidden. They come back if the suspension is lifted.</p>"
+                    "<p>If you think we got it wrong, email <a "
+                    'href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a> and tell us why. Where we '
+                    "can, someone who wasn't involved in the first decision will look at it again.</p>"
+                )),
                 ("heading", "Platform Availability"),
                 ("paragraph", (
-                    "<p>We aim to keep the platform available and reliable, but we cannot guarantee uninterrupted access. "
-                    "The platform is provided as-is, without warranties of any kind. We are not liable for any damages "
-                    "arising from your use of the platform.</p>"
+                    "<p>We aim to keep the hub available and reliable, but we can't promise uninterrupted access, and we "
+                    "may change or stop parts of it. The hub is provided as is, without warranties of any kind.</p>"
+                    "<p>As far as the law allows, we aren't liable for indirect losses, or for what members, sellers, "
+                    "organizers or venues do. Nothing in these terms takes away rights that the law says can't be "
+                    "waived.</p>"
+                )),
+                ("heading", "Law"),
+                ("paragraph", (
+                    "<p>Pennsylvania law applies to these terms, along with the federal law of the United States. Please "
+                    "contact us first if there is a problem, so we can try to solve it together.</p>"
                 )),
                 ("heading", "Changes to These Terms"),
                 ("paragraph", (
-                    "<p>We may update these terms as the platform evolves. Significant changes will be announced "
-                    "via the blog or email. Continued use of the platform after changes constitutes acceptance.</p>"
+                    "<p>We may update these terms as the hub evolves. We'll announce significant changes on the blog or "
+                    "by email before they apply. If you keep using the hub after that, you accept them.</p>"
                 )),
                 ("heading", "Open Source"),
                 ("paragraph", (
-                    "<p>The Oil Region Creative Hub software is open source under the AGPL-3.0 license. "
-                    "These terms of service apply to this hosted instance of the platform, not to the software itself.</p>"
-                )),
-                ("paragraph", (
-                    "<p>Questions? Contact us at "
-                    '<a href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
+                    "<p>The Oil Region Creative Hub software is open source under the AGPL-3.0 license. These terms "
+                    "apply to this website, not to the software itself.</p>"
+                    "<p>Questions? Contact us at <a "
+                    'href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
                 )),
             ],
         )
@@ -982,73 +1043,126 @@ class Command(BaseCommand):
             subtitle="What we collect, why, and how long we keep it.",
             body=[
                 ("paragraph", (
-                    "<p>This policy explains what information the Oil Region Creative Hub collects, how we use it, "
-                    "how long we keep it, and the control you have over it. It's written in plain language on purpose.</p>"
+                    "<p>This policy explains what information the Oil Region Creative Hub collects, how we use it, how "
+                    "long we keep it, and the control you have over it. It's written in plain language on purpose.</p>"
+                    "<p>The hub is run by [FILL IN: legal name of the person or company that runs the hub], in "
+                    "Pennsylvania.</p>"
                 )),
                 ("heading", "What We Collect"),
                 ("paragraph", (
-                    "<p><b>Account information</b> — your email address, and a password (stored only as a secure hash).</p>"
-                    "<p><b>Profile and content</b> — anything you choose to add: display name, bio, images, media links, "
-                    "community posts, endorsements, booking requests, and RSVPs.</p>"
-                    "<p><b>Aggregate view counts</b> — we tally daily profile and event views as simple numbers. "
-                    "These are counts, not a log of who viewed what.</p>"
-                    "<p><b>Feedback you send us</b> — your message, plus the page you were on, your browser, and its "
-                    "window size, so we can find the problem. It's linked to your account if you're signed in.</p>"
-                    "<p><b>Security data</b> — to defend against break-in attempts, we briefly record the IP addresses "
-                    "of failed logins. We do not attach IP addresses to your posts, profile, or normal browsing.</p>"
-                    "<p>We do <b>not</b> run third-party advertising or cross-site tracking.</p>"
+                    "<p><b>Account information:</b> your email address, username, and a password (stored only as a "
+                    "secure hash).</p>"
+                    "<p><b>Profile and content:</b> anything you choose to add, such as your display name, bio, images, "
+                    "media links, events, community posts, endorsements, booking requests and RSVPs. Most of this is "
+                    "public.</p>"
+                    "<p><b>Addresses:</b> a venue's address is public and shown on the map. A creator's address is "
+                    "optional and never shown publicly. We use it only to work out distances.</p>"
+                    "<p><b>Purchases:</b> what you bought, your email address, and a shipping address if something is "
+                    "being shipped.</p>"
+                    "<p><b>View counts:</b> daily totals for profiles and events. These are counts, not a log of who "
+                    "viewed what.</p>"
+                    "<p><b>Feedback you send us:</b> your message, plus the page you were on, your browser, its window "
+                    "size and the site's version, so we can find the problem. It's linked to your account if you're "
+                    "signed in.</p>"
+                    "<p><b>Reports and removal requests:</b> what you tell us, including your name and email address if "
+                    "you give them.</p>"
+                    "<p><b>Security data:</b> the IP address, browser and username of failed sign-ins, to stop break-in "
+                    "attempts. We don't keep a list of successful sign-ins.</p>"
+                    "<p><b>Server logs:</b> like most websites, our server notes the IP address, page and browser of "
+                    "each visit. We use these only to fix problems and stop abuse, and don't link them to your "
+                    "account.</p>"
+                    "<p>We do <b>not</b> run advertising or track you across other websites.</p>"
+                )),
+                ("heading", "Cookies"),
+                ("paragraph", (
+                    '<p>We use cookies only to keep you signed in, protect forms, and show messages such as "Saved". '
+                    "Your browser also remembers if you closed the preview banner. None of these are for advertising.</p>"
                 )),
                 ("heading", "How We Use It"),
                 ("paragraph", (
-                    "<p>To run the platform: show your profile in the directory, deliver the notifications you've opted "
-                    "into, connect creators and venues, and keep accounts secure. That's it — we don't sell your data.</p>"
+                    "<p>To run the hub: show your profile in the directory, send the emails and notifications you've "
+                    "chosen, connect creators and venues, complete purchases, and keep people and accounts safe. We "
+                    "don't sell your data.</p>"
+                )),
+                ("heading", "Who Else Receives It"),
+                ("paragraph", (
+                    "<p>We share information only with services that help run the hub, and only what each one needs:</p>"
+                    "<ul>"
+                    "<li><b>Stripe</b> processes payments. Card details go straight to Stripe, and we never see or store "
+                    "them.</li>"
+                    "<li><b>Sellers</b> get the buyer's email address, and the shipping address if something needs to be "
+                    "shipped.</li>"
+                    "<li><b>OpenStreetMap</b> provides the maps, so its servers see your IP address when you view "
+                    "one.</li>"
+                    "<li><b>The U.S. Census Bureau and OpenStreetMap</b> turn addresses into map positions. We send them "
+                    "the address, but not whose it is.</li>"
+                    "<li><b>Cloudflare</b> may check that new sign-ups aren't robots, which involves your IP address and "
+                    "browser.</li>"
+                    "<li><b>Media sites</b> such as YouTube, Spotify and Bandcamp see your visit when a page shows one "
+                    "of their players. Their own privacy policies apply.</li>"
+                    "<li><b>Our hosting, email, backup and error-reporting services</b> store or carry data for us. We "
+                    "leave names, email addresses and form contents out of error reports where we can.</li>"
+                    "</ul>"
+                    "<p>We may also disclose information if the law requires it, or where necessary to protect someone's "
+                    "safety.</p>"
                 )),
                 ("heading", "How Long We Keep It"),
                 ("paragraph", (
                     "<p>We keep the least we need:</p>"
                     "<ul>"
-                    "<li><b>Your profile and content</b> — kept while your account is active; removed when you delete it (see below).</li>"
-                    "<li><b>Routine edit history</b> — internal records of changes to profiles and listings are pruned after 180 days.</li>"
-                    "<li><b>Notifications</b> — read notifications are removed after 90 days.</li>"
-                    "<li><b>Feedback</b> — removed a year after we've dealt with it. If you delete your account first, "
-                    "we keep the message but not who sent it.</li>"
-                    "<li><b>Aggregate view counts</b> — kept as long-term anonymous statistics.</li>"
-                    "<li><b>Safety records</b> — reports, blocks, and removal actions are kept longer, as an accountability "
-                    "record that keeps the community safe. These persist even after an account is deleted, and are not used "
-                    "for any other purpose.</li>"
+                    "<li><b>Your profile and content:</b> until you delete it or your account.</li>"
+                    "<li><b>Edit history:</b> internal records of changes to profiles and listings, 180 days.</li>"
+                    "<li><b>Notifications:</b> 90 days for ones you've read.</li>"
+                    "<li><b>Failed sign-ins:</b> about a day.</li>"
+                    "<li><b>Server logs:</b> until newer entries replace them, which depends on how busy the site "
+                    "is.</li>"
+                    "<li><b>Feedback, reports and removal requests:</b> a year after we've dealt with them. If you "
+                    "delete your account first, feedback stays but isn't linked to you.</li>"
+                    "<li><b>Purchase records:</b> as long as tax and accounting rules require.</li>"
+                    "<li><b>Safety log:</b> a short record of reports, blocks, removals and suspensions, kept even after "
+                    "an account is deleted. It holds usernames and may quote a report. We use it only to keep the "
+                    "community safe.</li>"
+                    "<li><b>View counts:</b> kept as long-term statistics.</li>"
+                    "<li><b>Backups:</b> deleted data stays in our backups until they are replaced.</li>"
                     "</ul>"
                 )),
                 ("heading", "Your Controls"),
                 ("paragraph", (
-                    "<p><b>Edit or delete your content</b> at any time from your profile.</p>"
-                    "<p><b>Block someone</b> — use the Block button on any profile to immediately cut off their ability to "
-                    "contact or follow you. It takes effect right away, no review needed.</p>"
-                    "<p><b>Request removal of a listing</b> — if an unclaimed listing is about you and shouldn't be here, "
-                    "use the \"Shouldn't be here?\" link on it to ask us to take it down. No account required.</p>"
-                    "<p><b>Manage notifications</b> from Preferences.</p>"
+                    "<p><b>Edit or delete your content</b> at any time.</p>"
+                    "<p><b>Block someone</b> from their profile to stop them contacting or following you. It takes "
+                    "effect right away.</p>"
+                    "<p><b>Ask us to remove something</b> about you, such as a private detail or an image, with the <a "
+                    "href=\"/removal/\">removal form</a>. If a listing about you was added by us and shouldn't be here, "
+                    "use the \"Shouldn't be here?\" link on it. You don't need an account for either.</p>"
+                    "<p><b>Choose your emails and notifications</b> in Preferences.</p>"
+                    "<p><b>Ask for a copy</b> of your information, or for a correction, at <a "
+                    'href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
                 )),
                 ("heading", "Deleting Your Account"),
                 ("paragraph", (
-                    "<p>You can delete your account from Preferences (type DELETE to confirm). This is real erasure: it "
-                    "permanently removes your account, your profiles and content, and the internal edit history tied to you. "
-                    "Safety records (above) may be retained where needed to protect the community, but are never used for "
-                    "anything else.</p>"
+                    "<p>You can delete your account from Preferences (type DELETE to confirm). If you sell, ship any "
+                    "open orders first. Deleting permanently removes your account, your profiles and content, and the "
+                    "edit history tied to you.</p>"
+                    "<p>Some things remain: purchase records, the safety log, and backups, as described above. Uploaded "
+                    "image files and addresses you entered are taken off the site, but aren't erased from our server "
+                    "automatically. Email us and we'll erase those too.</p>"
                 )),
-                ("heading", "Sharing and Disclosure"),
+                ("heading", "Children"),
                 ("paragraph", (
-                    "<p>We don't sell your data or share it for advertising. We may disclose information if required by law, "
-                    "or where necessary to protect the safety of people in the community.</p>"
+                    "<p>The hub isn't for children under 13. If you believe a child under 13 has an account, tell us at "
+                    "<a href=\"mailto:feedback@oilregionindie.com\">feedback@oilregionindie.com</a> and we'll delete "
+                    "it.</p>"
                 )),
-                ("heading", "Payments"),
+                ("heading", "If Something Goes Wrong"),
                 ("paragraph", (
-                    "<p>Purchases are processed by Stripe. Card and payment details go directly to Stripe — the platform "
-                    "never sees or stores them.</p>"
+                    "<p>If your personal information is exposed in a security breach, we'll tell you as the law "
+                    "requires.</p>"
                 )),
                 ("heading", "Changes and Contact"),
                 ("paragraph", (
-                    "<p>We may update this policy as the platform evolves; significant changes will be announced. "
-                    "Questions about your data? Contact us at "
-                    '<a href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
+                    "<p>We may update this policy as the hub evolves, and will announce significant changes. Questions "
+                    "about your data? Contact us at <a "
+                    'href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a>.</p>'
                 )),
             ],
         )
@@ -1080,13 +1194,21 @@ class Command(BaseCommand):
                 ("paragraph", (
                     "<p>Community posts and endorsements should contribute positively. Share opportunities, "
                     "ask questions, offer help, celebrate each other's work. If you have a concern about "
-                    "a creator or venue, use private feedback through the booking system rather than public posts.</p>"
+                    "a creator or venue, consider raising it with them first, such as with private feedback on "
+                    "the booking. Honest criticism is fine. Personal attacks aren't.</p>"
                 )),
                 ("heading", "No Discrimination"),
                 ("paragraph", (
                     "<p>This platform welcomes people of all backgrounds, identities, and experience levels. "
                     "Discrimination based on race, gender, sexuality, religion, disability, age, or any other "
                     "characteristic will not be tolerated.</p>"
+                )),
+                ("heading", "Respect Privacy and Consent"),
+                ("paragraph", (
+                    "<p>Don't share someone's private information, such as a home address, phone number or legal name, "
+                    "without their permission. Ask before posting photos of people, especially children.</p>"
+                    "<p>Never post intimate images of anyone without their consent, including AI-made ones, or sexual "
+                    "content involving anyone under 18.</p>"
                 )),
                 ("heading", "No Spam or Self-Promotion Abuse"),
                 ("paragraph", (
@@ -1106,9 +1228,13 @@ class Command(BaseCommand):
                 )),
                 ("heading", "Reporting and Enforcement"),
                 ("paragraph", (
-                    "<p>If you see behavior that violates this code of conduct, please report it using the \"Report\" "
-                    "link on any profile, event, post, or product. Reports are reviewed by a small volunteer team, so response times can "
-                    "vary — if you need protection right now, use <b>Block</b>, which takes effect immediately.</p>"
+                    "<p>If you see behavior that violates this code of conduct, please use the \"Report\" link on any "
+                    "profile, event, post or product. Without an account, or for an intimate image or a copyright "
+                    'problem, use the <a href="/removal/">removal form</a>. Reports are reviewed by a small volunteer '
+                    "team, so response times can vary. If you need protection right now, use <b>Block</b>. If someone "
+                    "is in danger, call 911.</p>"
+                    "<p>Please report honestly. Don't retaliate against anyone for making a report, and don't use "
+                    "reports to harass someone.</p>"
                     "<p>Depending on the severity, our responses may include:</p>"
                     "<ul>"
                     "<li>A private warning</li>"
@@ -1117,6 +1243,14 @@ class Command(BaseCommand):
                     "</ul>"
                     "<p>Safety-related actions are logged so enforcement stays accountable and consistent. We aim to be "
                     "fair and proportionate, and to keep this a community where everyone feels welcome to participate.</p>"
+                )),
+                ("heading", "Appeals and Reports About Us"),
+                ("paragraph", (
+                    "<p>If you think a decision was wrong, email <a "
+                    'href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a> and tell us why. Where we '
+                    "can, someone who wasn't involved will look at it again.</p>"
+                    "<p>If your report is about one of the people who run the hub, say so. They won't handle it, unless "
+                    "there is nobody else who can.</p>"
                 )),
                 ("paragraph", (
                     "<p>This code of conduct may be updated as the community grows. See also our "

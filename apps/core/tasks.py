@@ -114,6 +114,11 @@ def prune_old_data():
         resolved_at__lt=now - timedelta(days=report_days),
     ).delete()
 
+    # Failed sign-ins hold an address. axes clears old ones only when someone
+    # else signs in or fails to. It needs them for AXES_COOLOFF_TIME at most.
+    from axes.models import AccessAttempt
+    AccessAttempt.objects.filter(attempt_time__lt=now - timedelta(days=1)).delete()
+
     # Closed feedback can hold an email address, so it goes on the same terms.
     feedback_deleted, _ = Feedback.objects.filter(
         closed_at__lt=now - timedelta(days=report_days),

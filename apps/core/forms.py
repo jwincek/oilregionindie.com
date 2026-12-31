@@ -139,6 +139,76 @@ class FeedbackForm(forms.ModelForm):
         return size if re.fullmatch(r"\d{1,5}x\d{1,5}", size) else ""
 
 
+class TakedownForm(forms.Form):
+    """
+    Ask for something to be taken down, without an account. It collects what
+    the Take It Down Act (intimate images) and the DMCA (copyright) say a
+    request must contain. Only admins read it, so it skips the blocked word
+    list: a request may need to quote what it is about.
+    """
+
+    INTIMATE, COPYRIGHT = "intimate", "copyright"
+    KINDS = [
+        (INTIMATE, "An intimate image or video shared without consent, real or AI-made"),
+        (COPYRIGHT, "My work, used without permission (copyright)"),
+        ("private", "My private information"),
+        ("other", "Something else that is harmful or illegal"),
+    ]
+    TEXT = "form-input w-full text-sm rounded-md border-ink-400"
+
+    kind = forms.ChoiceField(
+        label="What is it?", choices=KINDS, widget=forms.RadioSelect,
+        error_messages={"required": "Please choose what this is about."},
+    )
+    location = forms.CharField(
+        label="Where is it?", max_length=2000,
+        help_text="The address of each page it's on, copied from your browser.",
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-textarea w-full text-sm rounded-md border-ink-400"}),
+        error_messages={"required": "Please tell us which page it's on."},
+    )
+    details = forms.CharField(
+        label="What should we remove, and why?", max_length=5000,
+        help_text="Describe it well enough for us to find it. Please don't send us a copy. "
+                  "For copyright, also say what your original work is.",
+        widget=forms.Textarea(attrs={"rows": 5, "class": "form-textarea w-full text-sm rounded-md border-ink-400"}),
+        error_messages={"required": "Please describe what to remove."},
+    )
+    name = forms.CharField(
+        label="Your full name", max_length=200, required=False,
+        help_text="Needed for intimate images and copyright, where it counts as your signature.",
+        widget=forms.TextInput(attrs={"class": TEXT, "autocomplete": "name"}),
+    )
+    email = forms.EmailField(
+        label="Your email", required=False,
+        help_text="Needed for intimate images and copyright. We'll only use it for this request.",
+        widget=forms.EmailInput(attrs={"class": TEXT, "autocomplete": "email"}),
+    )
+    good_faith = forms.BooleanField(
+        label="I believe in good faith that this was shared without the consent or permission "
+              "it needed, and what I've written is accurate.",
+        required=False,
+    )
+    authorized = forms.BooleanField(
+        label="For copyright: under penalty of perjury, I own this work or am authorized to act for its owner.",
+        required=False,
+    )
+
+    def clean(self):
+        data = super().clean()
+        kind = data.get("kind")
+        if kind in (self.INTIMATE, self.COPYRIGHT):
+            for field, message in (
+                ("name", "Please give your full name, which counts as your signature."),
+                ("email", "Please give an email address so we can reply."),
+                ("good_faith", "Please confirm this statement."),
+            ):
+                if not data.get(field) and field not in self.errors:
+                    self.add_error(field, message)
+        if kind == self.COPYRIGHT and not data.get("authorized"):
+            self.add_error("authorized", "Please confirm this statement.")
+        return data
+
+
 def first_error(form):
     """One error from an invalid form, for a view that redirects with a message."""
     return next(iter(form.errors.values()))[0]

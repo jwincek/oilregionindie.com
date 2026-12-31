@@ -5,6 +5,7 @@ erasure, and the ModerationEvent safety record is never touched.
 """
 from datetime import timedelta
 
+from axes.models import AccessAttempt
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -48,6 +49,15 @@ class PruneOldDataTest(TestCase):
         prune_old_data()
         self.assertFalse(Report.objects.filter(pk=old.pk).exists())
         self.assertTrue(Report.objects.filter(pk=open_report.pk).exists())
+
+    def test_prunes_old_failed_sign_ins(self):
+        for name in ("old", "new"):
+            AccessAttempt.objects.create(
+                username=name, ip_address="192.0.2.1", failures_since_start=1)
+        AccessAttempt.objects.filter(username="old").update(
+            attempt_time=timezone.now() - timedelta(days=2))
+        prune_old_data()
+        self.assertEqual([a.username for a in AccessAttempt.objects.all()], ["new"])
 
     def test_prunes_old_change_history(self):
         Hist = UserProfile.history.model

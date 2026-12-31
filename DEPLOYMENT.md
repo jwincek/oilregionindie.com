@@ -280,7 +280,7 @@ From your own computer, run `python3 scripts/check_site.py oilregionindie.com`. 
 
 ### Security defaults already in place
 
-- **Brute-force lockout** via django-axes. 5 failed logins from a `(username, ip)` pair trigger a 30-minute cooloff. Override with `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` in `config/settings.py` if 5/30 doesn't suit you. Cleared on successful login. It covers the admin login too; to unlock someone early, run `python manage.py axes_reset_username <username>` with the username in lowercase.
+- **Brute-force lockout** via django-axes. 5 failed logins from a `(username, ip)` pair trigger a 30-minute cooloff. Override with `AXES_FAILURE_LIMIT` / `AXES_COOLOFF_TIME` in `config/settings.py` if 5/30 doesn't suit you. Cleared on successful login. Successful sign-ins aren't recorded. It covers the admin login too; to unlock someone early, run `python manage.py axes_reset_username <username>` with the username in lowercase.
 - **Audit trails** via django-simple-history on UserProfile, Report, CreatorProfile, VenueProfile, BookingRequest. Every save records who-changed-what; admins can browse history and revert via the "History" button on each admin change form.
 
 ### Branding and theming
@@ -380,7 +380,7 @@ The Django Q worker handles:
 - **Daily booking expiration** — expires pending requests older than 30 days
 - **Daily verification reminders** — reminds users who haven't verified after 24 hours
 - **Daily geocoding** — places new addresses on the map
-- **Daily data retention** — removes old change history and notifications
+- **Daily data retention** — removes old change history, notifications, closed reports, and failed sign-ins
 
 Verify tasks are running:
 
@@ -397,6 +397,27 @@ While `SOFT_LAUNCH` is on, every page has a **Give feedback** button. It records
 - **Set `HUB_VERSION` on Coolify too**, so you can tell which release each message is about.
 
 Feedback can contain personal details, so leave those out if you copy it to a public issue. Closed feedback is deleted after `RESOLVED_REPORT_RETENTION_DAYS` (365 by default).
+
+### Removal Requests
+
+Anyone can ask for something to be removed at `/removal/`, without an account. Requests appear in Django admin under **Core → Reports** as "Removal request", and `DJANGO_ADMINS` get an email that links to them. This is general information, not legal advice.
+
+**Intimate images are urgent.** The US Take It Down Act gives covered sites 48 hours from a valid request, so more than one person should get these emails.
+
+1. Open the request and find the content. Signed-in members can also report these with the ordinary Report button, so read those promptly too.
+2. Delete the image or post in Django admin, not just the text around it.
+3. **Delete the uploaded file too.** Removing it from the site leaves the file on the server, where its address still works. Copy the file's path from the admin page before step 2, then run:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec web rm "media/PATH"
+   ```
+
+   With S3-style storage, delete it from the bucket. Look for identical copies, such as on a duplicated event.
+4. Reply to the person, write down what you did in the report's notes, and mark it **Action taken**.
+
+**Apparent child sexual abuse material** must be reported to [NCMEC's CyberTipline](https://report.cybertip.org/). Don't copy or share it, and ask NCMEC or a lawyer what to keep before you delete anything.
+
+**Copyright:** after a valid notice, remove the material, tell the member who posted it, and keep count: the Terms say repeat infringers lose their accounts.
 
 ### Turning Off Soft Launch
 

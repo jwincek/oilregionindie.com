@@ -26,6 +26,7 @@ class FakeSite:
                 f'<meta property="og:image" content="{BASE}/static/og.png">')
         self.pages = {p: (200, [HSTS], page) for p in check_site.PAGES}
         self.pages["/accounts/login/"] = (200, [("Set-Cookie", "csrftoken=x; Secure")], "")
+        self.pages["/terms/"] = self.pages["/privacy/"] = (200, [], "Run by Ann Example")
         self.pages["/static/site.css"] = self.pages["/static/og.png"] = (200, [], "")
         self.pages[check_site.PUBLIC_FILE] = (200, [], "test")
         self.pages["http://hub.test/"] = (301, [("Location", BASE + "/")], "")
@@ -54,11 +55,18 @@ class CheckSiteTest(SimpleTestCase):
 
     def test_healthy_site_passes_everything(self):
         self.assertEqual(self.problems(), {})
-        self.assertEqual(len(check_site.run(self.site)), 11)
+        self.assertEqual(len(check_site.run(self.site)), 12)
 
     def test_broken_page(self):
         self.site.pages["/map/"] = (500, [], "")
         self.assertEqual(self.problems(), {"Pages load": "FAIL"})
+
+    def test_policies_with_blanks_or_missing(self):
+        for page in ((200, [], "Run by [FILL IN: name]"), (404, [], "")):
+            with self.subTest(page=page):
+                self.site.pages["/privacy/"] = page
+                self.assertEqual(
+                    self.problems(), {"Terms and Privacy Policy are filled in": "WARN"})
 
     def test_missing_static_file(self):
         del self.site.pages["/static/site.css"]

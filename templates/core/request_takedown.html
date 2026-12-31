@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Ask us to remove something — {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}Report an intimate image, a copyright problem, private information or other harmful content. No account needed.{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+    <div class="bg-white rounded-lg shadow-sm p-6 md:p-8">
+        <h1 class="text-2xl font-display font-bold text-ink-800">Ask us to remove something</h1>
+        <div class="text-sm text-ink-600 mt-3 space-y-3">
+            <p>Use this form for anything on this site that shouldn't be here. You don't need an account.</p>
+            <p>
+                <span class="font-medium">Intimate images shared without consent:</span>
+                we remove them, and any identical copies we know of, within 48 hours of a valid request.
+                You can ask for yourself or for someone who has asked you to. If the person is under 18,
+                <a href="https://takeitdown.ncmec.org/" class="text-brand-600 hover:underline">Take It Down</a>
+                can help get the image removed from other sites too. Adults can use
+                <a href="https://stopncii.org/" class="text-brand-600 hover:underline">StopNCII</a>.
+            </p>
+            <p>If someone is in immediate danger, call 911 first.</p>
+            {% if site_branding.contact_email %}
+            <p>
+                You can also email
+                <a href="mailto:{{ site_branding.contact_email }}" class="text-brand-600 hover:underline">{{ site_branding.contact_email }}</a>.
+            </p>
+            {% endif %}
+        </div>
+
+        <form method="post" class="mt-6 space-y-5">
+            {% csrf_token %}
+            {% include "includes/_form_errors.html" %}
+
+            <fieldset>
+                <legend class="block text-sm font-medium text-ink-700">{{ form.kind.label }}</legend>
+                <div class="mt-2 space-y-2">
+                    {% for option in form.kind %}
+                    <label for="{{ option.id_for_label }}" class="flex items-start gap-2 text-sm text-ink-600">
+                        <span class="mt-0.5">{{ option.tag }}</span> {{ option.choice_label }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            {% for field in form %}
+            {% if field.name == "good_faith" or field.name == "authorized" %}
+            <label for="{{ field.id_for_label }}" class="flex items-start gap-2 text-sm text-ink-600">
+                <span class="mt-0.5">{{ field }}</span> {{ field.label }}
+            </label>
+            {% elif field.name != "kind" %}
+            <div>
+                <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">{{ field.label }}</label>
+                {{ field }}
+                <p id="{{ field.id_for_label }}_helptext" class="text-xs text-ink-500 mt-1">{{ field.help_text }}</p>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            <button type="submit"
+                    class="text-sm text-white bg-brand-600 hover:bg-brand-700 px-4 py-2 rounded-md transition">
+                Send request
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

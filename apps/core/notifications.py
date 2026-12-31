@@ -2,12 +2,16 @@
 Emails and in-app notifications about profile review and feedback.
 """
 
+import logging
+
 from django.conf import settings
 from django.core.mail import send_mail
 from django.urls import reverse
 
 from .models import Notification
 from .site_url import site_url
+
+logger = logging.getLogger(__name__)
 
 
 def _profile_type(profile):
@@ -170,6 +174,36 @@ def notify_admin_feedback(feedback):
         recipient_list=admin_emails,
         fail_silently=True,
     )
+
+
+def notify_admin_takedown(report, urgent):
+    """
+    Email the admins a request to remove something. What it says can be very
+    personal, so the email only links to it.
+    """
+    admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]
+    if not admin_emails:
+        logger.error("A removal request is waiting, but DJANGO_ADMINS is empty.")
+        return
+
+    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
+    admin_path = reverse("admin:core_report_change", args=[report.pk])
+    deadline = (
+        "It is about an intimate image. The law gives you 48 hours from now to remove it, "
+        "and any identical copies you know of.\n\n" if urgent else "")
+    try:
+        send_mail(
+            subject=f"[{site_name}] " + (
+                "URGENT: remove within 48 hours" if urgent else "Removal request"),
+            message=(
+                f"Someone asked for something to be removed.\n\n{deadline}"
+                f"Read the request:\n  {site_url(admin_path)}"
+            ),
+            from_email=None,
+            recipient_list=admin_emails,
+        )
+    except OSError:  # includes every SMTP error
+        logger.exception("Couldn't email the admins about a removal request.")
 
 
 def notify_admin_profile_changed(change):

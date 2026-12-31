@@ -5,7 +5,7 @@ that depend on our configuration, not axes' own mechanics.
 
 from datetime import timedelta
 
-from axes.models import AccessAttempt
+from axes.models import AccessAttempt, AccessLog
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -56,6 +56,13 @@ class AxesLockoutTest(TestCase):
     def test_username_and_email_share_one_count(self):
         self.fail(settings.AXES_FAILURE_LIMIT - 1, "locktest")
         self.assertEqual(self.fail(1, "locktest@example.com").status_code, 429)
+
+    def test_successful_sign_ins_are_not_recorded(self):
+        """The privacy policy says so."""
+        self.sign_in()
+        self.assertTrue(self.signed_in())
+        self.client.logout()
+        self.assertFalse(AccessLog.objects.exists())
 
     def test_other_accounts_and_addresses_are_not_locked(self):
         self.fail(settings.AXES_FAILURE_LIMIT)
