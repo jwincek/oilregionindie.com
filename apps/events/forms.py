@@ -60,6 +60,12 @@ class EventForm(forms.ModelForm):
             "stream_url",
             "is_published",
         ]
+        help_texts = {
+            "event_type": (
+                "Events are for something happening: a show, a class, an exhibit, a market. "
+                "Menus, drink specials, and sales belong on your own page."
+            ),
+        }
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-input", "placeholder": "Event name"}),
             "description": RichTextarea(attrs={"class": "form-textarea", "rows": 4, "placeholder": "Describe the event..."}),
