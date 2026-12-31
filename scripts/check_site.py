@@ -174,6 +174,20 @@ def check_public_address(site):
                            "or links in emails won't work")
 
 
+def check_policies(site):
+    """The starter Terms and Privacy Policy have blanks for the hub's owner."""
+    name = "Terms and Privacy Policy are filled in"
+    pages = {path: site.fetch(path) for path in ("/terms/", "/privacy/")}
+    blank = [p for p, r in pages.items() if "[FILL IN" in r.text]
+    missing = [f"{p} -> {r.status}" for p, r in pages.items() if r.status != 200]
+    if blank:
+        yield WARN, name, f"look for [FILL IN on {' and '.join(blank)}, and edit it at /cms/"
+    elif missing:
+        yield WARN, name, ", ".join(missing)
+    else:
+        yield PASS, name, ""
+
+
 def check_paid_files(site):
     name = "Paid files are blocked"
     paid = site.fetch(PAID_FILE)
@@ -202,7 +216,7 @@ def check_ports(site):
 
 
 def run(site, ports=True):
-    checks = [check_pages, check_debug, check_public_address, check_paid_files]
+    checks = [check_pages, check_debug, check_public_address, check_policies, check_paid_files]
     if site.https:
         checks = [check_certificate, check_http_redirect, *checks]
         if ports:

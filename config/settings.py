@@ -213,6 +213,9 @@ AXES_RESET_ON_SUCCESS = True
 AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
 AXES_USERNAME_CALLABLE = "apps.core.lockout.lockout_username"
 AXES_LOCKOUT_CALLABLE = "apps.core.lockout.lockout_response"
+# Without this, axes also records the address and browser of every successful
+# sign-in, forever. The privacy policy says we don't.
+AXES_DISABLE_ACCESS_LOG = True
 
 # Data retention (issue #93). Routine change-history and stale notifications
 # age out on these windows; safety facts persist durably in ModerationEvent.

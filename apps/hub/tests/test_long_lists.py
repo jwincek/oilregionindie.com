@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.community.models import CommunityPost
 from apps.core.models import AvailabilityType, ProfileAvailability
+from apps.core.theming import invalidate_active_theme_cache
 from apps.creators.models import Discipline
 from apps.creators.tests.helpers import make_creator, make_user
 from apps.events.tests.helpers import make_event
@@ -43,6 +44,7 @@ class LongListTest(TestCase):
 
     def queries(self, path):
         cache.clear()
+        invalidate_active_theme_cache()  # it would expire partway through a slow run
         with CaptureQueriesContext(connection, ) as captured:
             self.assertEqual(self.client.get(path).status_code, 200)
         return len(captured)

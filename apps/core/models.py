@@ -433,6 +433,7 @@ class Report(models.Model):
         EVENT = "event", "Event"
         REPLY = "reply", "Community Reply"
         PRODUCT = "product", "Product"
+        REMOVAL = "removal", "Removal request"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending Review"

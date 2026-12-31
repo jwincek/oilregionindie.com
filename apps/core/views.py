@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit, urlunsplit
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
@@ -6,12 +8,12 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .blocks import is_blocked_between
-from .forms import FeedbackForm, ProfileAvailabilityForm
+from .forms import FeedbackForm, ProfileAvailabilityForm, TakedownForm
 from .inline_forms import render_inline_form
 from .models import (
     Feedback, ModerationEvent, Notification, Report, UserProfile,
 )
-from .notifications import notify_admin_feedback
+from .notifications import notify_admin_feedback, notify_admin_takedown
 from .profile_types import all_profile_types, get_profile_type
 from .request_ip import client_ip
 from .site_url import site_url
@@ -539,6 +541,72 @@ def request_removal(request, profile_type, slug):
 
     msg.success(request, "Thank you. Your request has been submitted and an admin will review it.")
     return redirect(url)
+
+
+def _local_path(address, host):
+    """"https://<our host>/x" as "/x", so that admins can click it."""
+    try:
+        parts = urlsplit(address if "://" in address else f"https://{address}")
+        if parts.netloc.lower() == host.lower():
+            return urlunsplit(("", "", parts.path or "/", parts.query, parts.fragment))
+    except ValueError:
+        pass
+    return address
+
+
+@require_http_methods(["GET", "POST"])
+def request_takedown(request):
+    """
+    Ask for any content to be removed, without an account. The law gives us
+    48 hours for intimate images, so these go to the admins at once.
+
+    Nothing here drops a request silently, as a honeypot would.
+    """
+    from django.contrib import messages as msg
+
+    if request.method == "GET":
+        page = request.GET.get("page", "")
+        # Filled in by the Report links, which only ever point at this site.
+        initial = {"location": request.build_absolute_uri(page)} if (
+            url_has_allowed_host_and_scheme(page, allowed_hosts=None)
+            and page.startswith("/")) else {}
+        return render(request, "core/request_takedown.html", {"form": TakedownForm(initial=initial)})
+
+    form = TakedownForm(request.POST)
+    if form.is_valid() and too_many_attempts("takedown", client_ip(request), 10, 3600):
+        form.add_error(None, "We've had several requests from your connection recently. "
+                             "Please wait an hour, or email us instead.")
+    if not form.is_valid():
+        return render(request, "core/request_takedown.html", {"form": form})
+
+    data = form.cleaned_data
+    kind = dict(form.KINDS)[data["kind"]]
+    urgent = data["kind"] == form.INTIMATE
+    confirmed = [form.fields[f].label for f in ("good_faith", "authorized") if data[f]]
+    first_page = _local_path(data["location"].split()[0], request.get_host())[:500]
+    report = Report.objects.create(
+        reporter=request.user if request.user.is_authenticated else None,
+        content_type=Report.ContentType.REMOVAL,
+        content_id=data["kind"],
+        content_url=first_page,
+        reason="\n\n".join(filter(None, [
+            f"{'[REMOVE WITHIN 48 HOURS] ' if urgent else ''}{kind}",
+            f"Where: {data['location']}",
+            data["details"],
+            f"Name: {data['name'] or 'not given'}\nEmail: {data['email'] or 'not given'}",
+            "Confirmed: " + " ".join(confirmed) if confirmed else "",
+        ])),
+    )
+    # This log is kept for good, so it doesn't repeat anything personal.
+    ModerationEvent.log(
+        ModerationEvent.EventType.REMOVAL_REQUESTED, target=f"report:{report.pk}", detail=kind,
+    )
+    notify_admin_takedown(report, urgent)
+
+    msg.success(request, (
+        "Thank you. We've received your request and will act on it within 48 hours." if urgent
+        else "Thank you. We've received your request and will review it."))
+    return redirect("request_takedown")
 
 
 @login_required

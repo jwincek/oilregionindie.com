@@ -13,7 +13,7 @@ from apps.core.views import (
     block_venue, delete_account, delete_availability, edit_availability,
     follow_creator, follow_venue, geocode_search, mark_all_read,
     notification_inbox, preferences, report_content, request_claim,
-    request_removal, submit_feedback, suspended, welcome,
+    request_removal, request_takedown, submit_feedback, suspended, welcome,
 )
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
@@ -46,6 +46,7 @@ urlpatterns = [
     path("availability/<str:profile_type>/<slug:slug>/", availability_list, name="availability_list"),
 
     path("claim/<str:profile_type>/<slug:slug>/", request_claim, name="request_claim"),
+    path("removal/", request_takedown, name="request_takedown"),
     path("removal/<str:profile_type>/<slug:slug>/", request_removal, name="request_removal"),
 
     path("admin-tools/geocode-search/", geocode_search, name="geocode_search"),

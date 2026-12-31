@@ -48,6 +48,16 @@ class ReportButtonTest(TestCase):
                     page = self.client.get(url).content.decode()
                     self.assertEqual(self.button(kind, item) in page, shown)
 
+    def test_without_an_account_report_opens_the_removal_form(self):
+        cases = [*self.cases, ("post", self.post, reverse("community:detail", args=[self.post.pk])),
+                 ("profile", self.venue, self.venue.get_absolute_url()),
+                 ("profile", self.creator, self.creator.get_absolute_url())]
+        for kind, item, url in cases:
+            with self.subTest(kind=kind, url=url):
+                page = self.client.get(url)
+                self.assertContains(page, f'{reverse("request_takedown")}?page={url}')
+                self.assertNotContains(page, reverse("report_content"))
+
     def test_reply_report_points_at_the_reply(self):
         self.client.force_login(make_user())
         url = reverse("community:detail", args=[self.post.pk])
