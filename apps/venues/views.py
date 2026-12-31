@@ -299,6 +299,9 @@ def submit_for_review(request, slug):
         messages.info(request, "This venue is already published.")
     elif venue.publish_status == "pending":
         messages.info(request, "This venue is already pending review.")
+    elif venue.is_suppressed:
+        # An admin hid it, so only an admin can bring it back.
+        messages.error(request, "This profile was hidden by the hub team. Please contact us if you'd like it restored.")
     else:
         venue.publish_status = "pending"
         venue.submitted_at = timezone.now()

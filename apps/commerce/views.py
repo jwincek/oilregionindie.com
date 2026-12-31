@@ -336,8 +336,13 @@ def _send_download_email(order):
 
 
 def _handle_payment_failed(intent):
-    """Mark order as failed."""
-    orders = Order.objects.filter(stripe_payment_id=intent["id"])
+    """
+    Mark a waiting order as failed. Stripe can deliver events late or out of
+    order, so this must never undo an order that was paid, shipped or refunded.
+    """
+    orders = Order.objects.filter(
+        stripe_payment_id=intent["id"], status=Order.Status.PENDING,
+    )
     orders.update(status=Order.Status.FAILED)
 
 

@@ -543,6 +543,22 @@ class BookingRequest(models.Model):
             return True
         return False
 
+    def sides_of(self, user):
+        """Which parties the user speaks for. Someone can run both."""
+        return {
+            side for side, profile in (("creator", self.creator), ("venue", self.venue))
+            if profile.can_be_edited_by(user)
+        }
+
+    def feedback_for(self, user):
+        """What the other party wrote. A colleague's feedback isn't theirs."""
+        mine = self.sides_of(user)
+        for feedback in self.feedback.exclude(author=user).select_related("author"):
+            theirs = self.sides_of(feedback.author)
+            if theirs - mine or (theirs and len(mine) == 2):
+                return feedback
+        return None
+
     def can_be_responded_to_by(self, user):
         """Only the receiving party (not the initiator) can accept/decline."""
         if self.is_creator_initiated:

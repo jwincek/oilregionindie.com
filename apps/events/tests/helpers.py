@@ -9,6 +9,7 @@ from datetime import time, timedelta
 from django.utils import timezone
 
 from apps.creators.tests.helpers import make_creator, make_user  # noqa: F401
+from apps.venues.models import VenueProfile
 from apps.venues.tests.helpers import make_venue, make_venue_area, make_venue_contact  # noqa: F401
 
 from apps.events.models import BookingRequest, Event, EventSlot
@@ -88,3 +89,16 @@ def make_booking_request(
         direction=direction,
         **defaults,
     )
+
+
+def accept_bookings(profile):
+    """Turn on booking requests, as the owner can from their availability list."""
+    from apps.core.models import AvailabilityType
+
+    venue = isinstance(profile, VenueProfile)
+    slug = "accepting-booking-requests" if venue else "available-for-booking"
+    AvailabilityType.objects.get_or_create(
+        slug=slug, defaults={"name": slug, "applies_to": "venue" if venue else "creator"},
+    )
+    AvailabilityType.turn_on(slug, profile)
+    return profile

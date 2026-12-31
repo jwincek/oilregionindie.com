@@ -10,7 +10,7 @@ from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
 from apps.creators.tests.helpers import make_creator, make_user
 from apps.events.models import BookingRequest, Endorsement, EventSlot
-from apps.events.tests.helpers import make_event, make_event_slot
+from apps.events.tests.helpers import accept_bookings, make_event, make_event_slot
 from apps.venues.tests.helpers import make_venue
 
 
@@ -78,6 +78,7 @@ class BookingBlockedTest(TestCase):
         owner = make_user()
         venue = make_venue(user=owner)
         sender = make_user()
+        accept_bookings(venue)
         make_creator(user=sender)  # sender needs a creator profile to book a venue
         owner.profile.blocked_users.add(sender)
         self.client.force_login(sender)

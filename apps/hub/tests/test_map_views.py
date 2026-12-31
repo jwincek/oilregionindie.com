@@ -5,7 +5,7 @@ page at /map/.
 Branches exercised:
   - No markers anywhere → falls back to the Oil City default centerpoint.
   - Venues with lat/lng appear as venue markers.
-  - Creators with lat/lng appear as creator markers.
+  - Creators never appear, because their address may be their home.
   - Profiles WITHOUT lat/lng on their address are excluded (the
     address__latitude__isnull=False filter).
   - Centerpoint = average of all marker coordinates when any exist.
@@ -59,7 +59,6 @@ class MapViewTest(TestCase):
         r = self.client.get(self.url())
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.context["venue_count"], 0)
-        self.assertEqual(r.context["creator_count"], 0)
         # Oil City coordinates as the fallback.
         self.assertAlmostEqual(r.context["center_lat"], 41.434, places=3)
         self.assertAlmostEqual(r.context["center_lng"], -79.7025, places=4)
@@ -102,56 +101,24 @@ class MapViewTest(TestCase):
 
     # ---- creators ----
 
-    def test_published_creator_with_coords_appears_as_marker(self):
-        _published_creator_with_coords(
-            41.45, -79.71, display_name="Mapped Creator",
-        )
+    def test_creators_are_never_on_the_map(self):
+        """Their address may be their home (issue #92)."""
+        _published_creator_with_coords(41.451234, -79.711234, display_name="Homebody")
         r = self.client.get(self.url())
-        markers = r.context["markers"]
-        self.assertEqual(len(markers), 1)
-        m = markers[0]
-        self.assertEqual(m["name"], "Mapped Creator")
-        self.assertEqual(m["type"], "creator")
-        self.assertEqual(m["lat"], 41.45)
-        self.assertEqual(m["lng"], -79.71)
-
-    def test_unpublished_creator_excluded(self):
-        _published_creator_with_coords(
-            41.45, -79.71,
-            display_name="Draft Creator",
-            publish_status="draft",
-        )
-        r = self.client.get(self.url())
-        self.assertEqual(r.context["creator_count"], 0)
-
-    def test_creator_without_coordinates_excluded(self):
-        """A published creator whose address has no lat/lng is excluded
-        — the directory still shows them, but they don't pin on the map."""
-        no_coord_addr = Address.objects.create(city="Oil City", state="PA")
-        make_creator(user=make_user(), address=no_coord_addr,
-                     display_name="Address but no coords")
-        r = self.client.get(self.url())
-        self.assertEqual(r.context["creator_count"], 0)
+        self.assertEqual(r.context["markers"], [])
+        for private in ("41.451234", "79.711234", "Homebody"):
+            self.assertNotContains(r, private)
+        self.assertAlmostEqual(r.context["center_lat"], 41.434, places=3)
 
     # ---- centerpoint math ----
 
     def test_centerpoint_is_average_of_all_marker_coords(self):
         _published_venue_with_coords(40.0, -80.0)
-        _published_creator_with_coords(42.0, -78.0)
+        _published_venue_with_coords(42.0, -78.0)
         r = self.client.get(self.url())
         # Average of (40, -80) and (42, -78) is (41, -79).
         self.assertEqual(r.context["center_lat"], 41.0)
         self.assertEqual(r.context["center_lng"], -79.0)
-
-    def test_mixed_venues_and_creators_appear_in_markers(self):
-        _published_venue_with_coords(41.0, -79.0, name="V")
-        _published_creator_with_coords(41.5, -79.5, display_name="C")
-        r = self.client.get(self.url())
-        self.assertEqual(r.context["venue_count"], 1)
-        self.assertEqual(r.context["creator_count"], 1)
-        markers = r.context["markers"]
-        types = {m["type"] for m in markers}
-        self.assertEqual(types, {"venue", "creator"})
 
     # ---- marker clustering (dense downtowns like Seneca St would
     # otherwise overlap into indistinguishable pins once zoomed out) ----
@@ -295,24 +262,6 @@ class MapViewTest(TestCase):
         self.assertContains(r, "escapeHtml")
 
     # ---- conditional legend / count (empty types are hidden) ----
-
-    def test_creator_count_and_legend_hidden_when_no_creators_mapped(self):
-        _published_venue_with_coords(41.4, -79.7, name="V")
-        r = self.client.get(self.url())
-        self.assertEqual(r.context["creator_count"], 0)
-        header = r.content.decode().split("</h1>")[1].split("</p>")[0]
-        self.assertNotIn("creator", header)  # count segment omitted
-        # Creator legend entry omitted too (the "Creator Directory" button
-        # is elsewhere and unaffected).
-        self.assertNotIn("shadow-sm\"></span> Creator", r.content.decode())
-
-    def test_creator_count_and_legend_shown_when_a_creator_is_mapped(self):
-        _published_venue_with_coords(41.4, -79.7, name="V")
-        _published_creator_with_coords(41.45, -79.71, display_name="Mapped Creator")
-        r = self.client.get(self.url())
-        self.assertEqual(r.context["creator_count"], 1)
-        header = r.content.decode().split("</h1>")[1].split("</p>")[0]
-        self.assertIn("creator", header)
 
     def test_offvenue_event_legend_keys_off_pins_not_count(self):
         """A venue-hosted event makes event_count > 0 but adds no off-venue

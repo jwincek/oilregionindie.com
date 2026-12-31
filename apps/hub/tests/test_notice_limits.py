@@ -11,7 +11,7 @@ from apps.core.models import Notification
 from apps.creators.tests.helpers import make_creator, make_user
 from apps.events.models import BookingRequest, Endorsement, Event, EventRSVP, EventSlot
 from apps.events.notifications import DAILY_NOTICES
-from apps.events.tests.helpers import make_booking_request, make_event
+from apps.events.tests.helpers import accept_bookings, make_booking_request, make_event
 from apps.venues.tests.helpers import make_venue
 
 EVENT = {
@@ -92,7 +92,8 @@ class BookingLimitTest(NoticeTestCase):
             "message": "We would love to play at your venue some time this spring.",
         }
         profile = make_creator(user=self.actor, publish_status="suppressed")
-        to_venue = reverse("events:booking_create", args=["to-venue", make_venue(user=self.target).slug])
+        to_venue = reverse("events:booking_create", args=["to-venue", accept_bookings(make_venue(user=self.target)).slug])
+        accept_bookings(self.performer)
         self.client.post(to_venue, message)
         own_venue = make_venue(user=self.actor, publish_status="suppressed")
         self.client.post(reverse("events:booking_create", args=["to-creator", self.performer.slug]), message)

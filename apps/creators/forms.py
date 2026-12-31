@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.core.forms import BlockedWordsMixin
 from apps.core.models import BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
@@ -16,7 +17,9 @@ class GroupedSkillWidget(forms.CheckboxSelectMultiple):
     pass
 
 
-class CreatorProfileForm(forms.ModelForm):
+class CreatorProfileForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("display_name", "location", "home_region")
+
     skills = forms.ModelMultipleChoiceField(
         queryset=Skill.objects.select_related("discipline").order_by("discipline__name", "name"),
         widget=forms.CheckboxSelectMultiple(),
@@ -92,7 +95,9 @@ class CreatorProfileForm(forms.ModelForm):
         return profile
 
 
-class MediaItemForm(forms.ModelForm):
+class MediaItemForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("title", "description")
+
     embed_code = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={
@@ -168,7 +173,9 @@ class MediaItemForm(forms.ModelForm):
         return item
 
 
-class CreatorMembershipForm(forms.ModelForm):
+class CreatorMembershipForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("guest_name", "role")
+
     class Meta:
         model = CreatorMembership
         fields = ["member", "guest_name", "guest_email", "role", "is_active", "sort_order"]
@@ -188,7 +195,7 @@ class CreatorMembershipForm(forms.ModelForm):
             raise forms.ValidationError(
                 "Pick a member from the hub or enter a guest name — not both."
             )
-        if not member and not guest:
+        if not member and not guest and "guest_name" not in self.errors:
             raise forms.ValidationError(
                 "Select a member, or enter their name as a guest."
             )

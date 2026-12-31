@@ -51,6 +51,9 @@ def listing(request):
     if location:
         events = events.filter(
             Q(venue__city__icontains=location) | Q(venue__state__icontains=location)
+            | Q(location_name__icontains=location)
+            | Q(location_address__city__icontains=location)
+            | Q(location_address__state__icontains=location)
         )
 
     venue_slug = request.GET.get("venue")
@@ -666,7 +669,7 @@ def booking_detail(request, pk):
 
     # Feedback: only for accepted bookings, check if user already left feedback
     my_feedback = booking.feedback.filter(author=request.user).first()
-    other_feedback = booking.feedback.exclude(author=request.user).first()
+    other_feedback = booking.feedback_for(request.user)
     can_leave_feedback = (
         booking.status == "accepted"
         and booking.can_be_viewed_by(request.user)
@@ -710,7 +713,7 @@ def booking_respond(request, pk):
         booking.save(update_fields=["status", "response_message", "responded_at", "updated_at"])
         notify_booking_status_changed(booking)
     else:
-        messages.error(request, "Your answer wasn't saved. Please choose Accept or Decline.")
+        messages.error(request, f"Your answer wasn't saved. {first_error(form)}")
 
     return redirect("events:booking_detail", pk=booking.pk)
 
@@ -790,6 +793,11 @@ def booking_create(request, direction, profile_slug):
     else:
         raise Http404
 
+    target = venue if direction == "to-venue" else creator
+    if not target.is_accepting_bookings:
+        messages.info(request, f"{target_name} isn't accepting booking requests right now.")
+        return redirect(target.get_absolute_url())
+
     if request.method == "POST":
         form = BookingRequestForm(request.POST)
         if form.is_valid():
@@ -856,23 +864,26 @@ def create_from_booking(request, pk):
             event.created_by = request.user
             if hasattr(request.user, "creator_profile"):
                 event.organizing_creator = request.user.creator_profile
+            if event.venue and event.venue.can_be_edited_by(request.user):
+                event.organizing_venue = event.venue
+            # As in any lineup, only the performer can say they're playing: the
+            # title, date and place are new since they agreed to the booking.
+            confirmed = booking.creator.can_be_edited_by(request.user)
             publication = Publication(request.user)
             publication.prepare(event)
-            event.save()
-            form.save_m2m()
+            with transaction.atomic():
+                event.save()
+                form.save_m2m()
+                slot = EventSlot.objects.create(
+                    event=event,
+                    creator=booking.creator,
+                    status=EventSlot.Status.CONFIRMED if confirmed else EventSlot.Status.PENDING,
+                )
+                booking.resulting_event = event
+                booking.save(update_fields=["resulting_event", "updated_at"])
             publication.announce(event)
+            notify_lineup_change(slot, "added", actor=request.user)
             _say_if_waiting(request, event)
-
-            # Create a slot for the creator
-            EventSlot.objects.create(
-                event=event,
-                creator=booking.creator,
-                status=EventSlot.Status.CONFIRMED,
-            )
-
-            # Link the booking to the event
-            booking.resulting_event = event
-            booking.save(update_fields=["resulting_event", "updated_at"])
 
             messages.success(request, f'Event "{event.title}" created from booking.')
             return redirect("events:detail", slug=event.slug)
@@ -949,6 +960,10 @@ def endorse(request, creator_slug, venue_slug):
     )):
         messages.error(request, "You can't endorse this profile.")
         return redirect(creator.get_absolute_url() if is_venue_side else venue.get_absolute_url())
+
+    if is_creator_side and is_venue_side:
+        messages.info(request, "You run both of these profiles, so you can't endorse one from the other.")
+        return redirect(creator.get_absolute_url())
 
     # Check for existing endorsement from this user
     if Endorsement.objects.filter(creator=creator, venue=venue, author=request.user).exists():

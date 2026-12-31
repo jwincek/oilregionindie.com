@@ -1,13 +1,16 @@
 from django import forms
 
 from apps.core.blocks import is_blocked_between
+from apps.core.forms import BlockedWordsMixin
 from apps.core.models import BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
 from .models import BookingFeedback, BookingRequest, Endorsement, Event, EventSlot
 
 
-class EventForm(forms.ModelForm):
+class EventForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("title", "location_name", "location_street", "location_city", "location_state")
+
     # Optional address for off-platform locations, presented inline like
     # the venue form does (creates/updates an Address on save). Leaving
     # these empty keeps the address private — e.g. house shows.
@@ -29,6 +32,7 @@ class EventForm(forms.ModelForm):
 
     price_dollars = forms.DecimalField(
         required=False,
+        min_value=0,
         max_digits=7,
         decimal_places=2,
         widget=forms.NumberInput(attrs={
@@ -144,7 +148,7 @@ class EventForm(forms.ModelForm):
             (cleaned.get(f) or "").strip()
             for f in ("location_street", "location_city", "location_state")
         )
-        if has_address and not location_name:
+        if has_address and not location_name and "location_name" not in self.errors:
             raise forms.ValidationError(
                 "Give the location a name to go with its address."
             )
@@ -190,8 +194,10 @@ class EventForm(forms.ModelForm):
         return value
 
 
-class BookingRequestForm(forms.ModelForm):
+class BookingRequestForm(BlockedWordsMixin, forms.ModelForm):
     """Form for creating a new booking request."""
+
+    no_blocked_words = ("preferred_dates", "message")
 
     class Meta:
         model = BookingRequest
@@ -213,8 +219,10 @@ class BookingRequestForm(forms.ModelForm):
         }
 
 
-class BookingResponseForm(forms.Form):
+class BookingResponseForm(BlockedWordsMixin, forms.Form):
     """Form for responding to a booking request (accept or decline)."""
+
+    no_blocked_words = ("response_message",)
 
     # Sent by the Accept and Decline buttons. Don't render this field too: a
     # blank hidden input would override whichever button was pressed.
@@ -228,8 +236,10 @@ class BookingResponseForm(forms.Form):
     )
 
 
-class EventSlotForm(forms.ModelForm):
+class EventSlotForm(BlockedWordsMixin, forms.ModelForm):
     """Form for adding/editing a slot in an event lineup."""
+
+    no_blocked_words = ("guest_name", "set_description")
 
     class Meta:
         model = EventSlot
@@ -294,7 +304,7 @@ class EventSlotForm(forms.ModelForm):
             self.add_error(
                 "guest_name", "Pick a creator from the hub or enter a guest name — not both.",
             )
-        elif not creator and not guest and "creator" not in self.errors:
+        elif not creator and not guest and not {"creator", "guest_name"} & set(self.errors):
             self.add_error(
                 "creator", "Select a creator, or enter the performer's name as a guest.",
             )
@@ -316,7 +326,9 @@ class EventSlotForm(forms.ModelForm):
         )
 
 
-class BookingFeedbackForm(forms.ModelForm):
+class BookingFeedbackForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("body",)
+
     class Meta:
         model = BookingFeedback
         fields = ["body", "would_work_again"]
@@ -331,7 +343,9 @@ class BookingFeedbackForm(forms.ModelForm):
         }
 
 
-class EndorsementForm(forms.ModelForm):
+class EndorsementForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("body",)
+
     class Meta:
         model = Endorsement
         fields = ["body"]

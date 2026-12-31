@@ -22,9 +22,10 @@ def _display_date(dt):
 
 @require_GET
 def map_view(request):
-    """Interactive map showing creators, venues, and off-venue events
-    with coordinates."""
-    from apps.creators.models import CreatorProfile
+    """
+    Interactive map of venues and off-venue events. Creators are left out on
+    purpose: their address may be their home (issue #92).
+    """
     from apps.events.models import Event
     from apps.venues.models import VenueProfile
 
@@ -70,23 +71,6 @@ def map_view(request):
             "upcoming_events": upcoming_by_venue.get(venue.pk, [])[:UPCOMING_EVENTS_PER_VENUE],
         })
 
-    # Creators with coordinates
-    creator_markers = []
-    for creator in CreatorProfile.objects.filter(
-        publish_status="published",
-        address__isnull=False,
-        address__latitude__isnull=False,
-    ).select_related("address").prefetch_related("disciplines"):
-        creator_markers.append({
-            "lat": float(creator.address.latitude),
-            "lng": float(creator.address.longitude),
-            "name": creator.display_name,
-            "type": "creator",
-            "disciplines": creator.discipline_list,
-            "location": creator.location,
-            "url": creator.get_absolute_url(),
-        })
-
     # Off-venue events (street fairs, house shows, pop-up crawls) get
     # their own pin. Events at a listed venue are deliberately NOT
     # duplicated here — they already sit in that venue's own pin via
@@ -114,7 +98,7 @@ def map_view(request):
             "directions": event.location_address.directions_url,
         })
 
-    markers = venue_markers + creator_markers + event_markers
+    markers = venue_markers + event_markers
 
     # "Upcoming events" the visitor can actually find here: the off-venue
     # pins above, plus events at a mapped venue (discoverable in that
@@ -141,7 +125,6 @@ def map_view(request):
         "center_lat": center_lat,
         "center_lng": center_lng,
         "venue_count": len(venue_markers),
-        "creator_count": len(creator_markers),
         "event_count": event_count,
         # Off-venue event PINS specifically — the "Event (not at a listed
         # venue)" legend keys off this, not the broader event_count (which

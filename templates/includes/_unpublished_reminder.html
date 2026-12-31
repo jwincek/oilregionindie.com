@@ -10,6 +10,8 @@
             <button type="submit" class="underline font-medium hover:text-amber-900">submit it for review</button>
         </form>
         to make your content publicly visible.
+        {% elif creator.is_suppressed %}
+        it was hidden by the hub team. Please contact us if you'd like it restored.
         {% else %}
         your profile is pending review. Your content won't appear in public listings until it's approved.
         {% endif %}

@@ -398,6 +398,9 @@ def submit_for_review(request):
         messages.info(request, "Your profile is already published.")
     elif profile.publish_status == "pending":
         messages.info(request, "Your profile is already pending review.")
+    elif profile.is_suppressed:
+        # An admin hid it, so only an admin can bring it back.
+        messages.error(request, "This profile was hidden by the hub team. Please contact us if you'd like it restored.")
     else:
         profile.publish_status = "pending"
         profile.submitted_at = timezone.now()

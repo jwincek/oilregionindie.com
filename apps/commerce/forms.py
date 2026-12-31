@@ -2,13 +2,16 @@ from decimal import Decimal
 
 from django import forms
 
+from apps.core.forms import BlockedWordsMixin
 from apps.core.models import BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
 from .models import Product, ProductGroup, ProductImage
 
 
-class ProductForm(forms.ModelForm):
+class ProductForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("title",)
+
     price_dollars = forms.DecimalField(
         max_digits=7,
         decimal_places=2,
@@ -101,7 +104,9 @@ class ProductForm(forms.ModelForm):
         return value
 
 
-class ProductImageForm(forms.ModelForm):
+class ProductImageForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("alt_text",)
+
     class Meta:
         model = ProductImage
         fields = ["image", "alt_text", "sort_order"]
@@ -111,7 +116,9 @@ class ProductImageForm(forms.ModelForm):
         }
 
 
-class ProductGroupForm(forms.ModelForm):
+class ProductGroupForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("title",)
+
     bundle_price_dollars = forms.DecimalField(
         max_digits=7,
         decimal_places=2,

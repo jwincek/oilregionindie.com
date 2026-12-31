@@ -17,6 +17,7 @@ from django.urls import reverse
 from apps.events.models import BookingRequest, Event, EventSlot
 
 from .helpers import (
+    accept_bookings,
     make_booking_request,
     make_creator,
     make_event,
@@ -294,6 +295,8 @@ class BookingCreateTest(TestCase):
         self.venue_user = make_user()
         self.creator = make_creator(user=self.creator_user)
         self.venue = make_venue(user=self.venue_user)
+        accept_bookings(self.creator)
+        accept_bookings(self.venue)
 
     def test_unknown_direction_404s(self, _mock_notify):
         self.client.force_login(self.creator_user)

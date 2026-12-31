@@ -65,7 +65,7 @@ def remind_unverified_users():
 def geocode_pending_addresses():
     """
     Task for Django Q scheduler — daily sweep so newly registered
-    venue/creator addresses appear on the map without an operator
+    addresses get coordinates (for the map and distances) without an operator
     running geocode_addresses by hand.
     """
     from apps.core.geocoding import geocode_all_pending
@@ -129,6 +129,26 @@ def prune_old_data():
             f"closed feedback -{feedback_deleted}")
 
 
+def _deleted_profiles(user_pk):
+    """
+    The user's profiles that no longer exist, by model. Records about them,
+    such as a booking someone else sent, went too, so their history must go.
+    A profile that was handed to somebody else still exists and is left out.
+    """
+    from django.apps import apps
+
+    gone = {}
+    for model in apps.get_models():
+        manager = getattr(model, "history", None)
+        if manager is None or "user" not in {f.name for f in model._meta.fields}:
+            continue
+        ids = set(manager.model.objects.filter(user_id=user_pk).values_list(model._meta.pk.attname, flat=True))
+        ids -= set(model.objects.filter(pk__in=ids).values_list("pk", flat=True))
+        if ids:
+            gone[model] = ids
+    return gone
+
+
 def purge_user_history(user_pk):
     """
     Delete the change-history tied to a specific user so account deletion is
@@ -143,6 +163,7 @@ def purge_user_history(user_pk):
     from django.db.models import Q
 
     user_fields = ("user", "reporter", "initiated_by", "history_user")
+    gone = _deleted_profiles(user_pk)
     total = 0
     for model in apps.get_models():
         manager = getattr(model, "history", None)
@@ -155,6 +176,10 @@ def purge_user_history(user_pk):
         for fname in user_fields:
             if fname in names:
                 q |= Q(**{f"{fname}_id": user_pk})
+                matched = True
+        for field in hist_model._meta.fields:
+            if field.is_relation and gone.get(field.related_model):
+                q |= Q(**{f"{field.attname}__in": gone[field.related_model]})
                 matched = True
         if matched:
             deleted, _ = hist_model.objects.filter(q).delete()

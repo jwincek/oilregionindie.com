@@ -215,6 +215,12 @@ class CreatorProfile(PublishableProfile, index.Indexed):
         return sorted(self.media_items.all(), key=lambda item: not item.is_featured)
 
     @property
+    def is_accepting_bookings(self):
+        return self.availabilities.filter(
+            is_active=True, availability_type__slug="available-for-booking",
+        ).exists()
+
+    @property
     def discipline_list(self):
         return ", ".join(d.name for d in self.disciplines.all())
 
