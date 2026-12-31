@@ -49,3 +49,7 @@ node_modules/
 
 # Tailwind program downloaded by scripts/build_css.py
 .tailwind/
+
+# Personal settings for coding agents
+.claude/settings.local.json
+CLAUDE.local.md
