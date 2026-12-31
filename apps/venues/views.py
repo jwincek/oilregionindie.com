@@ -16,9 +16,10 @@ from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
 
 from .forms import (
-    VenueContactForm, VenueProfileForm, VenueSocialLinkForm, WhatsOnNowForm,
+    FeaturedItemForm, VenueContactForm, VenueProfileForm, VenueSocialLinkForm,
+    WhatsOnNowForm,
 )
-from .models import VenueContact, VenueProfile, VenueSocialLink
+from .models import FeaturedItem, VenueContact, VenueProfile, VenueSocialLink
 
 
 @require_GET
@@ -136,7 +137,8 @@ def directory(request):
 def detail(request, slug):
     """Individual venue profile page. Owners can preview unpublished profiles."""
     venue = get_object_or_404(
-        VenueProfile.objects.prefetch_related("events", "amenities", "social_links"),
+        VenueProfile.objects.prefetch_related(
+            "events", "amenities", "social_links", "featured_items"),
         slug=slug,
     )
 
@@ -363,6 +365,63 @@ def whats_on_now(request, slug):
             request, "Your note is on your page." if venue.now_text else "Your page shows no note now.")
         return redirect("venues:detail", slug=venue.slug)
     return render(request, "venues/whats_on_now.html", {"form": form, "venue": venue})
+
+
+# ---------------------------------------------------------------------------
+# Featured items (owner or manager only)
+# ---------------------------------------------------------------------------
+
+
+@login_required
+def featured(request, slug):
+    """The list a venue manages its Featured section from."""
+    venue = get_object_or_404(VenueProfile, slug=slug)
+    if not venue.can_be_edited_by(request.user):
+        return HttpResponseForbidden()
+    items = list(venue.featured_items.all())
+    return render(request, "venues/featured.html", {
+        "venue": venue,
+        "items": items,
+        "limit": FeaturedItem.MAX_PER_VENUE,
+        "is_full": len(items) >= FeaturedItem.MAX_PER_VENUE,
+    })
+
+
+@login_required
+def featured_item(request, slug, pk=None):
+    """Add an item, or edit the one given."""
+    venue = get_object_or_404(VenueProfile, slug=slug)
+    if not venue.can_be_edited_by(request.user):
+        return HttpResponseForbidden()
+    if pk:
+        item = get_object_or_404(FeaturedItem, pk=pk, venue=venue)
+    elif venue.featured_items.count() >= FeaturedItem.MAX_PER_VENUE:
+        messages.error(
+            request, f"You can feature up to {FeaturedItem.MAX_PER_VENUE} items. Delete one to add another.")
+        return redirect("venues:featured", slug=venue.slug)
+    else:
+        item = FeaturedItem(venue=venue)
+
+    form = FeaturedItemForm(request.POST or None, request.FILES or None, instance=item)
+    if request.method == "POST" and form.is_valid():
+        with watch_profile(venue, request.user):
+            form.save()
+        messages.success(request, f"{item.name} is on your page.")
+        return redirect("venues:featured", slug=venue.slug)
+    return render(request, "venues/featured_form.html", {"form": form, "venue": venue, "item": item})
+
+
+@login_required
+@require_POST
+def delete_featured_item(request, slug, pk):
+    venue = get_object_or_404(VenueProfile, slug=slug)
+    if not venue.can_be_edited_by(request.user):
+        return HttpResponseForbidden()
+    item = get_object_or_404(FeaturedItem, pk=pk, venue=venue)
+    with watch_profile(venue, request.user):
+        item.delete()
+    messages.success(request, f"{item.name} is no longer on your page.")
+    return redirect("venues:featured", slug=venue.slug)
 
 
 # ---------------------------------------------------------------------------

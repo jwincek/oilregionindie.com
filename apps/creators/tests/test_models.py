@@ -404,13 +404,16 @@ class MediaItemTest(TestCase):
         item = make_media_item(creator, title="Reckoning", media_type=MediaItem.MediaType.AUDIO)
         self.assertEqual(str(item), "Reckoning (Audio)")
 
-    def test_featured_media_filter(self):
+    def test_featured_work_is_shown_first_and_labelled(self):
         creator = make_creator()
-        make_media_item(creator, title="Track 1", is_featured=True)
-        make_media_item(creator, title="Track 2", is_featured=False)
-        make_media_item(creator, title="Track 3", is_featured=True)
-        featured = list(creator.featured_media)
-        self.assertEqual(len(featured), 2)
+        make_media_item(creator, title="Track 1", sort_order=1)
+        make_media_item(creator, title="Track 2", sort_order=3, is_featured=True)
+        make_media_item(creator, title="Track 3", sort_order=2, is_featured=True)
+        page = self.client.get(creator.get_absolute_url())
+        self.assertContains(page, ">Featured</span>", count=2)
+        text = page.content.decode()
+        places = [text.index(title) for title in ("Track 3", "Track 2", "Track 1")]
+        self.assertEqual(places, sorted(places))
 
     def test_ordering_by_sort_order(self):
         creator = make_creator()

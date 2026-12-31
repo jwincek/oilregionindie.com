@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django import forms
 from django.utils import timezone
@@ -6,7 +7,7 @@ from django.utils import timezone
 from apps.core.models import Address, BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
-from .models import VenueContact, VenueProfile, VenueSocialLink
+from .models import FeaturedItem, VenueContact, VenueProfile, VenueSocialLink
 
 
 class VenueProfileForm(forms.ModelForm):
@@ -188,6 +189,67 @@ class WhatsOnNowForm(forms.ModelForm):
             elif not timezone.localdate() <= until <= self.last_day:
                 self.add_error("now_until", f"Choose a day from today to {self.last_day:%B %-d}.")
         return cleaned
+
+
+class FeaturedItemForm(forms.ModelForm):
+    """One item in the Featured section of a venue's page."""
+
+    price_dollars = forms.DecimalField(
+        label="Price ($)",
+        required=False,
+        min_value=Decimal("0.01"),
+        max_digits=7,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-input", "step": "0.01"}),
+        help_text="Leave it empty to show no price.",
+    )
+
+    field_order = ["name", "image", "description", "price_dollars", "link", "where", "sort_order"]
+
+    class Meta:
+        model = FeaturedItem
+        fields = ["name", "image", "description", "link", "where", "sort_order"]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-input", "placeholder": "e.g., Logo T-shirt"}),
+            "image": forms.FileInput(attrs={"accept": "image/*"}),
+            "description": forms.Textarea(attrs={"class": "form-textarea", "rows": 2}),
+            "link": forms.URLInput(attrs={"class": "form-input", "placeholder": "https://"}),
+            "where": forms.TextInput(attrs={"class": "form-input", "placeholder": "e.g., Ask at the bar"}),
+            "sort_order": forms.NumberInput(attrs={"class": "form-input w-20"}),
+        }
+        help_texts = {
+            "description": "Up to 200 characters.",
+            "link": "Your own shop or website, if it's there.",
+            "sort_order": "Lower numbers come first.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.price_cents is not None:
+            self.fields["price_dollars"].initial = f"{self.instance.price_cents / 100:.2f}"
+
+    def _clean_text(self, field):
+        value = self.cleaned_data[field]
+        if BlockedWord.check_content(value):
+            raise forms.ValidationError(
+                "This field contains content that isn't allowed. "
+                "Please review our Code of Conduct."
+            )
+        return value
+
+    def clean_name(self):
+        return self._clean_text("name")
+
+    def clean_description(self):
+        return self._clean_text("description")
+
+    def clean_where(self):
+        return self._clean_text("where")
+
+    def save(self, commit=True):
+        price = self.cleaned_data["price_dollars"]
+        self.instance.price_cents = None if price is None else int(price * 100)
+        return super().save(commit)
 
 
 class VenueSocialLinkForm(forms.ModelForm):

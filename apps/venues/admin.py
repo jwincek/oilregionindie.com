@@ -4,7 +4,7 @@ from simple_history.admin import SimpleHistoryAdmin
 from apps.core.admin import TellOwnerWhenApproved
 from apps.core.models import ProfileAvailability
 
-from .models import Amenity, VenueArea, VenueContact, VenueProfile, VenueSocialLink
+from .models import Amenity, FeaturedItem, VenueArea, VenueContact, VenueProfile, VenueSocialLink
 
 
 @admin.register(Amenity)
@@ -31,6 +31,12 @@ class VenueAreaInline(admin.TabularInline):
     fields = ["name", "description", "capacity", "sort_order"]
 
 
+class FeaturedItemInline(admin.TabularInline):
+    model = FeaturedItem
+    extra = 0
+    fields = ["name", "image", "description", "price_cents", "link", "where", "sort_order"]
+
+
 class VenueAvailabilityInline(admin.TabularInline):
     model = ProfileAvailability
     fk_name = "venue"
@@ -53,7 +59,8 @@ class VenueProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
     search_fields = ["name", "description", "city"]
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ["amenities", "managers"]
-    inlines = [VenueAvailabilityInline, VenueContactInline, VenueSocialLinkInline, VenueAreaInline]
+    inlines = [VenueAvailabilityInline, VenueContactInline, VenueSocialLinkInline, VenueAreaInline,
+               FeaturedItemInline]
     readonly_fields = ["stripe_account_id", "stripe_onboarded", "submitted_at"]
     actions = ["approve_profiles", "suppress_profiles"]
 

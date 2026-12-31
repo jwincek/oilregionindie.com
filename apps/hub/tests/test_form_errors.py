@@ -21,7 +21,7 @@ from apps.events.models import EventSlot
 from apps.events.tests.helpers import (
     make_booking_request, make_creator, make_event, make_user, make_venue,
 )
-from apps.venues.models import VenueContact, VenueSocialLink
+from apps.venues.models import FeaturedItem, VenueContact, VenueSocialLink
 
 full_clean = forms.BaseForm.full_clean
 
@@ -59,11 +59,14 @@ class EveryFormShowsItsErrorsTest(TestCase):
         contact = VenueContact.objects.create(venue=venue, method="email", value="a@example.com")
         post = CommunityPost.objects.create(author=self.user, title="Hi", body="Hello")
         product, group = make_product(creator=creator), make_group(creator=creator)
+        featured = FeaturedItem.objects.create(venue=venue, name="Mug", image="mug.png")
         pages = [
             ("creators:edit",), ("creators:add_media",), ("creators:edit_media", media.pk),
             ("creators:add_social_link",), ("creators:edit_social_link", link.pk),
             ("venues:setup",), ("venues:edit", venue.slug),
             ("venues:whats_on_now", venue.slug),
+            ("venues:add_featured_item", venue.slug),
+            ("venues:edit_featured_item", venue.slug, featured.pk),
             ("venues:add_social_link", venue.slug),
             ("venues:edit_social_link", venue.slug, venue_link.pk),
             ("venues:add_contact", venue.slug), ("venues:edit_contact", venue.slug, contact.pk),
