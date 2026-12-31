@@ -347,7 +347,8 @@ class StripeWebhookViewTest(TestCase):
         self.assertEqual(r.status_code, 200)
 
     @mock.patch("apps.commerce.views.stripe_service.construct_webhook_event")
-    def test_payment_failed_marks_order_failed(self, mock_construct):
+    def test_a_late_payment_failed_leaves_a_paid_order_alone(self, mock_construct):
+        """Stripe may deliver the first card's failure after the second one paid."""
         order = make_order(
             stripe_checkout_session_id="cs_x",
             status=Order.Status.PAID,
@@ -361,4 +362,4 @@ class StripeWebhookViewTest(TestCase):
         self.client.post(self.url(), b"{}",
                          content_type="application/json")
         order.refresh_from_db()
-        self.assertEqual(order.status, Order.Status.FAILED)
+        self.assertEqual(order.status, Order.Status.PAID)

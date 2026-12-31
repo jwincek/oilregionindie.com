@@ -19,6 +19,7 @@ from apps.creators.models import CreatorSocialLink, MediaItem
 from apps.events.forms import EventForm, EventSlotForm
 from apps.events.models import EventSlot
 from apps.events.tests.helpers import (
+    accept_bookings,
     make_booking_request, make_creator, make_event, make_user, make_venue,
 )
 from apps.venues.models import FeaturedItem, VenueContact, VenueSocialLink
@@ -52,6 +53,7 @@ class EveryFormShowsItsErrorsTest(TestCase):
         available = ProfileAvailability.objects.create(venue=venue, availability_type=self.kind)
         event = make_event(created_by=self.user, venue=venue)
         slot = EventSlot.objects.create(event=event, creator=creator)
+        accept_bookings(other)
         booking = make_booking_request(creator=creator, venue=other, status="accepted")
         media = MediaItem.objects.create(creator=creator, title="Song", media_type="image")
         link = CreatorSocialLink.objects.create(creator=creator, platform="website", url="https://a.org")

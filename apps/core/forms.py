@@ -6,7 +6,7 @@ from django import forms
 from django.conf import settings
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .models import Feedback, FeedbackTag, ProfileAvailability
+from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability
 
 
 class TurnstileSignupForm(SignupForm):
@@ -56,7 +56,30 @@ class TurnstileSignupForm(SignupForm):
         return token
 
 
-class ProfileAvailabilityForm(forms.ModelForm):
+class BlockedWordsMixin:
+    """
+    Refuses blocked words in the plain text fields named in no_blocked_words.
+    List it before the form class. Rich text needs clean_html() as well, so
+    those fields have their own clean_* methods.
+    """
+
+    no_blocked_words = ()
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in self.no_blocked_words:
+            if BlockedWord.check_content(self.cleaned_data.get(name)):
+                self.add_error(
+                    name,
+                    "This field contains content that isn't allowed. "
+                    "Please review our Code of Conduct.",
+                )
+        return cleaned
+
+
+class ProfileAvailabilityForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("note",)
+
     class Meta:
         model = ProfileAvailability
         fields = ["availability_type", "is_active", "note"]

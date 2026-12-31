@@ -4,17 +4,20 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
+from apps.core.forms import BlockedWordsMixin
 from apps.core.models import Address, BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
 from .models import FeaturedItem, VenueContact, VenueProfile, VenueSocialLink
 
 
-class VenueProfileForm(forms.ModelForm):
+class VenueProfileForm(BlockedWordsMixin, forms.ModelForm):
     """
     Venue profile form that also collects address fields inline.
     Creates or updates an Address object on save.
     """
+
+    no_blocked_words = ("name",)
 
     # Address fields presented inline (not as a nested FK chooser)
     street = forms.CharField(
@@ -263,7 +266,9 @@ class VenueSocialLinkForm(forms.ModelForm):
         }
 
 
-class VenueContactForm(forms.ModelForm):
+class VenueContactForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("name", "notes")
+
     class Meta:
         model = VenueContact
         fields = ["contact_type", "method", "value", "name", "is_public", "notes", "sort_order"]
