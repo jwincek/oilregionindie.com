@@ -103,13 +103,16 @@
         {% endif %}
 
         <!-- Media -->
-        {% if creator.media_items.exists %}
+        {% if creator.work %}
         <div class="bg-white rounded-lg shadow-sm p-6">
             <h2 class="font-semibold text-ink-800 mb-4">Work</h2>
             <div class="space-y-6">
-                {% for item in creator.media_items.all %}
+                {% for item in creator.work %}
                 <div class="border-b border-ink-100 pb-4 last:border-0 last:pb-0">
-                    <h3 class="font-medium text-ink-700">{{ item.title }}</h3>
+                    <h3 class="font-medium text-ink-700">
+                        {{ item.title }}
+                        {% if item.is_featured %}<span class="ml-1 text-xs text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded">Featured</span>{% endif %}
+                    </h3>
                     {% if item.embed_html or item.embed_url %}
                     <div class="mt-2">
                         {{ item|render_embed }}

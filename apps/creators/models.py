@@ -210,8 +210,9 @@ class CreatorProfile(PublishableProfile, index.Indexed):
     # --- Properties ---
 
     @property
-    def featured_media(self):
-        return self.media_items.filter(is_featured=True).order_by("sort_order")
+    def work(self):
+        """Media in the order the page shows it: featured items first."""
+        return sorted(self.media_items.all(), key=lambda item: not item.is_featured)
 
     @property
     def discipline_list(self):

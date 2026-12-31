@@ -11,6 +11,7 @@ from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
 from wagtail.search import index
 
+from apps.core.image_utils import MAX_PRODUCT_SIZE, optimize_upload
 from apps.core.models import Address, PublishableProfile, SocialPlatform
 from apps.core.slugs import unique_slug
 
@@ -176,7 +177,12 @@ class VenueProfile(PublishableProfile, index.Indexed):
 
     def public_links(self):
         forms = self.contacts.filter(method=VenueContact.Method.FORM, is_public=True)
-        return super().public_links() + [f"Contact form: {c.value}" for c in forms]
+        featured = self.featured_items.exclude(link="")
+        return (
+            super().public_links()
+            + [f"Contact form: {c.value}" for c in forms]
+            + [f"Featured item: {item.link}" for item in featured]
+        )
 
     @property
     def public_contacts(self):
@@ -301,6 +307,41 @@ class VenueSocialLink(models.Model):
 
     def __str__(self):
         return f"{self.get_platform_display()} — {self.venue.name}"
+
+
+class FeaturedItem(models.Model):
+    """
+    Something a venue shows on its page: merch, a signature dish, art on the
+    walls. Nothing is sold through the hub, so there is no order or payment.
+    """
+
+    MAX_PER_VENUE = 6
+
+    venue = models.ForeignKey(
+        VenueProfile, on_delete=models.CASCADE, related_name="featured_items"
+    )
+    name = models.CharField(max_length=100)
+    image = models.ImageField("Photo", upload_to="venues/featured/")
+    description = models.CharField(max_length=200, blank=True)
+    price_cents = models.PositiveIntegerField(null=True, blank=True)
+    link = models.URLField("Link to buy it or learn more", blank=True)
+    where = models.CharField("Where to get it", max_length=80, blank=True)
+    sort_order = models.IntegerField("Order", default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sort_order", "created_at"]
+
+    def __str__(self):
+        return f"{self.name} ({self.venue.name})"
+
+    def save(self, *args, **kwargs):
+        optimize_upload(self.image, MAX_PRODUCT_SIZE)
+        super().save(*args, **kwargs)
+
+    @property
+    def price_display(self):
+        return "" if self.price_cents is None else f"${self.price_cents / 100:.2f}"
 
 
 class VenueArea(models.Model):

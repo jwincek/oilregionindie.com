@@ -45,6 +45,7 @@ class LeftoversTest(TestCase):
             for model, tracked in leftovers._tracked_fields().items() for field in tracked
         }
         self.assertEqual(fields, {
+            "FeaturedItem.image",
             "UserProfile.avatar", "UserProfile.address",
             "CreatorProfile.profile_image", "CreatorProfile.header_image", "CreatorProfile.address",
             "VenueProfile.profile_image", "VenueProfile.header_image", "VenueProfile.address",

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Featured — {{ venue.name }} — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">Featured</h1>
+    <p class="text-ink-500 mb-8">
+        Merch, a signature dish, or anything else to show on
+        <a href="{{ venue.get_absolute_url }}" class="text-brand-600 hover:underline">{{ venue.name }}'s page</a>.
+        You can add up to {{ limit }}. Nothing is sold through this site, so say where people can get it.
+    </p>
+
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        {% if items %}
+        <ul class="space-y-3 mb-6">
+            {% for item in items %}
+            <li class="flex items-center gap-4 bg-ink-50 rounded-md px-3 py-3">
+                <img src="{{ item.image.url }}" alt="" class="w-16 h-16 rounded object-cover flex-shrink-0">
+                <div class="min-w-0 flex-1">
+                    <h2 class="text-sm font-medium text-ink-700 break-words">{{ item.name }}</h2>
+                    {% if item.price_display %}<p class="text-xs text-ink-500 mt-1">{{ item.price_display }}</p>{% endif %}
+                </div>
+                <a href="{% url 'venues:edit_featured_item' venue.slug item.pk %}" aria-label="Edit {{ item.name }}"
+                   class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">Edit</a>
+                <form method="post" action="{% url 'venues:delete_featured_item' venue.slug item.pk %}"
+                      onsubmit="return confirm('Delete this item?')">
+                    {% csrf_token %}
+                    <button type="submit" aria-label="Delete {{ item.name }}"
+                            class="text-xs text-ink-500 hover:text-red-700 px-2 py-1 transition">Delete</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-sm text-ink-500 mb-6">Nothing here yet. The section appears on your page once you add an item.</p>
+        {% endif %}
+
+        {% if is_full %}
+        <p class="text-sm text-ink-500">That's all {{ limit }}. Delete one to add another.</p>
+        {% else %}
+        <a href="{% url 'venues:add_featured_item' venue.slug %}"
+           class="inline-block bg-ink-800 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
+            Add an item
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
