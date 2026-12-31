@@ -15,7 +15,9 @@ from apps.core.paging import paginate
 from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
 
-from .forms import VenueContactForm, VenueProfileForm, VenueSocialLinkForm
+from .forms import (
+    VenueContactForm, VenueProfileForm, VenueSocialLinkForm, WhatsOnNowForm,
+)
 from .models import VenueContact, VenueProfile, VenueSocialLink
 
 
@@ -345,6 +347,22 @@ def edit(request, slug):
         form = VenueProfileForm(instance=venue)
 
     return render(request, "venues/edit.html", {"form": form, "venue": venue})
+
+
+@login_required
+def whats_on_now(request, slug):
+    """Set or take down the short note on a venue's page (owner or manager only)."""
+    venue = get_object_or_404(VenueProfile, slug=slug)
+    if not venue.can_be_edited_by(request.user):
+        return HttpResponseForbidden()
+
+    form = WhatsOnNowForm(request.POST or None, instance=venue)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(
+            request, "Your note is on your page." if venue.now_text else "Your page shows no note now.")
+        return redirect("venues:detail", slug=venue.slug)
+    return render(request, "venues/whats_on_now.html", {"form": form, "venue": venue})
 
 
 # ---------------------------------------------------------------------------

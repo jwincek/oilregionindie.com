@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator, URLValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
@@ -102,6 +103,12 @@ class VenueProfile(PublishableProfile, index.Indexed):
     # Amenities (structured, filterable)
     amenities = models.ManyToManyField(Amenity, blank=True, related_name="venues")
 
+    # A short note for this week's specials and the like, which belong here and
+    # not in the event listings. It leaves the page after its last day, and is
+    # kept out of search and feeds.
+    now_text = models.CharField("What's on now", max_length=300, blank=True)
+    now_until = models.DateField("Last day to show it", null=True, blank=True)
+
     # booking_contact replaced by VenueContact model below
 
     # Search
@@ -132,6 +139,13 @@ class VenueProfile(PublishableProfile, index.Indexed):
         if not self.slug:
             self.slug = self.generate_unique_slug(self.name)
         super().save(*args, **kwargs)
+
+    @property
+    def whats_on_now(self):
+        """The note, or nothing once its last day is over."""
+        if self.now_until and self.now_until >= timezone.localdate():
+            return self.now_text
+        return ""
 
     @property
     def full_address(self):

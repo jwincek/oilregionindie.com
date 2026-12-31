@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django import forms
+from django.utils import timezone
 
 from apps.core.models import Address, BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
@@ -130,6 +133,61 @@ class VenueProfileForm(forms.ModelForm):
                 )
             value = clean_html(value)
         return value
+
+
+class WhatsOnNowForm(forms.ModelForm):
+    """The short note on a venue's page. An empty message takes it down."""
+
+    MAX_DAYS = 31
+
+    class Meta:
+        model = VenueProfile
+        fields = ["now_text", "now_until"]
+        widgets = {
+            "now_text": forms.Textarea(attrs={
+                "class": "form-textarea", "rows": 4,
+                "placeholder": "e.g., Soup of the day: potato leek. Half-price pie after 3.",
+            }),
+            "now_until": forms.DateInput(
+                format="%Y-%m-%d", attrs={"class": "form-input", "type": "date"}),
+        }
+        help_texts = {
+            "now_text": "Up to 250 characters. Leave it empty to take the note down.",
+            "now_until": "The note disappears by itself after this day.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Browsers count a line break as one character but send two.
+        self.fields["now_text"].widget.attrs["maxlength"] = 250
+        today = timezone.localdate()
+        self.last_day = today + timedelta(days=self.MAX_DAYS)
+        self.fields["now_until"].widget.attrs.update(
+            min=today.isoformat(), max=self.last_day.isoformat())
+        if not self.instance.whats_on_now:
+            self.initial["now_until"] = today
+
+    def clean_now_text(self):
+        value = self.cleaned_data["now_text"]
+        if BlockedWord.check_content(value):
+            raise forms.ValidationError(
+                "This field contains content that isn't allowed. "
+                "Please review our Code of Conduct."
+            )
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        if "now_text" in cleaned and not cleaned["now_text"]:
+            cleaned["now_until"] = None
+            self.errors.pop("now_until", None)
+        elif "now_until" not in self.errors:
+            until = cleaned.get("now_until")
+            if not until:
+                self.add_error("now_until", "Choose the last day to show the note.")
+            elif not timezone.localdate() <= until <= self.last_day:
+                self.add_error("now_until", f"Choose a day from today to {self.last_day:%B %-d}.")
+        return cleaned
 
 
 class VenueSocialLinkForm(forms.ModelForm):
