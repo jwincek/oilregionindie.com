@@ -27,6 +27,7 @@
 
     {% if can_edit and not is_preview %}
     <div class="mb-4 flex justify-end gap-4 text-sm">
+        <a href="{% url 'venues:whats_on_now' venue.slug %}" class="text-brand-600 hover:underline">What's on now</a>
         <a href="{% url 'venues:stats' venue.slug %}" class="text-brand-600 hover:underline">Engagement</a>
         <a href="{% url 'venues:edit' venue.slug %}" class="text-brand-600 hover:underline">Edit venue</a>
     </div>
@@ -84,6 +85,14 @@
     {% if not is_preview and request.user != venue.user %}
     <div class="flex justify-end mt-2 mb-4">
         {% include "includes/_report_button.html" with report_type="profile" report_id=venue.pk report_url=request.get_full_path %}
+    </div>
+    {% endif %}
+
+    {% if venue.whats_on_now %}
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <h2 class="font-semibold text-ink-800 mb-2">What's on now</h2>
+        <p class="text-ink-700 break-words">{{ venue.whats_on_now|linebreaksbr }}</p>
+        <p class="text-xs text-ink-500 mt-2">Through {{ venue.now_until|date:"l, F j" }}</p>
     </div>
     {% endif %}
 

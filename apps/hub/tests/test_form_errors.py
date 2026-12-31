@@ -63,6 +63,7 @@ class EveryFormShowsItsErrorsTest(TestCase):
             ("creators:edit",), ("creators:add_media",), ("creators:edit_media", media.pk),
             ("creators:add_social_link",), ("creators:edit_social_link", link.pk),
             ("venues:setup",), ("venues:edit", venue.slug),
+            ("venues:whats_on_now", venue.slug),
             ("venues:add_social_link", venue.slug),
             ("venues:edit_social_link", venue.slug, venue_link.pk),
             ("venues:add_contact", venue.slug), ("venues:edit_contact", venue.slug, contact.pk),
