@@ -9,6 +9,7 @@ from django.core.mail import send_mail
 from django.db.models import Count
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
@@ -109,14 +110,17 @@ def _event_follower_profiles(event):
     return profiles
 
 
-def _event_notify_users(event):
+def _event_notify_users(event, followers=True):
     """
     Users to notify when an event changes: followers of the organizing
     profiles, anyone who RSVP'd to this specific event (issue #85), and the
     performers on its lineup, other than whoever runs the event.
     Deduped — a follower who also RSVP'd is notified once.
+
+    Pass followers=False for an event that wasn't public before the change:
+    followers haven't seen it, and may not be able to open it.
     """
-    users = {p.user for p in _event_follower_profiles(event)}
+    users = {p.user for p in _event_follower_profiles(event)} if followers else set()
     users.update(r.user for r in event.rsvps.select_related("user"))
     slots = event.slots.exclude(status="cancelled").filter(creator__user__isnull=False)
     users.update(
@@ -139,7 +143,15 @@ def _recent_event_notices(**filters):
     )
 
 
-def _announce(event, message, skip=(), also=()):
+def _host(event):
+    """The venue's owner, unless this is the venue's own event."""
+    venue = event.venue
+    if venue and venue.user_id and not venue.can_be_edited_by(event.created_by):
+        return {venue.user}
+    return set()
+
+
+def _announce(event, message, skip=(), also=(), followers=True):
     """Tell everyone following an event, apart from those told a lot today."""
     url = event.get_absolute_url()
     enough = set(
@@ -147,29 +159,49 @@ def _announce(event, message, skip=(), also=()):
         .annotate(n=Count("pk")).filter(n__gte=DAILY_NOTICES)
         .values_list("recipient", flat=True)
     )
-    for user in _event_notify_users(event) | set(also):
+    also = set(also) if followers else set()  # A venue isn't told of a draft either.
+    for user in _event_notify_users(event, followers) | also:
         if user not in skip and user.pk not in enough:
             _tell(user, message, url)
 
 
-def notify_event_status_changed(event):
+def notify_event_status_changed(event, followers=True, actor=None):
     """
     In-app notification to followers, RSVPs, performers and the venue when
     an event is cancelled or postponed (issues #20, #85).
     """
-    venue = event.venue
-    host = {venue.user} if venue and venue.user_id and venue.user_id != event.created_by_id else ()
     _announce(
-        event, f'"{event.title}" has been {event.get_status_display().lower()}', also=host)
+        event, f'"{event.title}" has been {event.get_status_display().lower()}',
+        also=_host(event), followers=followers, skip={actor},
+    )
 
 
-def notify_event_relocated(event, old_location):
+def notify_event_rescheduled(event, old_start, followers=True, actor=None):
+    """
+    Tell followers, RSVPs, performers and the venue that the start changed.
+    The form drops seconds, so only a change of a minute or more counts.
+    """
+    if event.status == event.Status.CANCELLED or event.start_datetime < timezone.now():
+        return
+    old, new = (
+        date_format(timezone.localtime(moment), "D, M j, Y, g:i A")
+        for moment in (old_start, event.start_datetime)
+    )
+    if old != new:
+        _announce(
+            event, f'"{event.title}" is now on {new} (was {old})',
+            also=_host(event), followers=followers, skip={actor},
+        )
+
+
+def notify_event_relocated(event, old_location, followers=True, actor=None):
     """
     In-app notification to followers, RSVPs and performers when an event moves
     (issues #44, #85) — the rain-out that relocates rather than cancels.
     """
     _announce(
-        event, f'"{event.title}" has moved to {event.location_display} (was {old_location})')
+        event, f'"{event.title}" has moved to {event.location_display} (was {old_location})',
+        followers=followers, skip={actor})
 
 
 def notify_lineup_change(slot, verb, actor=None):
