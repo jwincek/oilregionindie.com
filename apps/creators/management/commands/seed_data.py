@@ -397,17 +397,17 @@ class Command(BaseCommand):
             group=band, member=frank, role="Bass", sort_order=2,
         )
 
-        # --- Collective: Oil City Arts Collective ---
+        # --- Collective: The Demo Makers Collective (made up) ---
         collective_user = User.objects.create_user(
-            username="oc_arts",
-            email="collective@oilregion-demo.example",
+            username="demo_makers",
+            email="makers@oilregion-demo.example",
             password="testpass123",
         )
         collective = CreatorProfile.objects.create(
             user=collective_user,
-            display_name="Oil City Arts Collective",
+            display_name="The Demo Makers Collective",
             profile_type=CreatorProfile.ProfileType.COLLECTIVE,
-            bio="<p>A loose collective of visual artists, makers, and musicians from the Oil Region.</p>",
+            bio="<p>A made-up group of artists and makers, here to show what a collective's page looks like.</p>",
             location="Oil City, PA",
             home_region="Venango County, PA",
             publish_status="published",
