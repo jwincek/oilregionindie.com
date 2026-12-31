@@ -53,7 +53,7 @@ jobs:
       - run: lint-imports
       # Fails if a template uses a class that static/css/site.css doesn't have.
       - run: python scripts/build_css.py --check
-      - run: python manage.py test
+      - run: python manage.py test --parallel auto
 
   docker-build:
     name: Production image builds
