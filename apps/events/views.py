@@ -29,8 +29,8 @@ from .models import (
 )
 from .notifications import (
     notify_booking_status_changed, notify_event_relocated,
-    notify_event_status_changed, notify_lineup_change, notify_removed_by_venue,
-    notify_slot_answered,
+    notify_event_rescheduled, notify_event_status_changed, notify_lineup_change,
+    notify_removed_by_venue, notify_slot_answered,
 )
 from .publishing import Publication
 
@@ -354,6 +354,7 @@ def edit(request, slug):
         return HttpResponseForbidden()
 
     old_status = event.status
+    old_start = event.start_datetime
     old_location = event.location_display
     publication = Publication(request.user, event)
     if request.method == "POST":
@@ -365,22 +366,25 @@ def edit(request, slug):
             form.save_m2m()
             publication.announce(event)
             _say_if_waiting(request, event)
+            audience = {"followers": publication.was_public, "actor": request.user}
             # Tell followers of the organizing profiles when a show they
             # might attend gets cancelled or postponed (issue #20).
             if event.status != old_status and event.status in (
                 Event.Status.CANCELLED, Event.Status.POSTPONED,
             ):
-                notify_event_status_changed(event)
+                notify_event_status_changed(event, **audience)
+            # ... or gets a new date or time.
+            notify_event_rescheduled(event, old_start, **audience)
             # ... or moves somewhere else (issue #44). Snapshot where it
             # was so the listing can say "moved from X".
             new_location = event.location_display
             if old_location and new_location and new_location != old_location:
                 event.previous_location = old_location
                 event.save(update_fields=["previous_location"])
-                notify_event_relocated(event, old_location)
+                notify_event_relocated(event, old_location, **audience)
             elif new_location and not old_location and event.removed_by_venue:
                 # People were told it left the venue; now say where it went.
-                notify_event_relocated(event, event.removed_by_venue.name)
+                notify_event_relocated(event, event.removed_by_venue.name, **audience)
             return redirect("events:detail", slug=event.slug)
     else:
         form = EventForm(instance=event)
