@@ -5,8 +5,8 @@ from django import forms
 from django.utils import timezone
 
 from apps.core.forms import BlockedWordsMixin
-from apps.core.models import Address, BlockedWord
-from apps.core.rich_text import RichTextarea, clean_html
+from apps.core.models import Address
+from apps.core.rich_text import RichTextarea
 
 from .models import FeaturedItem, VenueContact, VenueProfile, VenueSocialLink
 
@@ -127,22 +127,14 @@ class VenueProfileForm(BlockedWordsMixin, forms.ModelForm):
         # Used in email subjects, which can't contain line breaks.
         return " ".join(self.cleaned_data["name"].split())
 
-    def clean_description(self):
-        value = self.cleaned_data.get("description", "")
-        if value:
-            if BlockedWord.check_content(value):
-                raise forms.ValidationError(
-                    "This field contains content that isn't allowed. "
-                    "Please review our Code of Conduct."
-                )
-            value = clean_html(value)
-        return value
 
 
-class WhatsOnNowForm(forms.ModelForm):
+class WhatsOnNowForm(BlockedWordsMixin, forms.ModelForm):
     """The short note on a venue's page. An empty message takes it down."""
 
     MAX_DAYS = 31
+
+    no_blocked_words = ("now_text",)
 
     class Meta:
         model = VenueProfile
@@ -171,15 +163,6 @@ class WhatsOnNowForm(forms.ModelForm):
         if not self.instance.whats_on_now:
             self.initial["now_until"] = today
 
-    def clean_now_text(self):
-        value = self.cleaned_data["now_text"]
-        if BlockedWord.check_content(value):
-            raise forms.ValidationError(
-                "This field contains content that isn't allowed. "
-                "Please review our Code of Conduct."
-            )
-        return value
-
     def clean(self):
         cleaned = super().clean()
         if "now_text" in cleaned and not cleaned["now_text"]:
@@ -194,8 +177,10 @@ class WhatsOnNowForm(forms.ModelForm):
         return cleaned
 
 
-class FeaturedItemForm(forms.ModelForm):
+class FeaturedItemForm(BlockedWordsMixin, forms.ModelForm):
     """One item in the Featured section of a venue's page."""
+
+    no_blocked_words = ("name", "description", "where")
 
     price_dollars = forms.DecimalField(
         label="Price ($)",
@@ -230,24 +215,6 @@ class FeaturedItemForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance.price_cents is not None:
             self.fields["price_dollars"].initial = f"{self.instance.price_cents / 100:.2f}"
-
-    def _clean_text(self, field):
-        value = self.cleaned_data[field]
-        if BlockedWord.check_content(value):
-            raise forms.ValidationError(
-                "This field contains content that isn't allowed. "
-                "Please review our Code of Conduct."
-            )
-        return value
-
-    def clean_name(self):
-        return self._clean_text("name")
-
-    def clean_description(self):
-        return self._clean_text("description")
-
-    def clean_where(self):
-        return self._clean_text("where")
 
     def save(self, commit=True):
         price = self.cleaned_data["price_dollars"]

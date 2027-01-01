@@ -1,19 +1,19 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.utils import timezone
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.core.facets import decorate_options, facet_counts
+from apps.core.facets import apply_filters, available, decorate_options, facet_counts
 from apps.core.inline_forms import render_inline_form
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
 from apps.core.paging import paginate
 from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
+from apps.core.search import search_or_contains
 
 from .forms import (
     FeaturedItemForm, VenueContactForm, VenueProfileForm, VenueSocialLinkForm,
@@ -36,70 +36,26 @@ def directory(request):
     availability_slug = request.GET.get("availability") or ""
     location = request.GET.get("location") or ""
 
-    def _apply_type(qs):
-        return qs.filter(venue_type=venue_type) if venue_type else qs
-
-    def _apply_amenity(qs):
-        return qs.filter(amenities__slug=amenity) if amenity else qs
-
-    def _apply_availability(qs):
-        if not availability_slug:
-            return qs
-        return qs.filter(
-            availabilities__availability_type__slug=availability_slug,
-            availabilities__is_active=True,
-        )
-
-    def _apply_location(qs):
-        if not location:
-            return qs
-        return qs.filter(
-            Q(city__icontains=location) | Q(state__icontains=location)
-        )
-
-    appliers = {
-        "type": _apply_type,
-        "amenity": _apply_amenity,
-        "availability": _apply_availability,
-        "location": _apply_location,
+    filters = {
+        "type": venue_type and Q(venue_type=venue_type),
+        "amenity": amenity and Q(amenities__slug=amenity),
+        "availability": available(availability_slug),
+        "location": location and (Q(city__icontains=location) | Q(state__icontains=location)),
     }
 
-    def _filtered_except(skip):
-        qs = base
-        for name, fn in appliers.items():
-            if name != skip:
-                qs = fn(qs)
-        return qs
-
-    type_counts = facet_counts(_filtered_except("type"), "venue_type")
-    amenity_counts = facet_counts(_filtered_except("amenity"), "amenities__slug")
+    type_counts = facet_counts(apply_filters(base, filters, skip="type"), "venue_type")
+    amenity_counts = facet_counts(apply_filters(base, filters, skip="amenity"), "amenities__slug")
     availability_counts = facet_counts(
-        _filtered_except("availability"),
+        apply_filters(base, filters, skip="availability"),
         "availabilities__availability_type__slug",
     )
 
-    venues = base
-    for fn in appliers.values():
-        venues = fn(venues)
+    venues = apply_filters(base, filters).distinct()
 
     query = request.GET.get("q")
     if query:
-        venues = venues.distinct()
-        from wagtail.search.backends import get_search_backend
-        try:
-            search_results = get_search_backend().search(query, venues)
-            if search_results.count():
-                venues = search_results
-            else:
-                venues = venues.filter(
-                    Q(name__icontains=query) | text_contains("description", query)
-                )
-        except Exception:
-            venues = venues.filter(
-                Q(name__icontains=query) | text_contains("description", query)
-            )
-    else:
-        venues = venues.distinct()
+        venues = search_or_contains(
+            venues, query, Q(name__icontains=query) | text_contains("description", query))
 
     type_options = decorate_options(
         list(VenueProfile.VenueType.choices), type_counts, venue_type,

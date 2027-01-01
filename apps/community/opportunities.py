@@ -5,10 +5,9 @@ Like events, the first one from a brand-new account waits for an admin. Views
 that save an opportunity must go through submit().
 """
 
-from django.conf import settings
-from django.core.mail import send_mail
 from django.urls import reverse
 
+from apps.core.mail import mail_site_admins
 from apps.core.models import Notification
 from apps.core.newcomers import is_unvouched
 from apps.core.site_url import site_url
@@ -69,13 +68,10 @@ def tell_poster(opportunity):
 
 
 def _notify_admins(opportunity):
-    admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]
-    if not admin_emails:
-        return
     title = " ".join(opportunity.title.split())
     admin_path = reverse("admin:community_opportunity_change", args=[opportunity.pk])
-    send_mail(
-        subject=f"[{settings.WAGTAIL_SITE_NAME}] Opportunity waiting for approval: {title}",
+    mail_site_admins(
+        subject=f"Opportunity waiting for approval: {title}",
         message=(
             f"A new account posted an opportunity. It stays hidden until you approve it.\n\n"
             f"Title: {title}\n"
@@ -84,7 +80,4 @@ def _notify_admins(opportunity):
             f"See it: {site_url(opportunity.get_absolute_url())}\n"
             f"Approve it: {site_url(admin_path)}"
         ),
-        from_email=None,
-        recipient_list=admin_emails,
-        fail_silently=True,
     )

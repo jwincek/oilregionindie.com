@@ -1,7 +1,7 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
-from apps.core.admin import TellOwnerWhenApproved
+from apps.core.admin import ProfileAdminMixin
 from apps.core.models import ProfileAvailability
 
 from .models import Amenity, FeaturedItem, VenueArea, VenueContact, VenueProfile, VenueSocialLink
@@ -48,7 +48,7 @@ class VenueAvailabilityInline(admin.TabularInline):
 
 
 @admin.register(VenueProfile)
-class VenueProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
+class VenueProfileAdmin(ProfileAdminMixin, SimpleHistoryAdmin):
     list_display = ["name", "venue_type", "city", "state", "publish_status", "claimed", "created_at"]
 
     @admin.display(boolean=True, description="Claimed")
@@ -63,22 +63,6 @@ class VenueProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
                FeaturedItemInline]
     readonly_fields = ["stripe_account_id", "stripe_onboarded", "submitted_at"]
     actions = ["approve_profiles", "suppress_profiles"]
-
-    @admin.action(description="Suppress selected venues (hide after removal request)")
-    def suppress_profiles(self, request, queryset):
-        from apps.core.models import ModerationEvent
-        count = 0
-        for profile in queryset:
-            profile.publish_status = "suppressed"
-            # Keep it hidden even if the owner's suspension is lifted.
-            profile.hidden_by_suspension = False
-            profile.save(update_fields=["publish_status", "hidden_by_suspension", "updated_at"])
-            ModerationEvent.log(
-                ModerationEvent.EventType.PROFILE_SUPPRESSED,
-                actor=request.user, target=f"venue:{profile.slug}",
-            )
-            count += 1
-        self.message_user(request, f"Suppressed {count} venue(s). Set back to Published to restore.")
 
 
 @admin.register(VenueArea)

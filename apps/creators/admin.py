@@ -1,7 +1,7 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
-from apps.core.admin import TellOwnerWhenApproved
+from apps.core.admin import ProfileAdminMixin
 from apps.core.models import ProfileAvailability
 
 from .models import (
@@ -100,7 +100,7 @@ class CreatorAvailabilityInline(admin.TabularInline):
 
 
 @admin.register(CreatorProfile)
-class CreatorProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
+class CreatorProfileAdmin(ProfileAdminMixin, SimpleHistoryAdmin):
     list_display = ["display_name", "profile_type", "discipline_list", "location", "publish_status", "claimed", "created_at"]
     list_filter = ["publish_status", "profile_type", "disciplines", "created_at"]
     search_fields = ["display_name", "bio", "location", "home_region"]
@@ -141,22 +141,6 @@ class CreatorProfileAdmin(TellOwnerWhenApproved, SimpleHistoryAdmin):
             request,
             f"Adopted {converted} guest membership(s); skipped {skipped} duplicate(s).",
         )
-
-    @admin.action(description="Suppress selected profiles (hide after removal request)")
-    def suppress_profiles(self, request, queryset):
-        from apps.core.models import ModerationEvent
-        count = 0
-        for profile in queryset:
-            profile.publish_status = "suppressed"
-            # Keep it hidden even if the owner's suspension is lifted.
-            profile.hidden_by_suspension = False
-            profile.save(update_fields=["publish_status", "hidden_by_suspension", "updated_at"])
-            ModerationEvent.log(
-                ModerationEvent.EventType.PROFILE_SUPPRESSED,
-                actor=request.user, target=f"creator:{profile.slug}",
-            )
-            count += 1
-        self.message_user(request, f"Suppressed {count} profile(s). Set back to Published to restore.")
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

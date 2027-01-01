@@ -7,7 +7,7 @@ from django.conf import settings
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability
-from .rich_text import check_length
+from .rich_text import RichTextarea, check_length, clean_html
 
 
 class TurnstileSignupForm(SignupForm):
@@ -60,27 +60,29 @@ class TurnstileSignupForm(SignupForm):
 class BlockedWordsMixin:
     """
     Refuses blocked words, and far too much text, in the plain text fields named
-    in no_blocked_words.
-    List it before the form class. Rich text needs clean_html() as well, so
-    those fields have their own clean_* methods.
+    in no_blocked_words and in every RichTextarea, whose HTML it also cleans.
+    List it before the form class.
     """
 
     no_blocked_words = ()
 
     def clean(self):
         cleaned = super().clean()
-        for name in self.no_blocked_words:
+        rich = [name for name, field in self.fields.items() if isinstance(field.widget, RichTextarea)]
+        for name in (*self.no_blocked_words, *rich):
+            text = self.cleaned_data.get(name)
+            if not text:
+                continue
             try:
-                check_length(self.cleaned_data.get(name))
+                check_length(text)
+                if BlockedWord.check_content(text):
+                    raise forms.ValidationError(
+                        "This field contains content that isn't allowed. "
+                        "Please review our Code of Conduct.")
+                if name in rich:
+                    self.cleaned_data[name] = clean_html(text)
             except forms.ValidationError as error:
                 self.add_error(name, error)
-                continue
-            if BlockedWord.check_content(self.cleaned_data.get(name)):
-                self.add_error(
-                    name,
-                    "This field contains content that isn't allowed. "
-                    "Please review our Code of Conduct.",
-                )
         return cleaned
 
 

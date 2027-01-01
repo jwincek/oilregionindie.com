@@ -38,14 +38,12 @@ def events_calendar(request):
 
 
 class UpcomingEventsFeed(Feed):
-    title = "Upcoming Events — Oil Region Creative Hub"
     description = "Concerts, art shows, maker markets, and more."
     link = "/events/"
 
-    def __init__(self):
-        super().__init__()
-        site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-        self.title = f"Upcoming Events — {site_name}"
+    @property
+    def title(self):
+        return f"Upcoming Events — {settings.WAGTAIL_SITE_NAME}"
 
     def items(self):
         return Event.objects.filter(
@@ -75,14 +73,12 @@ class UpcomingEventsFeed(Feed):
 
 
 class BlogFeed(Feed):
-    title = "Blog — Oil Region Creative Hub"
     description = "News, creator spotlights, and updates."
     link = "/blog/"
 
-    def __init__(self):
-        super().__init__()
-        site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-        self.title = f"Blog — {site_name}"
+    @property
+    def title(self):
+        return f"Blog — {settings.WAGTAIL_SITE_NAME}"
 
     def items(self):
         from apps.pages.models import BlogPost

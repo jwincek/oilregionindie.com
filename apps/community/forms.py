@@ -1,12 +1,13 @@
 from django import forms
 
-from apps.core.models import BlockedWord
-from apps.core.rich_text import check_length
+from apps.core.forms import BlockedWordsMixin
 
 from .models import CommunityPost
 
 
-class CommunityPostForm(forms.ModelForm):
+class CommunityPostForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("title", "body")
+
     class Meta:
         model = CommunityPost
         fields = ["title", "body", "post_type", "tags"]
@@ -31,28 +32,11 @@ class CommunityPostForm(forms.ModelForm):
             self.fields["post_type"].choices = [
                 choice for choice in self.fields["post_type"].choices if choice[0] != old]
 
-    def clean_title(self):
-        title = self.cleaned_data.get("title", "")
-        if BlockedWord.check_content(title):
-            raise forms.ValidationError(
-                "Your title contains content that isn't allowed. "
-                "Please review our Code of Conduct."
-            )
-        return title
-
-    def clean_body(self):
-        body = self.cleaned_data.get("body", "")
-        check_length(body)
-        blocked = BlockedWord.check_content(body)
-        if blocked:
-            raise forms.ValidationError(
-                "Your post contains content that isn't allowed. "
-                "Please review our Code of Conduct."
-            )
-        return body
 
 
-class ReplyForm(forms.ModelForm):
+class ReplyForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("body",)
+
     class Meta:
         model = CommunityPost
         fields = ["body"]
@@ -62,14 +46,3 @@ class ReplyForm(forms.ModelForm):
                 "placeholder": "Write a reply...",
             }),
         }
-
-    def clean_body(self):
-        body = self.cleaned_data.get("body", "")
-        check_length(body)
-        blocked = BlockedWord.check_content(body)
-        if blocked:
-            raise forms.ValidationError(
-                "Your reply contains content that isn't allowed. "
-                "Please review our Code of Conduct."
-            )
-        return body

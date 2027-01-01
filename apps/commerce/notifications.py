@@ -1,21 +1,14 @@
 """What buyers and sellers are told about an order."""
 
-from django.conf import settings
-from django.core.mail import send_mail
 from django.urls import reverse
 
+from apps.core.mail import admin_emails, send_site_mail
 from apps.core.models import Notification
 from apps.core.site_url import site_url
 
 
 def _send(subject, body, recipient):
-    send_mail(
-        subject=f"[{settings.WAGTAIL_SITE_NAME}] {subject}",
-        message=f"{body}\n\n{settings.WAGTAIL_SITE_NAME}",
-        from_email=None,
-        recipient_list=[recipient],
-        fail_silently=True,
-    )
+    send_site_mail(subject, body, [recipient], signed=True)
 
 
 def _item_lines(items):
@@ -50,7 +43,7 @@ def tell_sellers(order, subject, advice):
 
 def notify_admins_of_dispute(order):
     """The hub's own Stripe account pays for a dispute, and has to answer it."""
-    for _, email in settings.ADMINS:
+    for email in admin_emails():
         _send(
             "A buyer disputed a payment",
             f"The buyer asked their bank for the money back:\n\n"

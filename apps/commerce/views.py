@@ -17,6 +17,8 @@ from django.views.decorators.http import require_GET, require_POST
 from django.contrib import messages
 
 from apps.core.inline_forms import render_inline_form
+from apps.core.mail import send_site_mail
+from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
 
 from . import stripe_service
@@ -315,26 +317,17 @@ def _send_download_email(order):
     if not digital_items or not order.buyer_email:
         return
 
-    from django.core.mail import send_mail
-
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-    base_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     lines = [
         f"- {item.product.title}: "
-        f"{base_url}{reverse('commerce:download_token', args=[download_token(item.pk)])}"
+        f"{site_url(reverse('commerce:download_token', args=[download_token(item.pk)]))}"
         for item in digital_items
     ]
-    send_mail(
-        subject=f"[{site_name}] Your downloads are ready",
-        message=(
-            "Thanks for your purchase! Your files are ready:\n\n"
-            + "\n".join(lines)
-            + "\n\nKeep this email — the links above are your access to the files.\n\n"
-            + site_name
-        ),
-        from_email=None,
-        recipient_list=[order.buyer_email],
-        fail_silently=True,
+    send_site_mail(
+        "Your downloads are ready",
+        "Thanks for your purchase! Your files are ready:\n\n"
+        + "\n".join(lines)
+        + "\n\nKeep this email — the links above are your access to the files.",
+        [order.buyer_email], signed=True,
     )
 
 
@@ -585,20 +578,13 @@ def mark_shipped(request, item_pk):
 
     # Notify the buyer
     if order.buyer_email:
-        from django.core.mail import send_mail
-        site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
         tracking_line = f"\nTracking number: {tracking}\n" if tracking else ""
-        send_mail(
-            subject=f"[{site_name}] Your order has shipped!",
-            message=(
-                f"Good news — {item.title} from {item.creator.display_name} has shipped!\n"
-                f"{tracking_line}\n"
-                f"If you have questions, contact the creator directly.\n\n"
-                f"{site_name}"
-            ),
-            from_email=None,
-            recipient_list=[order.buyer_email],
-            fail_silently=True,
+        send_site_mail(
+            "Your order has shipped!",
+            f"Good news — {item.title} from {item.creator.display_name} has shipped!\n"
+            f"{tracking_line}\n"
+            f"If you have questions, contact the creator directly.",
+            [order.buyer_email], signed=True,
         )
 
     messages.success(request, f'"{item.title}" marked as shipped.')

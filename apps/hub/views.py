@@ -20,6 +20,7 @@ from wagtail.search.query import And, PlainText
 from apps.community.models import CommunityPost, Opportunity
 from apps.core.models import Feedback, ModerationSettings, ProfileChange, Report
 from apps.core.rich_text import text_contains
+from apps.core.search import search_or_contains
 from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
 from apps.events.models import BookingRequest, Event
@@ -33,7 +34,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-def _search_posts(backend, query, limit=8):
+def _search_posts(query, limit=8):
     """
     Posts containing every word, best match first, then partial matches
     ("guitar" in "guitars"), newest first. The index only knows whole words,
@@ -45,7 +46,7 @@ def _search_posts(backend, query, limit=8):
     words = [w for w in query.split() if any(c.isalnum() for c in w)][:10]
     try:
         ranked = list(
-            backend.search(And([PlainText(w) for w in words]), posts)[:limit]
+            get_search_backend().search(And([PlainText(w) for w in words]), posts)[:limit]
         ) if words else []
     except Exception:
         logger.exception("Post search index failed; using partial matches only")
@@ -70,50 +71,26 @@ def search(request):
     }
 
     if query:
-        # Wagtail full-text search for indexed models (with ORM fallback)
-        backend = get_search_backend()
-
-        creator_qs = CreatorProfile.objects.filter(
+        creators = CreatorProfile.objects.filter(
             publish_status="published"
         ).select_related("user").prefetch_related("disciplines")
-        try:
-            cr = backend.search(query, creator_qs)
-            results["creators"] = cr[:8] if cr.count() else creator_qs.filter(
-                Q(display_name__icontains=query) | text_contains("bio", query) | Q(location__icontains=query)
-            ).distinct()[:8]
-        except Exception:
-            results["creators"] = creator_qs.filter(
-                Q(display_name__icontains=query) | text_contains("bio", query)
-            ).distinct()[:8]
+        results["creators"] = search_or_contains(
+            creators, query,
+            Q(display_name__icontains=query) | text_contains("bio", query) | Q(location__icontains=query))[:8]
 
-        venue_qs = VenueProfile.objects.filter(
-            publish_status="published"
-        ).select_related("user")
-        try:
-            vr = backend.search(query, venue_qs)
-            results["venues"] = vr[:8] if vr.count() else venue_qs.filter(
-                Q(name__icontains=query) | text_contains("description", query) | Q(city__icontains=query)
-            ).distinct()[:8]
-        except Exception:
-            results["venues"] = venue_qs.filter(
-                Q(name__icontains=query) | text_contains("description", query)
-            ).distinct()[:8]
+        venues = VenueProfile.objects.filter(publish_status="published").select_related("user")
+        results["venues"] = search_or_contains(
+            venues, query,
+            Q(name__icontains=query) | text_contains("description", query) | Q(city__icontains=query))[:8]
 
-        event_qs = Event.objects.filter(
+        events = Event.objects.filter(
             Event.not_over(), is_published=True
         ).select_related("venue", "created_by")
-        try:
-            er = backend.search(query, event_qs)
-            results["events"] = er[:8] if er.count() else event_qs.filter(
-                Q(title__icontains=query) | text_contains("description", query)
-            ).distinct()[:8]
-        except Exception:
-            results["events"] = event_qs.filter(
-                Q(title__icontains=query) | text_contains("description", query)
-            ).distinct()[:8]
+        results["events"] = search_or_contains(
+            events, query, Q(title__icontains=query) | text_contains("description", query))[:8]
 
         if settings.FEATURE_COMMUNITY:
-            results["posts"] = _search_posts(backend, query)
+            results["posts"] = _search_posts(query)
             results["opportunities"] = Opportunity.open().filter(
                 Q(title__icontains=query) | Q(organization__icontains=query)
                 | Q(description__icontains=query) | Q(area__icontains=query))[:8]

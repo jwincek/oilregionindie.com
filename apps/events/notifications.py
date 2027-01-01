@@ -5,8 +5,6 @@ Emails and in-app notifications about bookings, events, and lineups.
 from datetime import timedelta
 from functools import partial
 
-from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Q
 from django.urls import reverse
@@ -15,6 +13,7 @@ from django.utils.formats import date_format
 from django.utils.text import Truncator
 
 from apps.core.blocks import is_blocked_between
+from apps.core.mail import mail_site_admins, send_site_mail
 from apps.core.models import Notification
 from apps.core.site_url import site_url
 
@@ -28,13 +27,12 @@ def notify_booking_status_changed(booking):
     """
     creator_name = booking.creator.display_name
     venue_name = booking.venue.name
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
 
     if booking.status == "pending":
         # New request — notify the recipient
         recipient = booking.recipient_email
         if booking.is_creator_initiated:
-            subject = f"[{site_name}] Booking request from {creator_name}"
+            subject = f"Booking request from {creator_name}"
             message = (
                 f"{creator_name} has sent a booking request to {venue_name}.\n\n"
                 f"Event type: {booking.get_event_type_display()}\n"
@@ -43,7 +41,7 @@ def notify_booking_status_changed(booking):
                 f"View and respond to this request in your booking inbox."
             )
         else:
-            subject = f"[{site_name}] Booking invitation from {venue_name}"
+            subject = f"Booking invitation from {venue_name}"
             message = (
                 f"{venue_name} has sent a booking invitation to {creator_name}.\n\n"
                 f"Event type: {booking.get_event_type_display()}\n"
@@ -56,9 +54,9 @@ def notify_booking_status_changed(booking):
         recipient = booking.initiated_by.email
         status_word = "accepted" if booking.status == "accepted" else "declined"
         if booking.is_creator_initiated:
-            subject = f"[{site_name}] {venue_name} {status_word} your booking request"
+            subject = f"{venue_name} {status_word} your booking request"
         else:
-            subject = f"[{site_name}] {creator_name} {status_word} your booking invitation"
+            subject = f"{creator_name} {status_word} your booking invitation"
         message = (
             f"Your booking request has been {status_word}.\n\n"
             f"Creator: {creator_name}\n"
@@ -74,12 +72,10 @@ def notify_booking_status_changed(booking):
     # One email each, so nobody sees the others' addresses.
     addresses = dict.fromkeys([recipient, *(m.email for m in managers)])
     for address in filter(None, addresses):
-        send_mail(
+        send_site_mail(
             subject=subject,
             message=message,
-            from_email=None,
-            recipient_list=[address],
-            fail_silently=True,
+            to=[address],
         )
     if not recipient and not managers:
         return
@@ -385,14 +381,10 @@ def notify_event_returned(event):
 
 def notify_admin_event_waiting(event):
     """Email the admins that a new account's event needs a look."""
-    admin_emails = [email for _, email in getattr(settings, "ADMINS", [])]
-    if not admin_emails:
-        return
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
     admin_path = reverse("admin:events_event_change", args=[event.pk])
     title = " ".join(event.title.split())
-    send_mail(
-        subject=f"[{site_name}] Event waiting for approval: {title}",
+    mail_site_admins(
+        subject=f"Event waiting for approval: {title}",
         message=(
             f"A new account published an event. It stays hidden until you approve it.\n\n"
             f"Title: {title}\n"
@@ -401,9 +393,6 @@ def notify_admin_event_waiting(event):
             f"See it: {site_url(event.get_absolute_url())}\n"
             f"Approve it: {site_url(admin_path)}"
         ),
-        from_email=None,
-        recipient_list=admin_emails,
-        fail_silently=True,
     )
 
 
@@ -423,7 +412,6 @@ def notify_bookings_lost(page):
         other = booking.venue if booking.creator_id == page.pk else booking.creator
         others[other] = others.get(other, False) or booking.status == "accepted"
 
-    site_name = settings.WAGTAIL_SITE_NAME
     name = Truncator(page).chars(80)  # a notification holds 500 characters
     for other, agreed in others.items():
         theirs = Truncator(other).chars(80)
@@ -443,10 +431,9 @@ def notify_bookings_lost(page):
             )
         if agreed and other.user in people and other.user.email:
             transaction.on_commit(partial(
-                send_mail,
-                subject=f"[{site_name}] Your booking with {name}",
-                message=f"{message}\n\n{site_name}",
-                from_email=None,
-                recipient_list=[other.user.email],
-                fail_silently=True,
+                send_site_mail,
+                subject=f"Your booking with {name}",
+                message=message,
+                to=[other.user.email],
+                signed=True,
             ))
