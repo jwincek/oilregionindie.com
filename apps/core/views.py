@@ -342,7 +342,7 @@ def delete_account(request):
         return redirect("preferences")
 
     from apps.core.account_deletion import (
-        deletion_problem, hand_over, owned_pages, read_choices,
+        account_closing, deletion_problem, hand_over, owned_pages, read_choices,
     )
     from apps.core.manager_invitations import forget_invitations_to
     from apps.core.notifications import notify_page_handed_over
@@ -366,6 +366,7 @@ def delete_account(request):
             if new_owner:
                 hand_over(page, new_owner)
         forget_invitations_to(user)
+        account_closing.send(sender=type(user), user=user)
         auth_logout(request)
         user.delete()
     for page in handed_over:

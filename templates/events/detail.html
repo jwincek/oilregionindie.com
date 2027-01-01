@@ -136,6 +136,14 @@
                     </a>
                     {% endif %}
                 </div>
+                {% with organizers=event.public_organizers %}{% if organizers %}
+                <div>
+                    <p class="text-sm font-medium text-ink-600">Organized by</p>
+                    {% for page in organizers %}
+                    <p><a href="{{ page.get_absolute_url }}" class="text-brand-600 hover:underline">{{ page }}</a></p>
+                    {% endfor %}
+                </div>
+                {% endif %}{% endwith %}
             </div>
 
             <!-- RSVP -->

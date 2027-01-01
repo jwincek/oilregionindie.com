@@ -67,11 +67,7 @@ def event_ld(event):
     if performers:
         data["performer"] = performers
 
-    # Not a page that visitors can't open yet.
-    organizer = next((
-        page for page in (event.organizing_creator, event.organizing_venue)
-        if page and page.is_published
-    ), None)
+    organizer = next(iter(event.public_organizers), None)
     if organizer:
         data["organizer"] = {
             "@type": "MusicGroup" if getattr(organizer, "is_group", False) else "Organization",

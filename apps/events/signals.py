@@ -2,14 +2,14 @@ from django.db.models import Q
 from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 
-from apps.core.account_deletion import page_handed_over
+from apps.core.account_deletion import account_closing, page_handed_over
 from apps.core.models import Notification
 from apps.core.suspension import suspension_changed
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
 
 from .models import BookingRequest, Event
-from .notifications import notify_bookings_lost
+from .notifications import notify_bookings_lost, notify_events_lost
 
 
 @receiver(suspension_changed)
@@ -35,6 +35,11 @@ def keep_events_and_bookings(sender, page, old_owner, new_owner, **kwargs):
     Event.objects.filter(its_events, created_by=old_owner).update(
         created_by=new_owner, hidden_by_suspension=False)
     BookingRequest.objects.filter(its_requests, initiated_by=old_owner).update(initiated_by=new_owner)
+
+
+@receiver(account_closing)
+def say_events_are_gone(sender, user, **kwargs):
+    notify_events_lost(user)
 
 
 @receiver(pre_delete, sender=VenueProfile)

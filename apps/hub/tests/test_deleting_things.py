@@ -118,6 +118,64 @@ class EventDeletionTest(TestCase):
         self.assertIsNone(booking.resulting_event)
 
 
+class AccountDeletionTellsPeopleTest(TestCase):
+    def setUp(self):
+        self.owner = make_user()
+        self.client.force_login(self.owner)
+
+    def delete_account(self, **choices):
+        response = self.client.post(reverse("delete_account"), {"confirm": "DELETE", **choices})
+        self.assertEqual(response.status_code, 200)
+
+    def test_one_notice_for_everything_someone_planned(self):
+        fan, other_fan = make_user(), make_user()
+        for n in range(4):
+            event = make_event(created_by=self.owner, title=f"Show {n}", start_datetime=timezone.now() + timedelta(days=n + 1))
+            EventRSVP.objects.create(event=event, user=fan)
+        EventRSVP.objects.create(event=event, user=other_fan)
+        EventRSVP.objects.create(event=event, user=self.owner)
+        self.delete_account()
+        [message] = messages_to(fan)
+        self.assertIn('"Show 0"', message)
+        self.assertIn("and 2 more were removed", message)
+        self.assertIn("they may not be happening", message)
+        [message] = messages_to(other_fan)
+        self.assertIn('"Show 3"', message)
+        self.assertIn(" was removed", message)
+
+    def test_long_titles_fit(self):
+        fan = make_user()
+        for n in range(3):
+            EventRSVP.objects.create(event=make_event(created_by=self.owner, title="x" * 255), user=fan)
+        self.delete_account()
+        self.assertEqual(len(messages_to(fan)), 1)
+
+    def test_past_and_cancelled_events_go_quietly(self):
+        fan = make_user()
+        for event in (make_past_event(created_by=self.owner), make_event(created_by=self.owner, status="cancelled")):
+            EventRSVP.objects.create(event=event, user=fan)
+        self.delete_account()
+        self.assertEqual(messages_to(fan), [])
+
+    def test_the_owner_of_the_page_is_told(self):
+        band_owner = make_user()
+        band = make_band(user=band_owner)
+        band.managers.add(self.owner)
+        make_event(created_by=self.owner, organizing_creator=band)
+        self.delete_account()
+        self.assertEqual(len(messages_to(band_owner)), 1)
+
+    def test_events_that_stay_with_a_page_are_not_announced(self):
+        band = make_band(user=self.owner)
+        manager, fan = make_user(), make_user()
+        band.managers.add(manager)
+        event = make_event(created_by=self.owner, organizing_creator=band)
+        EventRSVP.objects.create(event=event, user=fan)
+        self.delete_account(**{f"page-creator-{band.pk}": manager.pk})
+        self.assertTrue(Event.objects.filter(pk=event.pk).exists())
+        self.assertEqual(messages_to(fan), [])
+
+
 class OrganizerCorrectionTest(TestCase):
     def setUp(self):
         self.owner = make_user()
