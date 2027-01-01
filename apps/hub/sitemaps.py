@@ -1,6 +1,5 @@
 from django.contrib.sitemaps import Sitemap
 from django.conf import settings
-from django.utils import timezone
 
 from apps.community.models import Opportunity
 from apps.creators.models import CreatorProfile
@@ -36,8 +35,8 @@ class EventSitemap(Sitemap):
 
     def items(self):
         return Event.objects.filter(
+            Event.not_over(),
             is_published=True,
-            start_datetime__gte=timezone.now(),
         )
 
     def lastmod(self, obj):

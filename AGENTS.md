@@ -88,6 +88,7 @@ For anyone asked to examine this project rather than change it:
 
 - **Suspended people's content must stay hidden.** List posts with `CommunityPost.visible()`, endorsements with `Endorsement.visible()`, and only published profiles and events. A new kind of member content needs the same, plus a report button. Suspend through `set_suspended()` in `apps/core/suspension.py`: setting `is_suspended` alone hides only posts and endorsements.
 - **Publishing an event goes through `Publication`** in `apps/events/publishing.py`. A view that sets `is_published` itself skips the review of new accounts' first events and the notice to the venue.
+- **List coming events with `Event.not_over()`**, not by start date, or an exhibit disappears after its opening day. Past events are `~Event.not_over()`.
 - **Saving an opportunity goes through `submit()`** in `apps/community/opportunities.py`, which holds a new account's first one for review. List them with `Opportunity.open()`.
 - **Changes to approved profiles alert the admins.** Wrap a view that saves a profile's name, images, or public links in `watch_profile()` from `apps/core/profile_changes.py`.
 - **Seeded pages live in two places.** Editing page content in `apps/creators/management/commands/seed_data.py` affects only fresh databases. Existing pages must be synced separately: see `.claude/skills/sync-seeded-pages/SKILL.md`.

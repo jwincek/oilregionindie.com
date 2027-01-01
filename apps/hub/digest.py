@@ -32,7 +32,7 @@ def compile_digest(user_profile, since):
     # New events from followed venues or featuring followed creators
     now = timezone.now()
     coming = Event.objects.filter(
-        is_published=True, start_datetime__gte=now,
+        Event.not_over(now), is_published=True,
     ).exclude(status=Event.Status.CANCELLED)
     new_events = coming.filter(
         created_at__gte=since,
@@ -49,10 +49,11 @@ def compile_digest(user_profile, since):
         created_at__gte=since,
     ).select_related("author__profile")[:10]
 
-    # Upcoming events at followed venues (next 14 days)
+    # Events starting at followed venues in the next 14 days. Not those already
+    # under way, or a long exhibit would be in every digest until it ends.
     upcoming_events = coming.filter(
         venue__in=followed_venues,
-        start_datetime__lte=now + timedelta(days=14),
+        start_datetime__range=(now, now + timedelta(days=14)),
     ).exclude(pk__in=[event.pk for event in new_events]).select_related("venue").order_by("start_datetime")[:5]
 
     # New opportunities, whoever posted them: they're few, and they expire.

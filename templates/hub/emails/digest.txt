@@ -10,7 +10,7 @@ NEW EVENTS
 ----------
 {% for event in new_events %}
 - {{ event.title }}{% if event.venue %} at {{ event.venue.name }}{% endif %}
-  {{ event.start_datetime|date:"l, N j" }} at {{ event.start_datetime|date:"g:i A" }}
+  {% if event.on_now %}{{ event.on_now }}{% else %}{{ event.start_datetime|date:"l, N j" }} at {{ event.start_datetime|date:"g:i A" }}{% endif %}
   {{ base_url }}{{ event.get_absolute_url }}
 {% endfor %}
 {% endif %}

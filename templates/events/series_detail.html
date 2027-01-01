@@ -43,6 +43,7 @@
                         {% endif %}
                     </p>
                     <p class="text-sm text-ink-500 mt-0.5">
+                        {% include "events/_on_now.html" %}
                         {{ event.start_datetime|date:"D, M d" }} · {{ event.start_datetime|date:"g:i A" }}
                         {% if event.location_display %} · {{ event.location_display }}{% endif %}
                     </p>
