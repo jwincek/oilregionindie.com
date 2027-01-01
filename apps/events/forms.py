@@ -59,12 +59,14 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
             "doors_time",
             "is_free",
             "ticket_url",
+            "ages",
             "poster_image",
             "is_virtual",
             "stream_url",
             "is_published",
         ]
         help_texts = {
+            "ages": "Shown on the event, so families know before they travel. Check the venue's own rule.",
             "event_type": (
                 "Events are for something happening: a show, a class, an exhibit, a market. "
                 "Menus, drink specials, and sales belong on your own page."
@@ -88,6 +90,7 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
             "end_datetime": forms.DateTimeInput(attrs={"class": "form-input", "type": "datetime-local"}),
             "doors_time": forms.TimeInput(attrs={"class": "form-input", "type": "time"}),
             "ticket_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "https://tickets.example.com"}),
+            "ages": forms.Select(attrs={"class": "form-select"}),
             "stream_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "https://"}),
         }
 

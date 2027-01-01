@@ -17,7 +17,7 @@ from .notifications import notify_lineup_change
 
 COPIED_FIELDS = (
     "title", "event_type", "venue", "location_name", "description",
-    "doors_time", "is_free", "ticket_url", "poster_image", "is_virtual",
+    "doors_time", "is_free", "ticket_url", "ages", "poster_image", "is_virtual",
     "stream_url",
 )
 PLACE_FIELDS = ("street", "city", "state")

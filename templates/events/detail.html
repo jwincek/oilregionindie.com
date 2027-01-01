@@ -129,6 +129,7 @@
                 <div>
                     <p class="text-sm font-medium text-ink-600">Admission</p>
                     <p class="text-lg font-semibold text-ink-800">{{ event.ticket_price_display }}</p>
+                    {% if event.ages %}<p class="text-ink-800">{{ event.get_ages_display }}</p>{% endif %}
                     {% if event.ticket_url %}
                     <a href="{{ event.ticket_url }}" target="_blank"
                        class="inline-block mt-2 bg-brand-300 text-ink-900 px-4 py-2 rounded-md text-sm font-medium hover:bg-brand-400 transition">

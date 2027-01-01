@@ -16,6 +16,7 @@
                 {% else %}
                 <span class="text-brand-600">{{ event.ticket_price_display }}</span>
                 {% endif %}
+                {% include "events/_ages.html" %}
             </div>
             {% if event.lineup %}
             <div class="flex items-center gap-1 mt-2">

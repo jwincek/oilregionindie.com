@@ -48,8 +48,8 @@ class EventSlotInline(admin.TabularInline):
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    list_display = ["title", "event_type", "venue", "start_datetime", "is_free", "is_published", "awaiting_review"]
-    list_filter = ["awaiting_review", "is_published", "event_type", "series", "is_free", "is_virtual", "start_datetime"]
+    list_display = ["title", "event_type", "venue", "start_datetime", "is_free", "ages", "is_published", "awaiting_review"]
+    list_filter = ["awaiting_review", "is_published", "event_type", "series", "is_free", "ages", "is_virtual", "start_datetime"]
     search_fields = ["title", "description"]
     prepopulated_fields = {"slug": ("title",)}
     autocomplete_fields = ["venue", "organizing_creator", "organizing_venue"]

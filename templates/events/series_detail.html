@@ -45,7 +45,7 @@
                     <p class="text-sm text-ink-500 mt-0.5">
                         {% include "events/_on_now.html" %}
                         {{ event.start_datetime|date:"D, M d" }} · {{ event.start_datetime|date:"g:i A" }}
-                        {% if event.location_display %} · {{ event.location_display }}{% endif %}
+                        {% if event.location_display %} · {{ event.location_display }}{% endif %}{% if event.ages %} · {{ event.get_ages_display }}{% endif %}
                     </p>
                 </div>
                 <span class="text-sm text-brand-600 whitespace-nowrap">{{ event.ticket_price_display }}</span>
