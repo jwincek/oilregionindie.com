@@ -62,8 +62,10 @@
             {% if venue.capacity %}
             <p class="text-sm text-ink-500 mt-1">Capacity: {{ venue.capacity }}</p>
             {% endif %}
-            {% if request.user.is_authenticated and not is_preview %}
-            <div class="mt-4 flex gap-3">
+            {% if not is_preview %}
+            <div class="mt-4 flex flex-wrap gap-3">
+                {% include "includes/_share_button.html" with share_path=venue.get_absolute_url share_title=venue.name share_text=venue.full_address %}
+                {% if request.user.is_authenticated %}
                 {% include "includes/_follow_button.html" with target=venue following=is_following follow_url_name="follow_venue" %}
                 {% if venue.user and request.user != venue.user %}
                 {% include "includes/_block_button.html" with target=venue blocked=is_blocked block_url_name="block_venue" %}
@@ -77,6 +79,7 @@
                 <span class="text-sm text-ink-500 border border-ink-200 px-4 py-2 rounded-md inline-block">
                     Not currently accepting requests
                 </span>
+                {% endif %}
                 {% endif %}
             </div>
             {% endif %}

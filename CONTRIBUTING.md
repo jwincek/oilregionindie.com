@@ -12,7 +12,6 @@ Open an issue before starting anything large, so nobody builds the same thing tw
 
 ### Good Places to Start
 
-- **Share buttons** on profiles, events, and products. Use the phone's own share menu where there is one, and plain links elsewhere, with no scripts from other sites.
 - **Click to enlarge** for media items, event posters, and product images. It has to work from the keyboard too.
 - **More themes in `themes/`**: `default` and `midnight` ship. High-contrast and print-friendly themes would both be welcome.
 - **Trying it on real devices**: phones, tablets, and screen readers. Also follow [GETTING-STARTED.md](GETTING-STARTED.md) on Windows or Linux and tell us where you got stuck.
