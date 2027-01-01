@@ -74,11 +74,17 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 p-4 bg-brand-50 rounded-lg">
                 <div>
                     <p class="text-sm font-medium text-ink-600">Date & Time</p>
+                    {% include "events/_on_now.html" %}
+                    {% if event.ends_on_another_day %}
+                    <p class="text-ink-800">{{ event.start_datetime|date:"l, F j, Y, g:i A" }}</p>
+                    <p class="text-ink-800">to {{ event.end_datetime|date:"l, F j, Y, g:i A" }}</p>
+                    {% else %}
                     <p class="text-ink-800">{{ event.start_datetime|date:"l, F d, Y" }}</p>
                     <p class="text-ink-800">
                         {{ event.start_datetime|date:"g:i A" }}
                         {% if event.end_datetime %} — {{ event.end_datetime|date:"g:i A" }}{% endif %}
                     </p>
+                    {% endif %}
                     {% if event.doors_time %}
                     <p class="text-sm text-ink-500">Doors at {{ event.doors_time|date:"g:i A" }}</p>
                     {% endif %}

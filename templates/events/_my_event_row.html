@@ -8,6 +8,7 @@
         <span class="bg-amber-100 text-amber-700 text-xs font-medium px-2 py-0.5 rounded ml-1">Waiting for approval</span>
         {% endif %}
         <p class="text-sm text-ink-500 mt-1">
+            {% include "events/_on_now.html" %}
             {{ event.start_datetime|date:"D, M j, Y, g:i A" }}{% if event.location_display %} &middot; {{ event.location_display }}{% endif %}
         </p>
     </div>

@@ -16,8 +16,8 @@ EVENT_WINDOW_DAYS = 30
 UPCOMING_EVENTS_PER_VENUE = 5
 
 
-def _display_date(dt):
-    return format_date(timezone.localtime(dt), "D, M j, g:i A")
+def _display_date(event):
+    return event.on_now or format_date(timezone.localtime(event.start_datetime), "D, M j, g:i A")
 
 
 @require_GET
@@ -45,15 +45,15 @@ def map_view(request):
     # same philosophy as everywhere else status is shown.
     upcoming_by_venue = {}
     venue_events = Event.objects.filter(
+        Event.not_over(now),
         is_published=True,
-        start_datetime__gte=now,
         venue_id__in=[v.pk for v in venues],
     ).order_by("start_datetime")
     for event in venue_events:
         upcoming_by_venue.setdefault(event.venue_id, []).append({
             "title": event.title,
             "url": event.get_absolute_url(),
-            "date": _display_date(event.start_datetime),
+            "date": _display_date(event),
             "status": event.status,
         })
 
@@ -78,11 +78,11 @@ def map_view(request):
     # stacked exactly on top of it.
     event_markers = []
     for event in Event.objects.filter(
+        Event.not_over(now),
         is_published=True,
         venue__isnull=True,
         location_address__isnull=False,
         location_address__latitude__isnull=False,
-        start_datetime__gte=now,
         start_datetime__lte=window_end,
     ).select_related("location_address").order_by("start_datetime"):
         event_markers.append({
@@ -91,7 +91,7 @@ def map_view(request):
             "name": event.title,
             "type": "event",
             "event_type": event.get_event_type_display(),
-            "date": _display_date(event.start_datetime),
+            "date": _display_date(event),
             "location_name": event.location_name,
             "status": event.status,
             "url": event.get_absolute_url(),
@@ -106,10 +106,10 @@ def map_view(request):
     # and the pins are venue__isnull=True). Without the venue-hosted half,
     # the count reads 0 while a venue clearly has an upcoming show.
     venue_hosted_upcoming = Event.objects.filter(
+        Event.not_over(now),
         is_published=True,
         venue__isnull=False,
         venue__address__latitude__isnull=False,
-        start_datetime__gte=now,
     ).count()
     event_count = len(event_markers) + venue_hosted_upcoming
 

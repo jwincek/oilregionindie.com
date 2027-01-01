@@ -40,8 +40,8 @@ from .publishing import Publication
 def listing(request):
     """Upcoming events listing with filtering."""
     events = Event.objects.filter(
+        Event.not_over(),
         is_published=True,
-        start_datetime__gte=timezone.now(),
     ).select_related("venue", "created_by")
 
     event_type = request.GET.get("type")
@@ -267,8 +267,8 @@ def calendar_view(request):
 def past(request):
     """Archive of past events."""
     events = Event.objects.filter(
+        ~Event.not_over(),
         is_published=True,
-        start_datetime__lt=timezone.now(),
     ).select_related("venue", "created_by").order_by("-start_datetime")
 
     return render(request, "events/past.html", {"events": paginate(request, events)})
@@ -281,8 +281,7 @@ def my_events(request):
     now = timezone.now()
     events = Event.editable_by(request.user).select_related("venue")
     published = events.filter(is_published=True)
-    # An event still under way counts as upcoming.
-    not_over = Q(start_datetime__gte=now) | Q(end_datetime__gte=now)
+    not_over = Event.not_over(now)
     past_events = published.exclude(not_over).order_by("-start_datetime")
     return render(request, "events/my_events.html", {
         "drafts": events.filter(is_published=False),
@@ -318,7 +317,7 @@ def _say_if_waiting(request, event):
 
 def _say_if_past(request, event):
     """Past events are welcome, but a wrong year would hide a new one."""
-    if event.start_datetime < timezone.now():
+    if event.is_over:
         day = date_format(timezone.localtime(event.start_datetime), "F j, Y")
         messages.warning(
             request,
@@ -600,7 +599,7 @@ def remove_from_venue(request, slug):
         event.removed_by_venue = venue
         event.save()
         event.slots.filter(venue_area__venue=venue).update(venue_area=None)
-        if event.start_datetime >= timezone.now():
+        if not event.is_over:
             notify_removed_by_venue(event, venue)
     messages.success(request, f'"{event.title}" is no longer listed at {venue.name}.')
     return redirect(venue.get_absolute_url())

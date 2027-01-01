@@ -223,8 +223,8 @@ def detail(request, slug):
 
     from apps.events.models import Endorsement, Event
     upcoming_events = Event.objects.filter(
+        Event.not_over(),
         is_published=True,
-        start_datetime__gte=timezone.now(),
         creators=creator,
     ).select_related("venue").order_by("start_datetime")[:5]
 
@@ -267,14 +267,14 @@ def profile_events(request, slug):
 
     if show == "past":
         events = Event.objects.filter(
+            ~Event.not_over(),
             is_published=True,
-            start_datetime__lt=timezone.now(),
             creators=creator,
         ).select_related("venue").order_by("-start_datetime")[:10]
     else:
         events = Event.objects.filter(
+            Event.not_over(),
             is_published=True,
-            start_datetime__gte=timezone.now(),
             creators=creator,
         ).select_related("venue").order_by("start_datetime")[:5]
 

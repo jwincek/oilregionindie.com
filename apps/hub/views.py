@@ -100,7 +100,7 @@ def search(request):
             ).distinct()[:8]
 
         event_qs = Event.objects.filter(
-            is_published=True, start_datetime__gte=timezone.now()
+            Event.not_over(), is_published=True
         ).select_related("venue", "created_by")
         try:
             er = backend.search(query, event_qs)
@@ -159,7 +159,7 @@ def admin_dashboard(request):
         "users_7d": User.objects.filter(date_joined__gte=seven_days_ago).count(),
         "total_creators": CreatorProfile.objects.filter(publish_status="published").count(),
         "total_venues": VenueProfile.objects.filter(publish_status="published").count(),
-        "upcoming_events": Event.objects.filter(is_published=True, start_datetime__gte=now).count(),
+        "upcoming_events": Event.objects.filter(Event.not_over(now), is_published=True).count(),
         "posts_30d": CommunityPost.visible().filter(parent__isnull=True, created_at__gte=thirty_days_ago).count(),
         "pending_bookings": BookingRequest.objects.filter(status="pending").count(),
         "open_reports": Report.objects.filter(status="pending").count(),

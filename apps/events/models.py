@@ -222,6 +222,7 @@ class Event(index.Indexed, models.Model):
         index.FilterField("is_published"),
         index.FilterField("event_type"),
         index.FilterField("start_datetime"),
+        index.FilterField("end_datetime"),
     ]
 
     class Meta:
@@ -246,6 +247,39 @@ class Event(index.Indexed, models.Model):
         if self.is_virtual:
             return "Virtual"
         return ""
+
+    @staticmethod
+    def not_over(now=None):
+        """
+        A filter for events still worth listing: those to come, and those under
+        way until they end. One with no end time is over once it starts.
+        """
+        now = now or timezone.now()
+        return models.Q(start_datetime__gte=now) | models.Q(end_datetime__gte=now)
+
+    @property
+    def is_over(self):
+        """The opposite of not_over(), for one event."""
+        return max(self.start_datetime, self.end_datetime or self.start_datetime) < timezone.now()
+
+    @property
+    def on_now(self):
+        """"On now, until Friday, March 5", or "" when it isn't."""
+        now = timezone.now()
+        if self.status != self.Status.SCHEDULED or not self.end_datetime:
+            return ""
+        if not self.start_datetime <= now <= self.end_datetime:
+            return ""
+        end = timezone.localtime(self.end_datetime)
+        if end.date() == timezone.localdate():
+            return f"On now, until {date_format(end, 'g:i A')}"
+        other_year = ", Y" if end.year != timezone.localdate().year else ""
+        return f"On now, until {date_format(end, 'l, F j' + other_year)}"
+
+    @property
+    def ends_on_another_day(self):
+        return bool(self.end_datetime) and (
+            timezone.localdate(self.end_datetime) != timezone.localdate(self.start_datetime))
 
     @property
     def share_summary(self):

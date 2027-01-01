@@ -69,6 +69,10 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
                 "Events are for something happening: a show, a class, an exhibit, a market. "
                 "Menus, drink specials, and sales belong on your own page."
             ),
+            "end_datetime": (
+                "Optional, but worth adding: the event stays listed until it ends. "
+                "Without one, it comes off the list when it starts."
+            ),
         }
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-input", "placeholder": "Event name"}),

@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 from modelcluster.fields import ParentalKey
 from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
@@ -155,18 +156,21 @@ class HomePage(Page):
         verbose_name = "Home Page"
 
     def get_context(self, request):
-        from django.utils import timezone
         from apps.creators.models import CreatorProfile
         from apps.venues.models import VenueProfile
         from apps.events.models import Event
 
         context = super().get_context(request)
+        now = timezone.now()
 
-        # Upcoming events (next 5)
-        context["upcoming_events"] = Event.objects.filter(
-            is_published=True,
-            start_datetime__gte=timezone.now(),
-        ).select_related("venue").order_by("start_datetime")[:5]
+        # The next 5 events. At most 2 of them already under way, or a few
+        # long exhibits would hide everything else.
+        events = Event.objects.filter(
+            Event.not_over(now), is_published=True,
+        ).select_related("venue").order_by("start_datetime")
+        under_way = list(events.filter(start_datetime__lt=now).order_by("end_datetime")[:2])
+        context["upcoming_events"] = under_way + list(
+            events.filter(start_datetime__gte=now)[:5 - len(under_way)])
 
         # Recently joined creators (latest 4 published, not already featured)
         featured_ids = list(

@@ -104,7 +104,7 @@
                 <div>
                     <label for="{{ form.end_datetime.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">End Date & Time</label>
                     {{ form.end_datetime }}
-                    <p class="mt-1 text-xs text-ink-500">Optional — leave blank for open-ended events.</p>
+                    <p class="mt-1 text-xs text-ink-500">{{ form.end_datetime.help_text }}</p>
                 </div>
 
                 <div>

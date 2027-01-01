@@ -27,8 +27,8 @@ def events_calendar(request):
     from apps.pages.models import SiteBranding
 
     events = Event.objects.filter(
+        Event.not_over(timezone.now() - timedelta(days=CALENDAR_PAST_DAYS)),
         is_published=True,
-        start_datetime__gte=timezone.now() - timedelta(days=CALENDAR_PAST_DAYS),
     ).select_related("venue")
     site_name = SiteBranding.load(request_or_site=request).site_name or settings.WAGTAIL_SITE_NAME
     return HttpResponse(
@@ -49,8 +49,8 @@ class UpcomingEventsFeed(Feed):
 
     def items(self):
         return Event.objects.filter(
+            Event.not_over(),
             is_published=True,
-            start_datetime__gte=timezone.now(),
         ).select_related("venue").order_by("start_datetime")[:20]
 
     def item_title(self, item):
@@ -60,7 +60,7 @@ class UpcomingEventsFeed(Feed):
         parts = [item.get_event_type_display()]
         if item.venue:
             parts.append(f"at {item.venue.name}, {item.venue.city}")
-        parts.append(timezone.localtime(item.start_datetime).strftime("%A, %B %d at %I:%M %p"))
+        parts.append(item.on_now or timezone.localtime(item.start_datetime).strftime("%A, %B %d at %I:%M %p"))
         if item.is_free:
             parts.append("Free")
         elif item.ticket_price_cents:
