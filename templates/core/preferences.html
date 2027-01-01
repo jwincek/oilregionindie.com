@@ -87,7 +87,7 @@
                     {% if item.unable %}
                     <p class="text-xs text-ink-500 mt-1">
                         {% for manager in item.unable %}{{ manager.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
-                        can't take it over, because an account can have only one creator profile.
+                        can't take it over, because an account can have only one personal profile.
                         {% if not item.able %}To keep this page, contact us before you delete your account.{% endif %}
                     </p>
                     {% endif %}

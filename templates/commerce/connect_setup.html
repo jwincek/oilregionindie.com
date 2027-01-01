@@ -6,8 +6,10 @@
 <div class="max-w-2xl mx-auto">
     <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">Set Up Payments</h1>
     <p class="text-ink-500 mb-8">
-        <a href="{% url 'creators:edit' %}" class="text-brand-600 hover:underline">&larr; Back to profile</a>
+        <a href="{% url 'creators:edit' slug=profile.slug %}" class="text-brand-600 hover:underline">&larr; Back to profile</a>
     </p>
+
+    {% include "commerce/_shop_switcher.html" with url_name="commerce:connect_setup" %}
 
     {% if profile.stripe_onboarded %}
     <!-- Already set up -->
@@ -34,9 +36,9 @@
         </dl>
         {% endif %}
         <div class="flex gap-3">
-            <a href="{% url 'commerce:stripe_dashboard' %}"
+            <a href="{% url 'commerce:stripe_dashboard' slug=profile.slug %}"
                class="text-sm text-green-700 hover:underline font-medium">Open Stripe Dashboard</a>
-            <a href="{% url 'commerce:my_products' %}"
+            <a href="{% url 'commerce:my_products' slug=profile.slug %}"
                class="text-sm text-green-700 hover:underline font-medium">My Products</a>
         </div>
     </div>
@@ -54,7 +56,7 @@
             You've started connecting your Stripe account but haven't finished yet.
             Pick up where you left off to start accepting payments.
         </p>
-        <a href="{% url 'commerce:connect_onboarding' %}"
+        <a href="{% url 'commerce:connect_onboarding' slug=profile.slug %}"
            class="inline-block bg-amber-600 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-amber-700 transition">
             Continue Setup
         </a>
@@ -114,7 +116,7 @@
         </ul>
     </div>
 
-    <a href="{% url 'commerce:connect_onboarding' %}"
+    <a href="{% url 'commerce:connect_onboarding' slug=profile.slug %}"
        class="block w-full text-center bg-brand-600 text-white py-3 rounded-md font-medium hover:bg-brand-700 transition">
         Connect with Stripe
     </a>

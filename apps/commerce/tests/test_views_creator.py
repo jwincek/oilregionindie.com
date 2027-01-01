@@ -96,7 +96,7 @@ class CreateProductViewTest(TestCase):
             "is_digital": "on",
             "file": SimpleUploadedFile("song.mp3", b"audio"),
         })
-        self.assertRedirects(r, reverse("commerce:my_products"))
+        self.assertRedirects(r, reverse("commerce:my_products", args=[self.creator.slug]))
         product = Product.objects.get(title="New Album")
         self.assertEqual(product.creator, self.creator)
 
@@ -137,7 +137,7 @@ class EditProductViewTest(TestCase):
             "shipping_dollars": "0",
             "is_active": "on",
         })
-        self.assertRedirects(r, reverse("commerce:my_products"))
+        self.assertRedirects(r, reverse("commerce:my_products", args=[self.creator.slug]))
         self.product.refresh_from_db()
         self.assertEqual(self.product.title, "Updated")
         self.assertEqual(self.product.price_cents, 2000)
@@ -181,13 +181,12 @@ class OrderDetailViewTest(TestCase):
         self.creator = make_payable_creator(user=self.owner)
         self.product = make_product(creator=self.creator)
 
-    def test_no_creator_profile_redirects(self):
+    def test_no_creator_profile_404s(self):
         self.client.force_login(make_user())
         order = make_order(status=Order.Status.PAID)
         r = self.client.get(reverse("commerce:order_detail",
                                     kwargs={"pk": order.pk}))
-        self.assertRedirects(r, reverse("creators:setup"),
-                             fetch_redirect_response=False)
+        self.assertEqual(r.status_code, 404)
 
     def test_order_with_creators_item_renders(self):
         order = make_order(status=Order.Status.PAID)
@@ -225,11 +224,11 @@ class MarkShippedViewTest(TestCase):
                                 status=Order.Status.PAID)
         self.item = make_order_item(self.order, self.product, quantity=1)
 
-    def test_non_creator_user_gets_403(self):
+    def test_non_creator_user_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:mark_shipped",
                                      kwargs={"item_pk": self.item.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_other_creator_404s(self):
         other_owner = make_user()
@@ -277,11 +276,11 @@ class ProductImagesViewTest(TestCase):
         self.creator = make_payable_creator(user=self.owner)
         self.product = make_product(creator=self.creator)
 
-    def test_non_creator_user_gets_403(self):
+    def test_non_creator_user_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.get(reverse("commerce:product_images",
                                     kwargs={"pk": self.product.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_get_renders_partial(self):
         self.client.force_login(self.owner)
@@ -316,11 +315,11 @@ class AddProductImageViewTest(TestCase):
         self.assertTemplateUsed(r, "commerce/_product_images.html")
         self.assertEqual(self.product.images.count(), 1)
 
-    def test_non_creator_gets_403(self):
+    def test_non_creator_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.get(reverse("commerce:add_product_image",
                                     kwargs={"pk": self.product.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
 
 class DeleteProductImageViewTest(TestCase):
@@ -347,12 +346,12 @@ class DeleteProductImageViewTest(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertFalse(ProductImage.objects.filter(pk=self.image.pk).exists())
 
-    def test_non_creator_gets_403(self):
+    def test_non_creator_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:delete_product_image",
                                      kwargs={"pk": self.product.pk,
                                              "image_pk": self.image.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
 
 # ---------------------------------------------------------------------------
@@ -370,15 +369,15 @@ class MarkSoldRestockViewTest(TestCase):
     def test_mark_sold_sets_inventory_to_zero(self):
         r = self.client.post(reverse("commerce:mark_sold",
                                      kwargs={"pk": self.product.pk}))
-        self.assertRedirects(r, reverse("commerce:my_products"))
+        self.assertRedirects(r, reverse("commerce:my_products", args=[self.creator.slug]))
         self.product.refresh_from_db()
         self.assertEqual(self.product.inventory_count, 0)
 
-    def test_mark_sold_non_creator_403(self):
+    def test_mark_sold_non_creator_404(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:mark_sold",
                                      kwargs={"pk": self.product.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_restock_with_numeric_quantity(self):
         self.client.post(reverse("commerce:restock",
@@ -415,15 +414,15 @@ class MarkSoldRestockViewTest(TestCase):
                 r = self.client.post(reverse("commerce:restock",
                                              kwargs={"pk": self.product.pk}),
                                      {"quantity": quantity})
-                self.assertRedirects(r, reverse("commerce:my_products"))
+                self.assertRedirects(r, reverse("commerce:my_products", args=[self.creator.slug]))
                 self.product.refresh_from_db()
                 self.assertEqual(self.product.inventory_count, 10)
 
-    def test_restock_non_creator_403(self):
+    def test_restock_non_creator_404(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:restock",
                                      kwargs={"pk": self.product.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
 
 class BadInputTest(TestCase):

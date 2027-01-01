@@ -130,7 +130,7 @@ class ConnectOnboardingViewTest(TestCase):
     ):
         mock_create.side_effect = Exception("Stripe configuration error")
         r = self.client.get(reverse("commerce:connect_onboarding"))
-        self.assertRedirects(r, reverse("commerce:connect_setup"))
+        self.assertRedirects(r, reverse("commerce:connect_setup", args=[self.creator.slug]))
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +186,7 @@ class StripeDashboardViewTest(TestCase):
 
     def test_user_without_stripe_id_redirects_to_setup(self):
         r = self.client.get(reverse("commerce:stripe_dashboard"))
-        self.assertRedirects(r, reverse("commerce:connect_setup"))
+        self.assertRedirects(r, reverse("commerce:connect_setup", args=[self.creator.slug]))
 
     @mock.patch("apps.commerce.views.stripe_service.create_login_link")
     def test_redirects_to_stripe_dashboard_url(self, mock_link):
@@ -204,4 +204,4 @@ class StripeDashboardViewTest(TestCase):
         self.creator.save()
         mock_link.side_effect = Exception("Stripe error")
         r = self.client.get(reverse("commerce:stripe_dashboard"))
-        self.assertRedirects(r, reverse("commerce:connect_setup"))
+        self.assertRedirects(r, reverse("commerce:connect_setup", args=[self.creator.slug]))

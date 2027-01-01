@@ -1,11 +1,21 @@
 {% extends "base.html" %}
 
-{% block title %}Create Your Profile — {{ SITE_NAME }}{% endblock %}
+{% block title %}{% if existing_profiles %}Add Another Page{% else %}Create Your Profile{% endif %} — {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl mx-auto" x-data="{ step: 1, totalSteps: 5 }" x-init="step = firstStepWithProblem($el)">
-    <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">Create Your Profile</h1>
-    <p class="text-ink-500 mb-4">Tell us about yourself and your creative work.</p>
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">{% if existing_profiles %}Add Another Page{% else %}Create Your Profile{% endif %}</h1>
+    <p class="text-ink-500 mb-4">{% if existing_profiles %}Each page has its own followers, bookings, and events.{% else %}Tell us about yourself and your creative work.{% endif %}</p>
+
+    {% if existing_profiles %}
+    <div class="mb-4 p-4 rounded-md bg-amber-50 border border-amber-200">
+        <p class="text-sm text-amber-800">
+            You already have
+            {% for page in existing_profiles %}<a href="{% url 'creators:edit' slug=page.slug %}" class="underline font-medium">{{ page.display_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+            {% if form.only_groups %}This form is for a band or collective you run as well. If you do more than one kind of work, add it to your personal profile instead.{% endif %}
+        </p>
+    </div>
+    {% endif %}
 
     <div class="mb-8 p-4 rounded-md bg-blue-50 border border-blue-200">
         <p class="text-sm text-blue-800">
