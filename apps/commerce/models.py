@@ -353,14 +353,24 @@ class OrderItem(models.Model):
         return f"${self.line_total_cents / 100:.2f}"
 
 
+def _unshipped_sales(**seller):
+    return OrderItem.objects.filter(
+        is_fulfilled=False, order__status__in=Order.WAITING_TO_SHIP, **seller)
+
+
 def unshipped_sales_problem(user):
     """Someone who still owes a buyer a parcel can't delete their account yet."""
-    waiting = OrderItem.objects.filter(
-        creator__user=user, is_fulfilled=False,
-        order__status__in=Order.WAITING_TO_SHIP,
-    ).count()
-    if waiting:
+    if _unshipped_sales(creator__user=user).exists():
         return (
             "You have paid orders that haven't shipped. Ship them, or ask "
             "us to refund the buyers, then delete your account."
+        )
+
+
+def unshipped_page_sales_problem(page):
+    """The same for one page. Venues don't sell, so they have none."""
+    if isinstance(page, CreatorProfile) and _unshipped_sales(creator=page).exists():
+        return (
+            "This page has paid orders that haven't shipped. Ship them, or ask "
+            "us to refund the buyers, then delete the page."
         )

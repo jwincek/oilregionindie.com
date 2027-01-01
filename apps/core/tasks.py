@@ -166,11 +166,20 @@ def purge_user_history(user_pk):
 
     ModerationEvent is intentionally NOT touched: the safety record persists.
     """
+    return _purge_history(
+        _deleted_profiles(user_pk), user_pk, ("user", "reporter", "initiated_by", "history_user"))
+
+
+def purge_page_history(model, page_pk):
+    """The same for one deleted page. Call it after page.delete()."""
+    return _purge_history({model: {page_pk}})
+
+
+def _purge_history(gone, user_pk=None, user_fields=()):
+    """Delete history about the deleted profiles in `gone`, and about the user."""
     from django.apps import apps
     from django.db.models import Q
 
-    user_fields = ("user", "reporter", "initiated_by", "history_user")
-    gone = _deleted_profiles(user_pk)
     total = 0
     for model in apps.get_models():
         manager = getattr(model, "history", None)
@@ -180,6 +189,9 @@ def purge_user_history(user_pk):
         names = {f.name for f in hist_model._meta.fields}
         q = Q()
         matched = False
+        if gone.get(model):
+            q |= Q(**{f"{model._meta.pk.attname}__in": gone[model]})
+            matched = True
         for fname in user_fields:
             if fname in names:
                 q |= Q(**{f"{fname}_id": user_pk})

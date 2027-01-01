@@ -1,9 +1,10 @@
 """
-What has to be settled before an account is deleted: reasons it can't be
-deleted yet, and who takes over the pages that other people help run.
+What has to be settled before an account or a single page is deleted: reasons
+it can't be deleted yet, and who takes over the pages that other people help run.
 
-Apps register a check in AppConfig.ready(), so core can ask without importing
-them. A check takes the user and returns a sentence to show them, or None.
+Apps register checks in AppConfig.ready(), so core can ask without importing
+them. A check takes the user, or the page, and returns a sentence to show the
+owner, or None.
 """
 
 from dataclasses import dataclass
@@ -13,10 +14,20 @@ from django.dispatch import Signal
 from .profile_types import all_profile_types
 
 _checks = []
+_page_checks = []
 
 
 def register_deletion_check(check):
     _checks.append(check)
+
+
+def register_page_deletion_check(check):
+    _page_checks.append(check)
+
+
+def page_deletion_problem(page):
+    """The first reason not to delete this page now, or None."""
+    return next(filter(None, (check(page) for check in _page_checks)), None)
 
 
 def deletion_problem(user):

@@ -286,6 +286,17 @@ def notify_manager_invited(invitation, user):
     )
 
 
+def notify_page_deleted(name, managers):
+    """Tell the people who helped run a page that its owner deleted it."""
+    Notification.objects.bulk_create(
+        Notification(
+            recipient=manager,
+            notification_type=Notification.NotificationType.PROFILE_APPROVED,
+            message=f"{name}, a page you helped manage, was deleted by its owner.",
+        ) for manager in managers
+    )
+
+
 def notify_manager_change(page, recipient, actor, message):
     """An in-app note that somebody joined, left, or was removed from a page."""
     Notification.objects.create(

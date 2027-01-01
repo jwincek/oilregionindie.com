@@ -3,13 +3,16 @@ Emails and in-app notifications about bookings, events, and lineups.
 """
 
 from datetime import timedelta
+from functools import partial
 
 from django.conf import settings
 from django.core.mail import send_mail
-from django.db.models import Count
+from django.db import transaction
+from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.text import Truncator
 
 from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
@@ -337,3 +340,49 @@ def notify_admin_event_waiting(event):
         recipient_list=admin_emails,
         fail_silently=True,
     )
+
+
+def notify_bookings_lost(page):
+    """
+    Tell the other side of each open or agreed booking that this page is about
+    to be deleted. One note per page, however many bookings they have. An agreed
+    booking is also worth an email, because somebody may be expecting a show.
+    """
+    from .models import Event
+    bookings = page.booking_requests.filter(
+        Q(status="pending")
+        | Q(status="accepted", resulting_event=None)
+        | Q(status="accepted", resulting_event__in=Event.objects.filter(Event.not_over()))
+    ).select_related("creator__user", "venue__user")
+    others = {}
+    for booking in bookings:
+        other = booking.venue if booking.creator_id == page.pk else booking.creator
+        others[other] = others.get(other, False) or booking.status == "accepted"
+
+    site_name = settings.WAGTAIL_SITE_NAME
+    name = Truncator(page).chars(80)  # a notification holds 500 characters
+    for other, agreed in others.items():
+        theirs = Truncator(other).chars(80)
+        if agreed:
+            message = (
+                f"{name} is no longer on the hub, so its booking with {theirs} was removed here. "
+                f"If you agreed on a date, check with them directly that it still stands."
+            )
+        else:
+            message = f"{name} is no longer on the hub, so its booking request with {theirs} was removed."
+        people = {other.user, *other.managers.filter(is_active=True)} - {page.user, None}
+        for person in people:
+            Notification.objects.create(
+                recipient=person,
+                notification_type=Notification.NotificationType.BOOKING,
+                message=message,
+            )
+        if agreed and other.user in people and other.user.email:
+            transaction.on_commit(partial(
+                send_mail,
+                subject=f"[{site_name}] Your booking with {name}",
+                message=f"{message}\n\n{site_name}",
+                from_email=None,
+                recipient_list=[other.user.email],
+                fail_silently=True,
+            ))

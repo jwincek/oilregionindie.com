@@ -2,6 +2,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -371,6 +372,41 @@ def delete_account(request):
     purge_user_history(user_pk)
 
     return render(request, "core/account_deleted.html", {"handed_over": handed_over})
+
+
+@login_required
+def delete_page(request, profile_type, slug):
+    """Delete one of the user's own pages, after they type DELETE."""
+    from django.contrib import messages
+    from .account_deletion import page_deletion_problem
+    from .notifications import notify_page_deleted
+    from .tasks import purge_page_history
+
+    page = _get_profile_or_404(profile_type, slug)
+    if page.user_id != request.user.pk:
+        raise PermissionDenied
+
+    problem = page_deletion_problem(page)
+    wrong_word = False
+    if request.method == "POST" and not problem:
+        if request.POST.get("confirm", "").strip() == "DELETE":
+            name, model, pk = str(page), type(page), page.pk
+            managers = list(page.managers.filter(is_active=True))
+            with transaction.atomic():
+                page.delete()
+                purge_page_history(model, pk)
+                notify_page_deleted(name, managers)
+            messages.success(request, f"{name} was deleted.")
+            return redirect("preferences")
+        wrong_word = True
+
+    return render(request, "core/delete_page.html", {
+        "page": page,
+        "profile_type": profile_type,
+        "problem": problem,
+        "wrong_word": wrong_word,
+        "managers": page.managers.filter(is_active=True).select_related("profile"),
+    })
 
 
 # ---------------------------------------------------------------------------
