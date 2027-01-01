@@ -17,13 +17,15 @@ class ProfileType:
     model: type
     # The UserProfile many-to-many field that holds followed profiles.
     follow_field: str
+    # The model's field that holds the public name.
+    name_field: str
 
 
 _registry = {}
 
 
-def register_profile_type(key, model, follow_field):
-    _registry[key] = ProfileType(key, model, follow_field)
+def register_profile_type(key, model, follow_field, name_field):
+    _registry[key] = ProfileType(key, model, follow_field, name_field)
 
 
 def get_profile_type(key):

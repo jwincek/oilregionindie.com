@@ -9,7 +9,8 @@ from django.utils import timezone
 from apps.community.models import CommunityPost
 from apps.core.models import BlockedWord, Report
 from apps.core.throttle import time_to_wait
-from apps.creators.tests.helpers import make_user
+from apps.creators.tests.helpers import make_creator, make_user
+from apps.venues.tests.helpers import make_venue
 
 
 @override_settings(WAGTAIL_SITE_NAME="Example Hub")
@@ -37,18 +38,39 @@ class DisplayNameTest(TestCase):
 
     def test_names_that_are_refused(self):
         make_user(username="Bob")
+        make_user(username="dee@example.com")
         other = make_user(username="c1")
         other.profile.display_name = "Cleo"
         other.profile.save()
         BlockedWord.objects.create(word="badword")
         for name, reason in (
-            ("bob", "Someone else goes by"), ("cleo", "Someone else goes by"), ("C\u200bleo", "Someone else goes by"),
+            ("bob", "Someone else goes by"), ("cleo", "Someone else goes by"), ("C\u200bleo", "Someone else goes by"), ("Cleo.", "Someone else goes by"),
+            ("dee", "Someone else goes by"),
             ("example hub", "Someone else goes by"), ("ann@example.com", "email address"), ("\u200b", "at least one letter"),
             ("!!!", "at least one letter"), ("x" * 61, "at most 60"), ("Badword", "Badword"),
         ):
             with self.subTest(name=name):
                 self.assertContains(self.save(name), reason)
                 self.assertEqual(self.user.profile.display_name, "")
+
+    def test_a_public_page_keeps_its_name(self):
+        band = make_creator(display_name="The Example Band", publish_status="published")
+        make_venue(name="Example Hall", publish_status="published")
+        make_creator(display_name="Not Public Yet", publish_status="draft")
+        for name in ("the example band", "EXAMPLE HALL", "The Example-Band.", "ExampleHall!"):
+            self.assertContains(self.save(name), "already a creator or venue page with this name")
+            self.assertEqual(self.user.profile.display_name, "")
+        self.save("Not Public Yet")  # refusing it would give a draft away
+        self.assertEqual(self.user.profile.display_name, "Not Public Yet")
+        band.managers.add(self.user)
+        self.save("The Example Band")
+        self.assertEqual(self.user.profile.display_name, "The Example Band")
+
+    def test_people_who_run_a_page_can_use_its_name_even_if_another_has_it(self):
+        make_creator(user=self.user, display_name="Sam Example", publish_status="published")
+        make_creator(display_name="Sam Example", publish_status="published")
+        self.save("Sam Example")
+        self.assertEqual(self.user.profile.display_name, "Sam Example")
 
     def test_your_own_username_and_other_scripts_are_fine(self):
         for name in ("Ann_1987", "李小龍", "Zoë O'Neil", "DJ 🎸"):

@@ -12,5 +12,5 @@ class CreatorsConfig(AppConfig):
 
         register_profile_type(
             "creator", self.get_model("CreatorProfile"),
-            follow_field="followed_creators",
+            follow_field="followed_creators", name_field="display_name",
         )
