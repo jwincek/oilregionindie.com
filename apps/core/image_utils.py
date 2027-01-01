@@ -39,7 +39,8 @@ def limit_image_size():
     forms.ImageField.default_error_messages = {
         **forms.ImageField.default_error_messages,
         "invalid_image": (
-            "We couldn't open this picture. It may be damaged, not a picture, "
+            "We couldn't open this picture. If it's a HEIC photo from an iPhone, save it "
+            "as a JPEG first. Otherwise it may be damaged, not a picture, "
             f"or too large (over {MAX_MEGAPIXELS} megapixels)."
         ),
     }

@@ -50,7 +50,7 @@
     {% endif %}
 
     {% if rejected %}
-    <p class="text-sm text-red-700 mb-4" role="alert">Not an image, audio, or video file: {{ rejected|join:", " }}</p>
+    <p class="text-sm text-red-700 mb-4" role="alert">We can't use this kind of file: {{ rejected|join:", " }}. If it's a HEIC photo from an iPhone, save it as a JPEG first.</p>
     {% endif %}
     {% if too_large %}
     <p class="text-sm text-red-700 mb-4" role="alert">Too large a picture. Please make it smaller and try again: {{ too_large|join:", " }}</p>

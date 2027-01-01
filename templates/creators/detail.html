@@ -146,7 +146,7 @@
                     </video>
                     {% endif %}
                     {% if item.description %}
-                    <p class="text-sm text-ink-500 mt-2">{{ item.description }}</p>
+                    <p class="text-sm text-ink-500 mt-2">{{ item.description|urlize }}</p>
                     {% endif %}
                     {% endif %}
                     {% if user.is_authenticated and not can_edit %}

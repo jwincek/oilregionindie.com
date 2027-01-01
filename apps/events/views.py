@@ -305,15 +305,23 @@ def _say_if_waiting(request, event):
         )
 
 
-def _say_if_past(request, event):
-    """Past events are welcome, but a wrong year would hide a new one."""
+def _warn_about_dates(request, event):
+    """Any date is allowed, but a wrong year hides an event or lists it for years."""
+    def day(moment):
+        return date_format(timezone.localtime(moment), "F j, Y")
+
+    start, end = event.start_datetime, event.end_datetime
     if event.is_over:
-        day = date_format(timezone.localtime(event.start_datetime), "F j, Y")
-        messages.warning(
-            request,
-            f"This event's start date, {day}, has passed, so it won't be listed "
-            "with upcoming events. If that's a mistake, edit the event.",
-        )
+        warning = (
+            f"This event's start date, {day(start)}, has passed, so it won't be listed "
+            "with upcoming events.")
+    elif start > timezone.now() + timedelta(days=730):
+        warning = f"This event starts on {day(start)}, more than two years from now."
+    elif end and end - start > timedelta(days=366):
+        warning = f"This event runs for more than a year, and will be listed until {day(end)}."
+    else:
+        return
+    messages.warning(request, f"{warning} If that's a mistake, edit the event.")
 
 
 @login_required
@@ -336,7 +344,7 @@ def create(request):
             form.save_m2m()
             publication.announce(event)
             _say_if_waiting(request, event)
-            _say_if_past(request, event)
+            _warn_about_dates(request, event)
             return redirect("events:detail", slug=event.slug)
     else:
         # Smart defaults
@@ -377,7 +385,7 @@ def edit(request, slug):
             publication.announce(event)
             _say_if_waiting(request, event)
             if event.start_datetime != old_start:
-                _say_if_past(request, event)
+                _warn_about_dates(request, event)
             audience = {"followers": publication.was_public, "actor": request.user}
             # Tell followers of the organizing profiles when a show they
             # might attend gets cancelled or postponed (issue #20).
@@ -474,7 +482,7 @@ def duplicate(request, slug):
                     duplication.copy_lineup(event, source, request.user)
             publication.announce(event)
             _say_if_waiting(request, event)
-            _say_if_past(request, event)
+            _warn_about_dates(request, event)
             messages.success(request, f'"{event.title}" created.')
             return redirect("events:detail", slug=event.slug)
 
@@ -949,7 +957,7 @@ def create_from_booking(request, pk):
             publication.announce(event)
             notify_lineup_change(slot, "added", actor=request.user)
             _say_if_waiting(request, event)
-            _say_if_past(request, event)
+            _warn_about_dates(request, event)
 
             messages.success(request, f'Event "{event.title}" created from booking.')
             return redirect("events:detail", slug=event.slug)

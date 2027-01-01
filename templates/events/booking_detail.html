@@ -65,7 +65,7 @@
     <!-- Message -->
     <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
         <h2 class="text-sm font-semibold text-ink-700 mb-2">Message</h2>
-        <p class="text-sm text-ink-600 whitespace-pre-line">{{ booking.message }}</p>
+        <p class="text-sm text-ink-600 whitespace-pre-line">{{ booking.message|urlize }}</p>
     </div>
 
     <!-- Contact info (shown after acceptance) -->
@@ -118,7 +118,7 @@
     {% if booking.response_message %}
     <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
         <h2 class="text-sm font-semibold text-ink-700 mb-2">Response</h2>
-        <p class="text-sm text-ink-600 whitespace-pre-line">{{ booking.response_message }}</p>
+        <p class="text-sm text-ink-600 whitespace-pre-line">{{ booking.response_message|urlize }}</p>
     </div>
     {% endif %}
 

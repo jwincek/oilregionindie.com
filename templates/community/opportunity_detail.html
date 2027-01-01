@@ -31,7 +31,7 @@
             <div><dt class="text-ink-500">Last day to apply</dt><dd class="font-medium text-ink-800">{{ opportunity.deadline_text }}</dd></div>
         </dl>
 
-        <div class="mt-5 text-sm text-ink-700 whitespace-pre-line break-words">{{ opportunity.description }}</div>
+        <div class="mt-5 text-sm text-ink-700 whitespace-pre-line break-words">{{ opportunity.description|urlize }}</div>
 
         <div class="mt-6">
             {% if opportunity.is_closed %}

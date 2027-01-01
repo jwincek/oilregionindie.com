@@ -25,6 +25,24 @@
   }
 }
 
+/* A long web address or title must wrap, not make the page wider than a phone. */
+@layer base {
+  body {
+    overflow-wrap: break-word;
+  }
+  input[type="file"] {
+    max-width: 100%;
+  }
+  /* Web addresses that |urlize found in members' text */
+  main a[rel="nofollow"] {
+    color: rgb(var(--color-brand-700));
+    text-decoration: underline;
+  }
+  .prose, .whitespace-pre-line, main h1, main h2, main h3, main p {
+    overflow-wrap: anywhere;
+  }
+}
+
 /* iPhones zoom the page when a field with smaller text is tapped. */
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']), select, textarea {

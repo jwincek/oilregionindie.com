@@ -19,7 +19,7 @@ from apps.core.notifications import notify_admin_profile_submitted
 from apps.core.paging import paginate
 from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
-from apps.core.search import search_or_contains
+from apps.core.search import search_or_contains, with_labels
 
 from .embeds import clean_embed, fetch_embed, render_media_embed
 from .forms import CreatorProfileForm, CreatorSocialLinkForm, MediaItemForm
@@ -69,10 +69,11 @@ def directory(request):
 
     query = request.GET.get("q")
     if query:
-        creators = search_or_contains(
+        found = search_or_contains(
             creators, query,
             Q(display_name__icontains=query) | text_contains("bio", query)
             | Q(location__icontains=query) | Q(home_region__icontains=query))
+        creators = with_labels(creators, query, found, CreatorProfile.SEARCH_LABELS)
 
     # Decorated option lists for the dropdowns: include count, drop zeros
     # except for the currently-selected value.

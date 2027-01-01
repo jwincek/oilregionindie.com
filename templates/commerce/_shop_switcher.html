@@ -3,7 +3,7 @@
 <nav aria-label="Your shops" class="flex flex-wrap gap-2 mb-6 text-sm">
     {% for page in own_creators %}
     <a href="{% url url_name slug=page.slug %}"{% if page == profile %} aria-current="page"{% endif %}
-       class="px-3 py-1.5 rounded-md border {% if page == profile %}border-brand-500 text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">{{ page.display_name }}</a>
+       class="max-w-full px-3 py-1.5 rounded-md border {% if page == profile %}border-brand-500 text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">{{ page.display_name }}</a>
     {% endfor %}
 </nav>
 {% endif %}
