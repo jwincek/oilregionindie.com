@@ -10,7 +10,7 @@ from .models import Product, ProductGroup, ProductImage
 
 
 class ProductForm(BlockedWordsMixin, forms.ModelForm):
-    no_blocked_words = ("title",)
+    no_blocked_words = ("title", "shipping_note")
 
     price_dollars = forms.DecimalField(
         max_digits=7,

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability
+from .rich_text import check_length
 
 
 class TurnstileSignupForm(SignupForm):
@@ -58,7 +59,8 @@ class TurnstileSignupForm(SignupForm):
 
 class BlockedWordsMixin:
     """
-    Refuses blocked words in the plain text fields named in no_blocked_words.
+    Refuses blocked words, and far too much text, in the plain text fields named
+    in no_blocked_words.
     List it before the form class. Rich text needs clean_html() as well, so
     those fields have their own clean_* methods.
     """
@@ -68,6 +70,11 @@ class BlockedWordsMixin:
     def clean(self):
         cleaned = super().clean()
         for name in self.no_blocked_words:
+            try:
+                check_length(self.cleaned_data.get(name))
+            except forms.ValidationError as error:
+                self.add_error(name, error)
+                continue
             if BlockedWord.check_content(self.cleaned_data.get(name)):
                 self.add_error(
                     name,

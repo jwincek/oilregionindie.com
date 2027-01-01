@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.core.models import BlockedWord
+from apps.core.rich_text import check_length
 
 from .models import CommunityPost
 
@@ -33,6 +34,7 @@ class CommunityPostForm(forms.ModelForm):
 
     def clean_body(self):
         body = self.cleaned_data.get("body", "")
+        check_length(body)
         blocked = BlockedWord.check_content(body)
         if blocked:
             raise forms.ValidationError(
@@ -55,6 +57,7 @@ class ReplyForm(forms.ModelForm):
 
     def clean_body(self):
         body = self.cleaned_data.get("body", "")
+        check_length(body)
         blocked = BlockedWord.check_content(body)
         if blocked:
             raise forms.ValidationError(

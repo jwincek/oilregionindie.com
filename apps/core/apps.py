@@ -10,6 +10,7 @@ class CoreConfig(AppConfig):
         import apps.core.signals  # noqa: F401
         import apps.core.checks  # noqa: F401
 
-        from . import leftovers
+        from . import image_utils, leftovers
 
         leftovers.connect()
+        image_utils.limit_image_size()

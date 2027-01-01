@@ -8,9 +8,18 @@ include where it was taken.
 import io
 import logging
 
-from PIL import Image, ImageOps
+from django.core.exceptions import ValidationError
+from PIL import ExifTags, Image, ImageOps
 
 logger = logging.getLogger(__name__)
+
+# A small file can hold an enormous picture, and opening one fills the server's
+# memory. Pillow refuses to open anything over twice its MAX_IMAGE_PIXELS.
+MAX_MEGAPIXELS = 64
+TOO_LARGE = (
+    f"This picture is too large (over {MAX_MEGAPIXELS} megapixels). "
+    "Please make it smaller and try again."
+)
 
 # Maximum dimensions for different image types
 MAX_PROFILE_SIZE = (800, 800)
@@ -20,6 +29,35 @@ MAX_MEDIA_SIZE = (1920, 1080)
 MAX_POSTER_SIZE = (1600, 2000)
 
 JPEG_QUALITY = 85
+
+
+def limit_image_size():
+    """Apply MAX_MEGAPIXELS everywhere. Called once, at startup."""
+    from django import forms
+
+    Image.MAX_IMAGE_PIXELS = MAX_MEGAPIXELS * 1_000_000 // 2
+    forms.ImageField.default_error_messages = {
+        **forms.ImageField.default_error_messages,
+        "invalid_image": (
+            "We couldn't open this picture. It may be damaged, not a picture, "
+            f"or too large (over {MAX_MEGAPIXELS} megapixels)."
+        ),
+    }
+
+
+def check_image_size(file):
+    """
+    Refuse an enormous picture in a plain file field. Image fields don't need
+    this: Django opens those itself.
+    """
+    try:
+        Image.open(file)  # reads only the size, not the picture
+    except Image.DecompressionBombError:
+        raise ValidationError(TOO_LARGE)
+    except Exception:
+        pass  # not something Pillow reads, so it is never opened
+    finally:
+        file.seek(0)
 
 
 def _needs_rewrite(img):
@@ -59,17 +97,20 @@ def _optimize(image_field, max_size, quality):
     is_new = not getattr(image_field, "_committed", True)
     rewrite = is_new and _needs_rewrite(img)
 
-    # Phones store photos sideways with a note saying which way is up. Turn the
-    # picture itself, because the note is lost when it's saved again.
-    source_info = img.info
-    img = ImageOps.exif_transpose(img)
-    original_size = img.size
+    # Phones store photos sideways with a note saying which way is up.
+    source_info = dict(img.info)
+    sideways = img.getexif().get(ExifTags.Base.Orientation, 1) >= 5
+    original_size = img.size[::-1] if sideways else img.size
     too_big = original_size[0] > max_size[0] or original_size[1] > max_size[1]
     if not too_big and not rewrite:
         return False
 
-    # Resize maintaining aspect ratio (does nothing if it already fits)
-    img.thumbnail(max_size, Image.LANCZOS)
+    # Resize maintaining aspect ratio (does nothing if it already fits). Doing
+    # this first lets Pillow read a large JPEG at a smaller size, which saves
+    # a lot of memory. Then turn the picture itself, because the note about
+    # which way is up is lost when it's saved again.
+    img.thumbnail(max_size[::-1] if sideways else max_size, Image.LANCZOS)
+    ImageOps.exif_transpose(img, in_place=True)
 
     # Save back to the field
     buffer = io.BytesIO()

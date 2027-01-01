@@ -73,12 +73,14 @@
          can append a content hash for cache busting in production. -->
     <link rel="stylesheet" href="{% theme_static active_theme %}">
 
-    <!-- HTMX -->
-    <script src="{% static 'vendor/htmx-2.0.4/htmx.min.js' %}"></script>
+    <!-- HTMX. Going back reloads the page: HTMX's saved copy of it would hold the
+         dropdown options Alpine.js had already added, so each appeared twice. -->
+    <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
+    <script src="{% static 'vendor/htmx-2.0.11/htmx.min.js' %}"></script>
 
     <!-- Alpine.js (searchable-select must load before Alpine) -->
     <script src="{% static 'js/searchable-select.js' %}"></script>
-    <script defer src="{% static 'vendor/alpinejs-3.14.8/alpine.min.js' %}"></script>
+    <script defer src="{% static 'vendor/alpinejs-3.17.6/alpine.min.js' %}"></script>
 
     {% block extra_head %}{% endblock %}
     {% block structured_data %}{% endblock %}

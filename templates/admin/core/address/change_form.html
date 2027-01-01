@@ -86,8 +86,11 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!d.results || !d.results.length) { results.innerHTML = "<li>No matches.</li>"; return; }
         d.results.forEach(function (c) {
           var li = document.createElement("li");
-          li.innerHTML = '<span class="cp-kind">' + (c.kind || "") + "</span>" +
-                         (c.label || "").replace(/</g, "&lt;");
+          // The text comes from another service, so never treat it as HTML.
+          var kind = document.createElement("span");
+          kind.className = "cp-kind";
+          kind.textContent = c.kind || "";
+          li.append(kind, c.label || "");
           li.addEventListener("click", function () {
             userPlace(c.lat, c.lon, true);
             results.innerHTML = "";
