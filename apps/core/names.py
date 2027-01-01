@@ -13,6 +13,7 @@ import unicodedata
 from django.conf import settings
 
 from .profile_types import all_profile_types
+from .site_url import site_url
 
 # Characters that show nothing, or that make the text after them run backwards.
 # Joiners (200C, 200D) stay: some languages and many emoji need them.
@@ -79,7 +80,8 @@ def pages_named(name, statuses=("published",), kinds=None):
 def problem_with(name, user=None):
     """
     Why this can't be a member's public name, or "". ``user`` is the member, or
-    None for somebody signing up with it as a username.
+    None for somebody signing up with it as a username. A username can match a
+    page, because that may be the band coming to claim it: see report_page_name().
     """
     from .models import UserProfile
 
@@ -95,13 +97,31 @@ def problem_with(name, user=None):
         for display_name, username in members.values_list("display_name", "user__username").iterator()
     ):
         return "Someone else goes by this name. Please add something to tell you apart."
-    pages = pages_named(shown)
-    if pages and not (user and any(page.can_be_edited_by(user) for page in pages)):
-        if user:
-            return (
-                "There's already a creator or venue page with this name. If it's yours, use the account that runs it, "
-                "or open the page and ask to claim it. If not, please add something to tell you apart.")
+    pages = pages_named(shown) if user else []
+    if pages and not any(page.can_be_edited_by(user) for page in pages):
         return (
-            "There's already a creator or venue page with this name. Please choose another username. "
-            "If the page is yours, you can ask to claim it once you've joined.")
+            "There's already a creator or venue page with this name. If it's yours, use the account that runs it, "
+            "or open the page and ask to claim it. If not, please add something to tell you apart.")
     return ""
+
+
+def report_page_name(user):
+    """Tell the admins about a new member whose username is the name of a public page."""
+    from .word_filter import report_to_admins
+
+    pages = pages_named(user.username.split("@")[0])
+    if not pages:
+        return
+    found = "\n".join(
+        f"- {page} ({'run by another account' if page.user_id else 'not claimed yet'}): {site_url(page.get_absolute_url())}"
+        for page in pages
+    )
+    report_to_admins(
+        "user", user.pk, pages[0].get_absolute_url(),
+        reason=f"[SAME NAME AS A PAGE] New username: {user.username}\n\n{found}",
+        message=(
+            f"Somebody joined with the username {user.username}, which is the name of a public page:\n{found}\n\n"
+            "They may be part of it. A page that isn't claimed yet has a link to ask for it. "
+            "If they're pretending, suspend the account."
+        ),
+    )

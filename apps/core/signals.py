@@ -5,6 +5,7 @@ from django.dispatch import receiver
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import BlockedWord, UserProfile
+from .names import report_page_name
 from .word_filter import ask_for_review
 
 # Session key: the page somebody was on when they decided to sign up.
@@ -34,3 +35,4 @@ def check_new_username(sender, user, **kwargs):
     """Refused words never get this far (see AccountAdapter). Others need a look."""
     if found := BlockedWord.find_in(user.username):
         ask_for_review("user", user.pk, "", {word.word for word, part in found}, f"New username: {user.username}")
+    report_page_name(user)
