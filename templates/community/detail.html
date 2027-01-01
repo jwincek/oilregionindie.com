@@ -97,9 +97,10 @@
             {% if reply_form.body.errors %}
             <p class="text-xs text-red-700">{{ reply_form.body.errors.0 }}</p>
             {% endif %}
-            <div class="flex justify-end">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                {% include "includes/_posting_as.html" %}
                 <button type="submit"
-                        class="bg-ink-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
+                        class="ml-auto bg-ink-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
                     Reply
                 </button>
             </div>

@@ -1,13 +1,15 @@
 import re
+import unicodedata
 
 import httpx
 from allauth.account.forms import SignupForm
 from django import forms
 from django.conf import settings
+from django.db.models import Q
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import word_filter
-from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability
+from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability, UserProfile
 from .rich_text import MAX_TEXT, RichTextarea, check_length, clean_html, plain_text
 
 
@@ -105,6 +107,42 @@ class BlockedWordsMixin:
         if is_rich:  # as readers see it, and as written, for the links
             text = f"{plain_text(text)}\n{text}"
         return BlockedWord.find_in(text, words)
+
+
+class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
+    no_blocked_words = ("display_name",)
+
+    display_name = forms.CharField(
+        label="Display name", max_length=60, required=False,
+        widget=forms.TextInput(attrs={"class": "form-input", "autocomplete": "nickname"}),
+    )
+
+    class Meta:
+        model = UserProfile
+        fields = ["display_name", "email_digest", "shows_mature"]
+
+    def clean_display_name(self):
+        # Invisible characters could make two names look the same.
+        name = unicodedata.normalize("NFC", self.cleaned_data["display_name"])
+        name = "".join(c for c in name if unicodedata.category(c) not in ("Cf", "Cc", "Co", "Cn"))
+        name = " ".join(name.split())
+        if not name:
+            if self.cleaned_data["display_name"]:
+                raise forms.ValidationError("Use at least one letter or number.")
+            return ""
+        if name == self.initial.get("display_name"):
+            return name
+        if not any(c.isalnum() for c in name):
+            raise forms.ValidationError("Use at least one letter or number.")
+        if re.search(r"\S@\S+\.\S", name):
+            raise forms.ValidationError("This name is public, so please don't use an email address.")
+        others = UserProfile.objects.exclude(pk=self.instance.pk)
+        if name.casefold() == settings.WAGTAIL_SITE_NAME.casefold() or others.filter(
+            Q(display_name__iexact=name) | Q(user__username__iexact=name)
+        ).exists():
+            raise forms.ValidationError(
+                "Someone else goes by this name. Please add something to tell you apart.")
+        return name
 
 
 class ManagerInviteForm(forms.Form):

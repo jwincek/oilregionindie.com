@@ -114,6 +114,8 @@ def _describe(saved):
         return "reply" if saved.parent_id else "post", saved.pk, url
     if kind in CONTENT_TYPES:
         return CONTENT_TYPES[kind], saved.pk, url
+    if kind == "userprofile":
+        return "user", saved.user_id, ""
     about = page or saved
     return CONTENT_TYPES.get(about._meta.model_name, "profile"), about.pk, url
 
