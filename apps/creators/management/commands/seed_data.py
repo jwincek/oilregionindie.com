@@ -1031,6 +1031,8 @@ class Command(BaseCommand):
                     "<p>If you think we got it wrong, email <a "
                     'href="mailto:feedback@oilregionindie.com">feedback@oilregionindie.com</a> and tell us why. Where we '
                     "can, someone who wasn't involved in the first decision will look at it again.</p>"
+                    "<p>We may report suspected crimes to the police. If the law requires it, or the police or a court "
+                    "ask, we may suspend an account and keep what's in it, even if its owner asks us to delete it.</p>"
                 )),
                 ("heading", "Platform Availability"),
                 ("paragraph", (
@@ -1135,7 +1137,9 @@ class Command(BaseCommand):
                     "leave names, email addresses and form contents out of error reports where we can.</li>"
                     "</ul>"
                     "<p>We may also disclose information if the law requires it, or where necessary to protect someone's "
-                    "safety.</p>"
+                    "safety. The law requires us to report apparent child sexual exploitation to the National Center for "
+                    "Missing and Exploited Children, which passes reports to the police. A report can include the content, "
+                    "the account's details and IP addresses.</p>"
                 )),
                 ("heading", "How Long We Keep It"),
                 ("paragraph", (
@@ -1156,6 +1160,9 @@ class Command(BaseCommand):
                     "an account is deleted. It holds usernames and may quote a report. We use it only to keep the "
                     "community safe.</li>"
                     "<li><b>View counts:</b> kept as long-term statistics.</li>"
+                    "<li><b>Legal holds:</b> if the law, the police or a court require us to keep an account's "
+                    "information, we keep it until that ends. Until then, the clean-up of edit history, notifications, "
+                    "feedback and reports stops for everyone, so those may be kept longer than it says here.</li>"
                     "<li><b>Backups:</b> deleted data stays in our backups until they are replaced.</li>"
                     "</ul>"
                 )),
@@ -1182,7 +1189,8 @@ class Command(BaseCommand):
                     "and edit history are erased in the same way. Events at a deleted venue keep its name.</p>"
                     "<p>If other people help manage one of your pages, you choose whether to hand it to one of them or "
                     "delete it. A page you hand over keeps its content, events, and booking requests.</p>"
-                    "<p>Some things remain: purchase records, the safety log, and backups, as described above.</p>"
+                    "<p>Some things remain: purchase records, the safety log, and backups, as described above. An "
+                    "account on a legal hold can't be deleted until the hold ends.</p>"
                 )),
                 ("heading", "Children"),
                 ("paragraph", (

@@ -1,5 +1,6 @@
 import decimal
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -277,7 +278,12 @@ class PublishableProfile(models.Model):
         """
         if not user or not user.is_authenticated:
             return False
-        return user == self.user or self.managers.filter(pk=user.pk).exists()
+        if user == self.user:  # can't sign in while on legal hold
+            return True
+        return (
+            self.managers.filter(pk=user.pk).exists()
+            and not LegalHold.objects.filter(user_id=self.user_id).exists()
+        )
 
     def profile_in_the_way(self, user):
         """The profile that stops this user from owning this one, or None."""
@@ -609,6 +615,9 @@ class ModerationEvent(models.Model):
         PROFILE_SUPPRESSED = "profile_suppressed", "Profile suppressed"
         ACCOUNT_SUSPENDED = "account_suspended", "Account suspended"
         ACCOUNT_RESTORED = "account_restored", "Suspension lifted"
+        HOLD_PLACED = "hold_placed", "Legal hold placed"
+        HOLD_RELEASED = "hold_released", "Legal hold released"
+        FILE_SECURED = "file_secured", "File moved to private storage"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event_type = models.CharField(max_length=32, choices=EventType.choices)
@@ -640,6 +649,48 @@ class ModerationEvent(models.Model):
             event_type=event_type, actor=actor_obj,
             target=str(target)[:255], detail=detail,
         )
+
+
+# ---------------------------------------------------------------------------
+# Legal holds
+# ---------------------------------------------------------------------------
+
+
+def _a_year_from_now():
+    return timezone.localdate() + timedelta(days=365)
+
+
+class LegalHold(models.Model):
+    """
+    An account whose content must be kept, for the police or a court. It exists
+    for as long as the hold does. Use place_hold() and release_hold() in
+    apps/core/legal_holds.py, which also suspend the account and keep a record.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,  # so nothing can delete the account
+        related_name="legal_hold",
+        help_text="They won't be able to sign in, and what they posted will be hidden.",
+    )
+    reason = models.TextField(
+        help_text="Such as a report number, or who asked and when. Don't describe or paste the content.",
+    )
+    review_on = models.DateField(
+        "review on", default=_a_year_from_now,
+        help_text="From this day, the admins get a weekly email until the hold is released or the date is changed.",
+    )
+    placed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, editable=False, related_name="legal_holds_placed",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["review_on"]
+
+    def __str__(self):
+        return f"Legal hold on {self.user.get_username()}"
 
 
 # ---------------------------------------------------------------------------
