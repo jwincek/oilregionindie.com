@@ -8,6 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.core.theming import invalidate_active_theme_cache
 from apps.creators.tests.helpers import make_creator, make_user
 from apps.events.models import Event, EventRSVP
 from apps.events.periods import happening_in
@@ -98,6 +99,7 @@ class MyPlansTest(TestCase):
             self.client.get(path)
         for _ in range(2):
             for path in ("/my-plans/", "/my-plans/following/"):
+                invalidate_active_theme_cache()  # it would expire partway through a slow run
                 with CaptureQueriesContext(connection) as captured:
                     self.client.get(path)
                 counts.append(len(captured))
