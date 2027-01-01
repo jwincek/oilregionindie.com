@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.urls import reverse
 
+from .models import BlockedWord
 from .request_ip import client_ip
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,11 @@ class AccountAdapter(DefaultAccountAdapter):
         REMOTE_ADDR, which behind nginx is the same address for everyone.
         """
         return client_ip(request)
+
+    def clean_username(self, username, shallow=False):
+        username = super().clean_username(username, shallow)
+        BlockedWord.refuse(BlockedWord.find_in(username))
+        return username
 
     def get_password_change_redirect_url(self, request):
         return reverse("preferences")

@@ -1106,6 +1106,9 @@ class Command(BaseCommand):
                     "<p>To run the hub: show your profile in the directory, send the emails and notifications you've "
                     "chosen, connect creators and venues, complete purchases, and keep people and accounts safe. We "
                     "don't sell your data.</p>"
+                    "<p>We check what you write against a list of words. Some can't be posted. Others can, but we get "
+                    "a copy of the text so a person can look at it. We never get copies of booking messages this "
+                    "way.</p>"
                 )),
                 ("heading", "Who Else Receives It"),
                 ("paragraph", (

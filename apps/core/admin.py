@@ -1,10 +1,15 @@
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
+from django.urls import path
 from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import Truncator
 from simple_history.admin import SimpleHistoryAdmin
 
+from .forms import BlockedWordToolsForm
 from .models import (
     Address, AvailabilityType, BlockedWord, Feedback, FeedbackTag,
     ModerationEvent, Notification, ProfileAvailability, ProfileChange, Report,
@@ -289,9 +294,31 @@ class ProfileChangeAdmin(admin.ModelAdmin):
 
 @admin.register(BlockedWord)
 class BlockedWordAdmin(admin.ModelAdmin):
-    list_display = ["word", "is_active", "created_at"]
-    list_filter = ["is_active"]
+    list_display = ["word", "action", "is_active", "created_at"]
+    list_editable = ["action", "is_active"]
+    list_filter = ["action", "is_active"]
     search_fields = ["word"]
+
+    def get_urls(self):
+        tools = path("tools/", self.admin_site.admin_view(self.tools), name="core_blockedword_tools")
+        return [tools, *super().get_urls()]
+
+    def tools(self, request):
+        """Try some text against the list, or add many words at once."""
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+        form = BlockedWordToolsForm(request.POST or None)
+        results = None
+        if request.method == "POST" and form.is_valid():
+            if "add" in request.POST:
+                added, skipped = form.add()
+                self.message_user(request, f"Added {added} word(s). Skipped {skipped} already on the list.")
+                return redirect("admin:core_blockedword_changelist")
+            results = form.try_out()
+        return TemplateResponse(request, "admin/core/blockedword/tools.html", {
+            **self.admin_site.each_context(request),
+            "title": "Try out or add blocked words", "opts": self.opts, "form": form, "results": results,
+        })
 
 
 @admin.register(Notification)

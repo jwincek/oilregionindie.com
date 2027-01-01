@@ -230,6 +230,7 @@ class BookingRequestForm(BlockedWordsMixin, forms.ModelForm):
     """Form for creating a new booking request."""
 
     no_blocked_words = ("preferred_dates", "message")
+    private_text = True
 
     class Meta:
         model = BookingRequest
@@ -255,6 +256,7 @@ class BookingResponseForm(BlockedWordsMixin, forms.Form):
     """Form for responding to a booking request (accept or decline)."""
 
     no_blocked_words = ("response_message",)
+    private_text = True
 
     # Sent by the Accept and Decline buttons. Don't render this field too: a
     # blank hidden input would override whichever button was pressed.
@@ -360,6 +362,7 @@ class EventSlotForm(BlockedWordsMixin, forms.ModelForm):
 
 class BookingFeedbackForm(BlockedWordsMixin, forms.ModelForm):
     no_blocked_words = ("body",)
+    private_text = True
 
     class Meta:
         model = BookingFeedback

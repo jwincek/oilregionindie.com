@@ -1,13 +1,14 @@
 import decimal
-import re
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
 
+from . import word_filter
 from .slugs import unique_slug
 
 
@@ -641,9 +642,20 @@ class ModerationEvent(models.Model):
 
 
 class BlockedWord(models.Model):
-    """Words or phrases that are blocked from community posts."""
+    """A word or phrase that members can't post, or that the admins want to check."""
 
-    word = models.CharField(max_length=100, unique=True)
+    class Action(models.TextChoices):
+        REFUSE = "refuse", "Refuse it"
+        REVIEW = "review", "Allow it, and tell the admins"
+
+    word = models.CharField(
+        max_length=100, unique=True,
+        help_text="Plurals, stretched letters, and look-alike characters are found too.",
+    )
+    action = models.CharField(
+        "when somebody writes it", max_length=10, choices=Action.choices, default=Action.REFUSE,
+        help_text="Private booking messages are never sent to the admins.",
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -653,37 +665,37 @@ class BlockedWord(models.Model):
     def __str__(self):
         return self.word
 
-    # Fold common leetspeak / symbol substitutions to letters before matching,
-    # so "m0lly" and "m@lly" normalize to the real word.
-    _LEET = str.maketrans({
-        "0": "o", "1": "i", "3": "e", "4": "a", "5": "s",
-        "7": "t", "@": "a", "$": "s", "!": "i",
-    })
+    def clean(self):
+        if self.word and not word_filter.usable(self.word):
+            raise ValidationError({"word": "Use at least two letters or numbers."})
+
+    @classmethod
+    def active(cls):
+        return list(cls.objects.filter(is_active=True))
+
+    @classmethod
+    def find_in(cls, text, words=None):
+        """[(word, the matching part of the text)]. Pass ``words`` to check several texts."""
+        if not text:
+            return []
+        text = word_filter.simplify(text)
+        found = ((word, word_filter.find(text, word.word)) for word in (cls.active() if words is None else words))
+        return [(word, part) for word, part in found if part]
 
     @classmethod
     def check_content(cls, text):
-        """
-        Return the blocked words present in ``text``. Matching folds
-        leetspeak, tolerates separator-gap evasions ("m o l l y",
-        "m.o.l.l.y"), and anchors on word boundaries so it does not fire on
-        innocent substrings — the Scunthorpe problem, where "class" must not
-        match a blocked "ass". Still a speed bump, not a guarantee: the real
-        backstop is report -> takedown.
-        """
-        if not text:
-            return []
-        normalized = text.lower().translate(cls._LEET)
-        found = []
-        for word in cls.objects.filter(is_active=True).values_list("word", flat=True):
-            chars = [c for c in word.lower().translate(cls._LEET) if c.isalnum()]
-            if not chars:
-                continue
-            # Allow optional separators between each character; require a word
-            # boundary on both ends.
-            pattern = r"\b" + r"[\W_]*".join(re.escape(c) for c in chars) + r"\b"
-            if re.search(pattern, normalized):
-                found.append(word)
-        return found
+        """The words found in ``text``, whatever should happen to them."""
+        return [word.word for word, part in cls.find_in(text)]
+
+    @classmethod
+    def refuse(cls, found):
+        """Raise a form error that names the refused words, if there are any."""
+        parts = dict.fromkeys(part for word, part in found if word.action == cls.Action.REFUSE)
+        if parts:
+            named = ", ".join(f'"{part}"' for part in parts)
+            raise ValidationError(
+                f"This field contains content that isn't allowed: {named}. "
+                "Please review our Code of Conduct.")
 
 
 # ---------------------------------------------------------------------------

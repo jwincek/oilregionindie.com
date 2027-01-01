@@ -1,0 +1,33 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+    <a href="{% url 'admin:core_blockedword_changelist' %}">Blocked words</a> &rsaquo; {{ title }}
+</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+    {% if results is not None %}
+    <div role="status" class="module">
+        <h2>{% if results %}Found in your text{% else %}Nothing found. This text would be posted.{% endif %}</h2>
+        {% if results %}
+        <ul>
+            {% for word, part in results %}
+            <li><strong>{{ part }}</strong> matches "{{ word.word }}": {{ word.get_action_display }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <div class="submit-row">
+            <input type="submit" name="try" value="Try the text">
+            <input type="submit" name="add" value="Add the words">
+        </div>
+    </form>
+</div>
+{% endblock %}

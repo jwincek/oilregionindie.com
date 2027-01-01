@@ -78,6 +78,10 @@ class CommunityPost(index.Indexed, models.Model):
     class Meta:
         ordering = ["-is_pinned", "-created_at"]
 
+    def get_absolute_url(self):
+        """A reply is shown on the page of the post it answers."""
+        return reverse("community:detail", args=[self.parent_id or self.pk])
+
     @classmethod
     def get_indexed_objects(cls):
         # Replies have no page of their own, so search doesn't list them.
