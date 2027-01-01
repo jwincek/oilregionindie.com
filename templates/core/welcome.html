@@ -19,6 +19,19 @@
     {% include "includes/_my_invitations.html" %}
 
     <div class="space-y-4">
+        <!-- Fans -->
+        <div class="bg-white rounded-lg shadow-sm border border-ink-100 p-6">
+            <h2 class="font-semibold text-ink-800">Find something to do</h2>
+            <p class="text-sm text-ink-500 mt-1">
+                Choose "Going" on an event to keep it in My Plans and hear if it changes. Follow creators and venues to see their events there too.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-3 text-sm">
+                <a href="{% url 'events:listing' %}" class="bg-ink-800 text-white px-4 py-2 rounded-md font-medium hover:bg-ink-700 transition">See upcoming events</a>
+                <a href="{% url 'creators:directory' %}" class="text-ink-700 border border-ink-200 px-4 py-2 rounded-md hover:text-brand-600 transition">Creators</a>
+                <a href="{% url 'venues:directory' %}" class="text-ink-700 border border-ink-200 px-4 py-2 rounded-md hover:text-brand-600 transition">Venues</a>
+            </div>
+        </div>
+
         <!-- Creator profile -->
         <a href="{% url 'creators:setup' %}"
            class="block bg-white rounded-lg shadow-sm border border-ink-100 p-6 hover:shadow-md hover:border-brand-200 transition">
@@ -34,15 +47,6 @@
             <h2 class="font-semibold text-ink-800">Register a venue</h2>
             <p class="text-sm text-ink-500 mt-1">
                 For bars, galleries, cafes, and community spaces that host events or display work. List your space and connect with creators.
-            </p>
-        </a>
-
-        <!-- Just browse -->
-        <a href="{% url 'creators:directory' %}"
-           class="block bg-white rounded-lg shadow-sm border border-ink-100 p-6 hover:shadow-md hover:border-brand-200 transition">
-            <h2 class="font-semibold text-ink-800">Just browse for now</h2>
-            <p class="text-sm text-ink-500 mt-1">
-                Explore the creator and venue directories. You can always set up a profile later.
             </p>
         </a>
     </div>

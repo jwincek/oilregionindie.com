@@ -1,0 +1,55 @@
+{% load demo_tags %}
+{# One event in a list. Pass rsvp_label to show what the viewer said about it. #}
+<a href="{{ event.get_absolute_url }}"
+   class="block bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
+    <div class="md:flex">
+        {% if event.poster_image %}
+        <div class="md:w-48 h-32 md:h-auto overflow-hidden flex-shrink-0">
+            <img src="{{ event.poster_image.url }}" alt="" class="w-full h-full object-cover">
+        </div>
+        {% endif %}
+        <div class="p-4 flex-1">
+            <div class="flex items-start justify-between">
+                <div>
+                    <h2 class="font-semibold text-ink-800 text-lg">
+                        {{ event.title }}
+                        {% if event|is_demo %}{% demo_badge %}{% endif %}
+                    </h2>
+                    <span class="inline-block bg-ink-100 text-ink-600 text-xs font-medium px-2 py-0.5 rounded mt-1">
+                        {{ event.get_event_type_display }}
+                    </span>
+                    {% include "events/_ages.html" %}
+                    {% if event.series %}
+                    <span class="inline-block bg-brand-100 text-brand-700 text-xs font-medium px-2 py-0.5 rounded mt-1">
+                        {{ event.series.title }}
+                    </span>
+                    {% endif %}
+                </div>
+                <span class="text-brand-600 font-semibold text-sm whitespace-nowrap ml-4">
+                    {{ event.ticket_price_display }}
+                </span>
+            </div>
+            <div class="mt-3 flex flex-wrap gap-4 text-sm text-ink-500">
+                {% if rsvp_label %}<span class="bg-brand-100 text-brand-700 text-xs font-medium px-1.5 py-0.5 rounded">{{ rsvp_label }}</span>{% endif %}
+                {% include "events/_on_now.html" %}
+                <span>{{ event.start_datetime|date:"l, M d, Y" }}</span>
+                <span>{{ event.start_datetime|date:"g:i A" }}</span>
+                {% if event.venue %}
+                <span>{{ event.venue.name }}, {{ event.venue.city }}</span>
+                {% elif event.location_name %}
+                <span>{{ event.location_name }}</span>
+                {% elif event.is_virtual %}
+                <span>Virtual Event</span>
+                {% endif %}
+                {% if event.status == "cancelled" %}
+                <span class="bg-red-100 text-red-700 text-xs font-medium px-1.5 py-0.5 rounded">Cancelled</span>
+                {% elif event.status == "postponed" %}
+                <span class="bg-amber-100 text-amber-700 text-xs font-medium px-1.5 py-0.5 rounded">Postponed</span>
+                {% endif %}
+                {% if event.previous_location %}
+                <span class="bg-blue-100 text-blue-700 text-xs font-medium px-1.5 py-0.5 rounded">New location</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</a>

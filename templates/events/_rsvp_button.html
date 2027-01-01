@@ -23,4 +23,5 @@
         &middot;
         <span class="font-medium text-ink-700">{{ interested_count }}</span> interested
     </p>
+    {% if my_rsvp %}<a href="{% url 'my_plans' %}" class="text-sm text-brand-700 underline">See My Plans</a>{% endif %}
 </div>

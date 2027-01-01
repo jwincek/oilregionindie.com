@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}My Plans — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-4">My Plans</h1>
+    {% include "hub/_plan_tabs.html" with tab="plans" count=following_count %}
+
+    {% if plans %}
+    <div class="space-y-4">
+        {% for event in plans %}{% include "events/_event_card.html" with rsvp_label=event.rsvp_label %}{% endfor %}
+    </div>
+    <p class="mt-3 text-xs text-ink-500">To change your mind, open the event and tap your answer again.</p>
+    {% include "includes/_pager.html" with page=plans label="My plans" %}
+    {% else %}
+    <div class="bg-white rounded-lg shadow-sm p-6 text-center">
+        <p class="text-ink-700">No plans yet.</p>
+        <p class="mt-1 text-sm text-ink-500">Choose "Going" or "Interested" on an event, and it will be here.</p>
+        <p class="mt-4"><a href="{% url 'events:listing' %}" class="text-sm text-brand-700 underline">Find an event</a></p>
+    </div>
+    {% endif %}
+
+    {% if suggested %}
+    <section class="mt-10">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Coming up from people and places you follow</h2>
+        <div class="space-y-4">
+            {% for event in suggested %}{% include "events/_event_card.html" with rsvp_label="" %}{% endfor %}
+        </div>
+    </section>
+    {% elif not following_count %}
+    <p class="mt-8 text-sm text-ink-500">
+        Follow <a href="{% url 'creators:directory' %}" class="text-brand-700 underline">creators</a> and
+        <a href="{% url 'venues:directory' %}" class="text-brand-700 underline">venues</a> to see their events here.
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

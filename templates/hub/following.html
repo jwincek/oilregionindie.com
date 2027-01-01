@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Following — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-4">My Plans</h1>
+    {% include "hub/_plan_tabs.html" with tab="following" count=page.paginator.count %}
+
+    {% if rows %}
+    <ul class="space-y-3">
+        {% for row in rows %}
+        <li class="bg-white rounded-lg shadow-sm p-4 flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <a href="{{ row.page.get_absolute_url }}" class="font-medium text-ink-800 hover:text-brand-600 break-words">{{ row.page }}</a>
+                <p class="text-xs text-ink-500">{{ row.kind|capfirst }}</p>
+            </div>
+            <div class="shrink-0">
+                {% if row.kind == "creator" %}
+                {% include "includes/_follow_button.html" with target=row.page following=True follow_url_name="follow_creator" %}
+                {% else %}
+                {% include "includes/_follow_button.html" with target=row.page following=True follow_url_name="follow_venue" %}
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <p class="mt-3 text-xs text-ink-500">To stop following a page, tap "Following" beside its name.</p>
+    {% include "includes/_pager.html" with label="Following" %}
+    {% else %}
+    <div class="bg-white rounded-lg shadow-sm p-6 text-center">
+        <p class="text-ink-700">You aren't following anyone yet.</p>
+        <p class="mt-1 text-sm text-ink-500">Follow a page to see its events in My Plans and your weekly email.</p>
+        <p class="mt-4 text-sm">
+            <a href="{% url 'creators:directory' %}" class="text-brand-700 underline">Browse creators</a> or
+            <a href="{% url 'venues:directory' %}" class="text-brand-700 underline">browse venues</a>
+        </p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

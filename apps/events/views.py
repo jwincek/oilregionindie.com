@@ -34,6 +34,7 @@ from .notifications import (
     notify_event_rescheduled, notify_event_status_changed, notify_lineup_change,
     notify_removed_by_venue, notify_slot_answered,
 )
+from .periods import PERIODS, happening_in
 from .publishing import Publication
 
 
@@ -68,6 +69,12 @@ def listing(request):
     elif cost == "paid":
         events = events.filter(is_free=False)
 
+    when = request.GET.get("when")
+    if when not in PERIODS:
+        when = ""
+    if when:
+        events = events.filter(happening_in(when))
+
     query = request.GET.get("q")
     if query:
         events = search_or_contains(
@@ -86,6 +93,9 @@ def listing(request):
         "current_location": location or "",
         "current_venue": venue_slug or "",
         "current_cost": cost or "",
+        "periods": PERIODS.items(),
+        "current_when": when,
+        "current_when_label": PERIODS.get(when, ""),
         "query": query or "",
     })
 
