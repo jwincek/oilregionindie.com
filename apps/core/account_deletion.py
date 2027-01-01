@@ -44,6 +44,11 @@ def deletion_problem(user):
 # so an app that wants its records to stay with the page moves them here.
 page_handed_over = Signal()
 
+# Sent with user just before an account goes, once shared pages have changed
+# hands: the last chance to tell people about what goes with it. Notices must
+# not name the user as their actor, or they go too.
+account_closing = Signal()
+
 DELETE_PAGE = "delete"
 
 

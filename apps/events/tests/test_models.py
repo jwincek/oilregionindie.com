@@ -2,7 +2,7 @@
 Tests for events app models.
 
 Covers: Event (slug, can_be_edited_by with all three permission paths,
-ticket_price_display, organizer_display, lineup ordering),
+ticket_price_display, public_organizers, lineup ordering),
 EventSlot (multiple slots per creator, venue_area FK, str),
 BookingRequest (bidirectional, permissions, recipient_email).
 """
@@ -98,30 +98,33 @@ class TicketPriceDisplayTest(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Event - organizer_display
+# Event - public_organizers
 # ---------------------------------------------------------------------------
 
 
-class OrganizerDisplayTest(TestCase):
-    def test_no_organizers(self):
-        event = make_event()
-        self.assertEqual(event.organizer_display, "")
-
-    def test_creator_organizer(self):
-        creator = make_creator(display_name="Jerome Wincek")
-        event = make_event(organizing_creator=creator)
-        self.assertEqual(event.organizer_display, "Jerome Wincek")
-
-    def test_venue_organizer(self):
-        venue = make_venue(name="Mid-Town Cafe")
-        event = make_event(organizing_venue=venue)
-        self.assertEqual(event.organizer_display, "Mid-Town Cafe")
-
-    def test_both_organizers(self):
+class PublicOrganizersTest(TestCase):
+    def test_only_pages_that_visitors_can_open(self):
         creator = make_creator(display_name="The Old Hats")
         venue = make_venue(name="Belize's")
         event = make_event(organizing_creator=creator, organizing_venue=venue)
-        self.assertEqual(event.organizer_display, "The Old Hats & Belize's")
+        self.assertEqual(event.public_organizers, [creator, venue])
+        creator.publish_status = "draft"
+        creator.save()
+        event.refresh_from_db()
+        self.assertEqual(event.public_organizers, [venue])
+        self.assertEqual(make_event().public_organizers, [])
+
+    def test_the_event_page_names_them(self):
+        creator = make_creator(display_name="The Old Hats")
+        event = make_event(organizing_creator=creator)
+        page = self.client.get(event.get_absolute_url())
+        self.assertContains(page, "Organized by")
+        self.assertContains(page, f'href="{creator.get_absolute_url()}"')
+        creator.publish_status = "suppressed"
+        creator.save()
+        page = self.client.get(event.get_absolute_url())
+        self.assertNotContains(page, "Organized by")
+        self.assertNotContains(page, "The Old Hats")
 
 
 # ---------------------------------------------------------------------------

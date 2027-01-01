@@ -18,6 +18,8 @@ from apps.core.blocks import is_blocked_between
 from apps.core.models import Notification
 from apps.core.site_url import site_url
 
+from .models import Event
+
 
 def notify_booking_status_changed(booking):
     """
@@ -210,31 +212,67 @@ def notify_event_rescheduled(event, old_start, followers=True, actor=None):
         )
 
 
-def notify_event_deleted(event, actor):
-    """
-    Call before deleting. Tells the person who added the event, and, if it was
-    still to come, everyone who planned to be there. Followers aren't told: most
-    never saw it, and someone clearing out test events shouldn't bother them.
-    """
+def _dated(event):
     when = date_format(timezone.localtime(event.start_datetime), "D, M j, Y, g:i A")
-    message = f'"{event.title}" ({when}) was deleted by its organizer'
-    people = {event.created_by}
+    return f'"{Truncator(event.title).chars(120)}" ({when})'
+
+
+def _people_losing(event):
+    """
+    Who should hear that an event is being deleted: the people who run it, those
+    who planned to come, and those who were only put on the bill or host it.
+    The last two are empty unless the event was still to come. Followers aren't
+    included: most never saw it, and someone clearing out test events shouldn't
+    bother them.
+    """
+    pages = filter(None, [event.organizing_creator, event.organizing_venue])
+    runners = {event.created_by, *(page.user for page in pages)} - {None}
+    if event.is_over or event.status == event.Status.CANCELLED:
+        return runners, set(), set()
+    planning = {r.user for r in event.rsvps.select_related("user")}
+    invited = _event_notify_users(event, followers=False)
+    if event.is_published:
+        invited |= _host(event)
+    return runners, planning, invited - planning - runners
+
+
+def notify_event_deleted(event, actor):
+    """Call before deleting one event."""
+    runners, planning, invited = _people_losing(event)
+    message = f"{_dated(event)} was deleted by its organizer"
     if not event.is_over and event.status != event.Status.CANCELLED:
         message += ", so it may not be happening. Check with them before you go."
-        planning = {r.user for r in event.rsvps.select_related("user")}
-        invited = _event_notify_users(event, followers=False) - planning
-        if event.is_published:
-            invited |= _host(event)
-        # They didn't ask to hear about it, so one person can't flood them.
-        people |= planning | {
-            user for user in invited
-            if _recent_event_notices(recipient=user, actor=actor).count() < DAILY_NOTICES
-        }
-    for user in people - {actor}:
+    # These didn't ask to hear about it, so one person can't flood them.
+    invited = {
+        user for user in invited
+        if _recent_event_notices(recipient=user, actor=actor).count() < DAILY_NOTICES
+    }
+    for user in (runners | planning | invited) - {actor}:
         Notification.objects.create(
-            recipient=user, actor=actor, message=message[:500],
+            recipient=user, actor=actor, message=message,
             notification_type=Notification.NotificationType.EVENT,
         )
+
+
+def notify_events_lost(organizer):
+    """
+    Someone is deleting their account, and the events they added go with it.
+    One notice each, however many events a person was part of.
+    """
+    lost = {}
+    events = Event.objects.filter(Event.not_over(), created_by=organizer).exclude(
+        status=Event.Status.CANCELLED,
+    ).select_related("venue__user", "organizing_creator__user", "organizing_venue__user")
+    for event in events:
+        for user in set().union(*_people_losing(event)) - {organizer}:
+            lost.setdefault(user, []).append(event)
+    for user, theirs in lost.items():
+        names = ", ".join(map(_dated, theirs[:2]))
+        if len(theirs) > 2:
+            names += f", and {len(theirs) - 2} more"
+        it = "it may not be happening" if len(theirs) == 1 else "they may not be happening"
+        _tell(user, f"The organizer left the hub, so {names} {'was' if len(theirs) == 1 else 'were'} "
+                    f"removed here. Check before you go: {it}.", "")
 
 
 def notify_event_relocated(event, old_location, followers=True, actor=None):
@@ -375,7 +413,6 @@ def notify_bookings_lost(page):
     to be deleted. One note per page, however many bookings they have. An agreed
     booking is also worth an email, because somebody may be expecting a show.
     """
-    from .models import Event
     bookings = page.booking_requests.filter(
         Q(status="pending")
         | Q(status="accepted", resulting_event=None)

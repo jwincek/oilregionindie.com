@@ -390,14 +390,12 @@ class Event(index.Indexed, models.Model):
         ).exclude(status=EventSlot.Status.CANCELLED).distinct()
 
     @property
-    def organizer_display(self):
-        """Human-readable organizer name for templates."""
-        parts = []
-        if self.organizing_creator:
-            parts.append(self.organizing_creator.display_name)
-        if self.organizing_venue:
-            parts.append(self.organizing_venue.name)
-        return " & ".join(parts) if parts else ""
+    def public_organizers(self):
+        """The pages to name as organizers: only those that visitors can open."""
+        return [
+            page for page in (self.organizing_creator, self.organizing_venue)
+            if page and page.is_published
+        ]
 
 
 class EventSlot(models.Model):

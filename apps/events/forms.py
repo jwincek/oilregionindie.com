@@ -141,7 +141,7 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
             initial=self.main_profile,
             empty_label="None of these",
             label="Who is organizing this?",
-            help_text="Its followers are told if the event changes, and anyone who runs the page can edit the event.",
+            help_text="Shown on the event page. Its followers are told if the event changes, and anyone who runs the page can edit the event.",
             widget=forms.Select(attrs={"class": "form-select"}),
         )
         self.order_fields(["title", "event_type", "organizer"])
