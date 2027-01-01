@@ -10,6 +10,12 @@
         <p class="mt-2 text-ink-500">What would you like to do first?</p>
     </div>
 
+    {% if came_from %}
+    <p class="mb-6 text-center">
+        <a href="{{ came_from }}" class="text-sm text-brand-700 underline hover:text-brand-800">Go back to the page you came from</a>
+    </p>
+    {% endif %}
+
     {% include "includes/_my_invitations.html" %}
 
     <div class="space-y-4">

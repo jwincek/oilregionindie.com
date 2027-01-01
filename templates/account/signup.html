@@ -111,7 +111,7 @@
     <!-- Footer link -->
     <p class="mt-6 text-center text-sm text-ink-500">
         Already have an account?
-        <a href="{% url 'account_login' %}" class="text-brand-600 font-medium hover:text-brand-700 transition">
+        <a href="{% url 'account_login' %}{{ sign_in_next }}" class="text-brand-600 font-medium hover:text-brand-700 transition">
             Sign in
         </a>
     </p>

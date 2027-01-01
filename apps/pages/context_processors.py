@@ -1,4 +1,17 @@
+from urllib.parse import urlencode
+
 from django.conf import settings
+from django.urls import reverse
+
+
+def _sign_in_next(request):
+    """What to add to a sign-in or sign-up link, to come back here afterwards."""
+    if request.path.startswith(reverse("account_login").removesuffix("login/")):
+        # Going between signing in and signing up keeps the page they came from.
+        page = request.GET.get("next") or request.POST.get("next")
+    else:
+        page = request.get_full_path()
+    return "?" + urlencode({"next": page}) if page and page != "/" else ""
 
 
 def site_settings(request):
@@ -18,6 +31,7 @@ def site_settings(request):
         "FEATURE_COMMUNITY": getattr(settings, "FEATURE_COMMUNITY", True),
         "active_theme": branding.active_theme or "default",
     }
+    ctx["sign_in_next"] = _sign_in_next(request)
     if hasattr(request, "user") and request.user.is_authenticated:
         ctx["unread_notification_count"] = request.user.notifications.filter(
             is_read=False

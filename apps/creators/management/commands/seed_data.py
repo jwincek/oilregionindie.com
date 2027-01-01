@@ -7,7 +7,7 @@ Usage:
     python manage.py seed_data --full    # Taxonomy + sample content + pages (dev/demo)
 """
 
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from time import sleep as sleep_seconds
 
 from allauth.account.models import EmailAddress
@@ -30,6 +30,24 @@ from apps.events.models import BookingRequest, Event, EventSlot
 from apps.venues.models import Amenity, VenueArea, VenueContact, VenueProfile
 
 User = get_user_model()
+
+THURSDAY, FRIDAY, SATURDAY = 3, 4, 5
+
+
+def _on(weekday, at, earliest):
+    """The first such weekday at least `earliest` days from today (or ago, if negative)."""
+    day = timezone.localdate() + timedelta(days=earliest)
+    day += timedelta(days=(weekday - day.weekday()) % 7)
+    return timezone.make_aware(datetime.combine(day, at))
+
+
+def _first_friday(at, earliest):
+    """The first Friday of a month, at least `earliest` days from today."""
+    start = _on(FRIDAY, at, earliest)
+    while timezone.localtime(start).day > 7:
+        earliest += 7
+        start = _on(FRIDAY, at, earliest)
+    return start
 
 
 # =========================================================================
@@ -548,8 +566,6 @@ class Command(BaseCommand):
         # =================================================================
         self.stdout.write("  Creating sample events...")
 
-        now = timezone.now()
-
         # Upcoming: Friday Night at Belize's
         friday_show = Event.objects.create(
             created_by=users["venue_belize"],
@@ -557,7 +573,7 @@ class Command(BaseCommand):
             event_type=Event.EventType.CONCERT,
             venue=belize,
             organizing_venue=belize,
-            start_datetime=now + timedelta(days=10, hours=2),
+            start_datetime=_on(FRIDAY, time(20, 30), 7),
             doors_time=time(20, 0),
             is_free=False,
             ticket_price_cents=500,
@@ -584,7 +600,7 @@ class Command(BaseCommand):
             event_type=Event.EventType.OPEN_MIC,
             venue=midtown,
             organizing_venue=midtown,
-            start_datetime=now + timedelta(days=5, hours=1),
+            start_datetime=_on(THURSDAY, time(19, 0), 2),
             doors_time=time(18, 30),
             is_free=True,
             is_published=True,
@@ -597,7 +613,7 @@ class Command(BaseCommand):
             event_type=Event.EventType.ART_SHOW,
             venue=None,  # multi-venue, no single host
             organizing_creator=collective,
-            start_datetime=now + timedelta(days=17, hours=3),
+            start_datetime=_first_friday(time(17, 0), 14),
             is_free=True,
             is_published=True,
             description="<p>Gallery openings, live demos, and music across downtown Oil City.</p>",
@@ -621,11 +637,11 @@ class Command(BaseCommand):
         # Past: Last Month's Show
         past_show = Event.objects.create(
             created_by=users["venue_petrol"],
-            title="Summer Kickoff at Petrol Alley",
+            title="Saturday Night at Petrol Alley",
             event_type=Event.EventType.CONCERT,
             venue=petrol,
             organizing_venue=petrol,
-            start_datetime=now - timedelta(days=30),
+            start_datetime=_on(SATURDAY, time(18, 0), -35),
             is_free=True,
             is_published=True,
         )
@@ -646,12 +662,12 @@ class Command(BaseCommand):
         # Past: Maker Market
         past_market = Event.objects.create(
             created_by=collective_user,
-            title="Holiday Maker Market",
+            title="Mid-Town Maker Market",
             event_type=Event.EventType.MARKET,
             venue=midtown,
             organizing_creator=collective,
             organizing_venue=midtown,
-            start_datetime=now - timedelta(days=90),
+            start_datetime=_on(SATURDAY, time(10, 0), -90),
             is_free=True,
             is_published=True,
         )

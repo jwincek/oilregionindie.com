@@ -79,7 +79,7 @@
     <!-- Footer link -->
     <p class="mt-6 text-center text-sm text-ink-500">
         Don't have an account?
-        <a href="{% url 'account_signup' %}" class="text-brand-600 font-medium hover:text-brand-700 transition">
+        <a href="{% url 'account_signup' %}{{ sign_in_next }}" class="text-brand-600 font-medium hover:text-brand-700 transition">
             Create one
         </a>
     </p>
