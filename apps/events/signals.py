@@ -1,8 +1,11 @@
+from django.db.models import Q
 from django.dispatch import receiver
 
+from apps.core.account_deletion import page_handed_over
 from apps.core.suspension import suspension_changed
+from apps.creators.models import CreatorProfile
 
-from .models import Event
+from .models import BookingRequest, Event
 
 
 @receiver(suspension_changed)
@@ -14,3 +17,17 @@ def hide_or_restore_events(sender, user, suspended, **kwargs):
         events.filter(awaiting_review=True).update(awaiting_review=False)
     else:
         events.filter(hidden_by_suspension=True).update(is_published=True, hidden_by_suspension=False)
+
+
+@receiver(page_handed_over)
+def keep_events_and_bookings(sender, page, old_owner, new_owner, **kwargs):
+    """Leave a page its events, and the booking requests it sent."""
+    if sender is CreatorProfile:
+        its_events = Q(organizing_creator=page)
+        its_requests = Q(creator=page, direction=BookingRequest.Direction.CREATOR_TO_VENUE)
+    else:
+        its_events = Q(organizing_venue=page) | Q(venue=page)
+        its_requests = Q(venue=page, direction=BookingRequest.Direction.VENUE_TO_CREATOR)
+    Event.objects.filter(its_events, created_by=old_owner).update(
+        created_by=new_owner, hidden_by_suspension=False)
+    BookingRequest.objects.filter(its_requests, initiated_by=old_owner).update(initiated_by=new_owner)

@@ -1147,6 +1147,8 @@ class Command(BaseCommand):
                     "open orders first. Deleting permanently removes your account, your profiles and content, and the "
                     "edit history tied to you. Files you uploaded and addresses you entered are erased too, unless "
                     "something else on the site still uses them, such as someone else's copy of your event.</p>"
+                    "<p>If other people help manage one of your pages, you choose whether to hand it to one of them or "
+                    "delete it. A page you hand over keeps its content, events, and booking requests.</p>"
                     "<p>Some things remain: purchase records, the safety log, and backups, as described above.</p>"
                 )),
                 ("heading", "Children"),

@@ -2,6 +2,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -309,13 +310,20 @@ def preferences(request):
         messages.success(request, "Preferences saved.")
         return redirect("preferences")
 
-    return render(request, "core/preferences.html", {"profile": profile})
+    from apps.core.account_deletion import owned_pages
+    shared_pages, other_pages = owned_pages(request.user)
+    return render(request, "core/preferences.html", {
+        "profile": profile, "shared_pages": shared_pages, "other_pages": other_pages,
+    })
 
 
 @login_required
 @require_POST
 def delete_account(request):
-    """Delete the current user's account and all associated data."""
+    """
+    Delete the current user's account and all associated data, except pages
+    they hand to another manager.
+    """
     from django.contrib.auth import logout as auth_logout
     from django.contrib import messages as msg
 
@@ -324,7 +332,10 @@ def delete_account(request):
         msg.error(request, 'Please type "DELETE" to confirm account deletion.')
         return redirect("preferences")
 
-    from apps.core.account_deletion import deletion_problem
+    from apps.core.account_deletion import (
+        deletion_problem, hand_over, owned_pages, read_choices,
+    )
+    from apps.core.notifications import notify_page_handed_over
     problem = deletion_problem(request.user)
     if problem:
         msg.error(request, problem)
@@ -332,14 +343,28 @@ def delete_account(request):
 
     user = request.user
     user_pk = user.pk
-    auth_logout(request)
-    user.delete()
+    with transaction.atomic():
+        choices = read_choices(owned_pages(user)[0], request.POST)
+        if choices is None:
+            msg.error(
+                request,
+                "Your account wasn't deleted. Choose what happens to each page that other people help manage.",
+            )
+            return redirect("preferences")
+        handed_over = [page for page, new_owner in choices if new_owner]
+        for page, new_owner in choices:
+            if new_owner:
+                hand_over(page, new_owner)
+        auth_logout(request)
+        user.delete()
+    for page in handed_over:
+        notify_page_handed_over(page)
     # Erasure must be real: purge the user's routine change-history too
     # (issue #93). The durable ModerationEvent record is intentionally kept.
     from apps.core.tasks import purge_user_history
     purge_user_history(user_pk)
 
-    return render(request, "core/account_deleted.html")
+    return render(request, "core/account_deleted.html", {"handed_over": handed_over})
 
 
 # ---------------------------------------------------------------------------

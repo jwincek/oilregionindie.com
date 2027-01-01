@@ -96,6 +96,30 @@ def notify_profile_approved(profile):
     )
 
 
+def notify_page_handed_over(page):
+    """Tell a manager that they now own a page, because its owner left."""
+    name, url = str(page), page.get_absolute_url()
+    message = f"You now own \"{name}\". Its owner deleted their account and chose you to take it over."
+    Notification.objects.create(
+        recipient=page.user,
+        notification_type=Notification.NotificationType.PROFILE_APPROVED,
+        message=message, url=url,
+    )
+    site_name = settings.WAGTAIL_SITE_NAME
+    send_mail(
+        subject=f"[{site_name}] You now own {name}",
+        message=(
+            f"{message}\n\nThe page: {site_url(url)}\n\n"
+            f"Please check its contact details and links, because some may belong to the old owner. "
+            f"If it sells things, connect your own payment account before selling again.\n\n"
+            f"If you don't want to own it, reply to this email or contact us.\n\n{site_name}"
+        ),
+        from_email=None,
+        recipient_list=[page.user.email],
+        fail_silently=True,
+    )
+
+
 def notify_profile_returned(profile):
     """Tell an owner that their waiting profile is a draft again."""
     if profile.user is None:
