@@ -2,12 +2,15 @@
 
 from unittest import mock
 
+from django.contrib.auth.models import AnonymousUser
+from django.template.loader import render_to_string
 from django.test import RequestFactory, TestCase
 from django.utils import timezone
 from wagtail.models import Page
 
 from apps.core import theming
 from apps.creators.tests.helpers import make_creator, make_user
+from apps.events.tests.helpers import make_event
 from apps.pages.models import BlogIndexPage, BlogPost, HomePage, SiteBranding
 
 
@@ -35,6 +38,16 @@ class PagesTest(TestCase):
         creator.publish_status = "pending"
         creator.save()
         self.assertEqual(len(self.context(self.home)["featured_creators"]), 0)
+
+    def test_events_come_first_and_say_where_they_are(self):
+        creator = make_creator(user=make_user())
+        self.home.featured_creators.create(creator=creator)
+        make_event(title="Porch Songs", location_name="Town Park")
+        request = RequestFactory().get("/")
+        request.user, request.htmx = AnonymousUser(), False
+        html = render_to_string("pages/home_page.html", self.home.get_context(request), request=request)
+        self.assertLess(html.index("Porch Songs"), html.index("Featured Creators"))
+        self.assertIn("Town Park", html)
 
 
 class ThemeSwitchTest(TestCase):

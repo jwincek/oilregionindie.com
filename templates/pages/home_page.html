@@ -8,7 +8,7 @@
 {% block content %}
 <!-- Hero -->
 <section class="bg-ink-800 text-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 text-center">
         <h1 class="text-4xl md:text-5xl font-display font-bold mb-4">{{ page.title }}</h1>
         {% if page.subtitle %}
         <p class="text-xl text-ink-200 max-w-2xl mx-auto mb-8">{{ page.subtitle }}</p>
@@ -29,102 +29,6 @@
     </div>
 </section>
 
-<!-- Featured Creators -->
-{% if featured_creators %}
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <h2 class="text-2xl font-display font-bold text-ink-800 mb-8 text-center">Featured Creators</h2>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {% for feature in featured_creators %}
-        <a href="{{ feature.creator.get_absolute_url }}"
-           class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
-            {% if feature.creator.header_image %}
-            <div class="h-24 overflow-hidden">
-                <img src="{{ feature.creator.header_image.url }}" alt="" class="w-full h-full object-cover">
-            </div>
-            {% else %}
-            <div class="h-24 overflow-hidden">{% banner_pattern feature.creator.display_name %}</div>
-            {% endif %}
-            <div class="p-5 -mt-8 relative">
-                {% if feature.creator.profile_image %}
-                <img src="{{ feature.creator.profile_image.url }}" alt="{{ feature.creator.display_name }}"
-                     class="w-16 h-16 rounded-full object-cover border-4 border-white shadow-sm mb-2">
-                {% else %}
-                <div class="w-16 h-16 rounded-full border-4 border-white shadow-sm overflow-hidden mb-2">
-                    {% initials_avatar feature.creator.display_name 64 %}
-                </div>
-                {% endif %}
-                <h3 class="font-semibold text-ink-800 text-lg">
-                    {{ feature.creator.display_name }}
-                    {% if feature.creator|is_demo %}{% demo_badge %}{% endif %}
-                </h3>
-                <p class="text-sm text-brand-600 mt-0.5">{{ feature.creator.discipline_list }}</p>
-                {% if feature.creator.location %}
-                <p class="text-xs text-ink-500 mt-1">{{ feature.creator.location }}</p>
-                {% endif %}
-                {% for avail in feature.creator.active_availabilities %}
-                {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
-                <span class="bg-green-50 text-green-700 text-xs font-medium px-1.5 py-0.5 rounded">{{ avail.availability_type.name }}</span>
-                {% if forloop.last %}</div>{% endif %}
-                {% endfor %}
-                {% if feature.blurb %}
-                <p class="text-ink-500 text-sm mt-2">{{ feature.blurb }}</p>
-                {% endif %}
-            </div>
-        </a>
-        {% endfor %}
-    </div>
-    <p class="text-center mt-6">
-        <a href="{% url 'creators:directory' %}" class="text-brand-600 hover:underline font-medium text-sm">View all creators &rarr;</a>
-    </p>
-</section>
-{% endif %}
-
-<!-- Featured Venues -->
-{% if featured_venues %}
-<section class="bg-ink-50 py-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-2xl font-display font-bold text-ink-800 mb-8 text-center">Featured Venues</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {% for feature in featured_venues %}
-            <a href="{{ feature.venue.get_absolute_url }}"
-               class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
-                {% if feature.venue.header_image %}
-                <div class="h-24 overflow-hidden">
-                    <img src="{{ feature.venue.header_image.url }}" alt="" class="w-full h-full object-cover">
-                </div>
-                {% elif feature.venue.profile_image %}
-                <div class="h-24 overflow-hidden">
-                    <img src="{{ feature.venue.profile_image.url }}" alt="" class="w-full h-full object-cover">
-                </div>
-                {% else %}
-                <div class="h-24 overflow-hidden">{% banner_pattern feature.venue.name %}</div>
-                {% endif %}
-                <div class="p-5">
-                    <h3 class="font-semibold text-ink-800 text-lg">
-                        {{ feature.venue.name }}
-                        {% if feature.venue|is_demo %}{% demo_badge %}{% endif %}
-                    </h3>
-                    <p class="text-sm text-brand-600 mt-0.5">{{ feature.venue.get_venue_type_display }}</p>
-                    <p class="text-xs text-ink-500 mt-1">{{ feature.venue.city }}, {{ feature.venue.state }}</p>
-                    {% for avail in feature.venue.active_availabilities %}
-                    {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
-                    <span class="bg-green-50 text-green-700 text-xs font-medium px-1.5 py-0.5 rounded">{{ avail.availability_type.name }}</span>
-                    {% if forloop.last %}</div>{% endif %}
-                    {% endfor %}
-                    {% if feature.blurb %}
-                    <p class="text-ink-500 text-sm mt-2">{{ feature.blurb }}</p>
-                    {% endif %}
-                </div>
-            </a>
-            {% endfor %}
-        </div>
-        <p class="text-center mt-6">
-            <a href="{% url 'venues:directory' %}" class="text-brand-600 hover:underline font-medium text-sm">View all venues &rarr;</a>
-        </p>
-    </div>
-</section>
-{% endif %}
-
 <!-- Coming Up -->
 {% if upcoming_events %}
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -143,8 +47,8 @@
                         {% include "events/_on_now.html" %}
                         <span>{{ event.start_datetime|date:"l, M d" }}</span>
                         <span>{{ event.start_datetime|date:"g:i A" }}</span>
-                        {% if event.venue %}
-                        <span>{{ event.venue.name }}</span>
+                        {% if event.location_display %}
+                        <span>{{ event.location_display }}</span>
                         {% endif %}
                         {% include "events/_ages.html" %}
                     </div>
@@ -163,6 +67,102 @@
     </div>
     <p class="text-center mt-6">
         <a href="{% url 'events:listing' %}" class="text-brand-600 hover:underline font-medium text-sm">View all events &rarr;</a>
+    </p>
+</section>
+{% endif %}
+
+<!-- Featured Creators -->
+{% if featured_creators %}
+<section class="bg-ink-50 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-2xl font-display font-bold text-ink-800 mb-8 text-center">Featured Creators</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {% for feature in featured_creators %}
+            <a href="{{ feature.creator.get_absolute_url }}"
+               class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
+                {% if feature.creator.header_image %}
+                <div class="h-24 overflow-hidden">
+                    <img src="{{ feature.creator.header_image.url }}" alt="" class="w-full h-full object-cover">
+                </div>
+                {% else %}
+                <div class="h-24 overflow-hidden">{% banner_pattern feature.creator.display_name %}</div>
+                {% endif %}
+                <div class="p-5 -mt-8 relative">
+                    {% if feature.creator.profile_image %}
+                    <img src="{{ feature.creator.profile_image.url }}" alt="{{ feature.creator.display_name }}"
+                         class="w-16 h-16 rounded-full object-cover border-4 border-white shadow-sm mb-2">
+                    {% else %}
+                    <div class="w-16 h-16 rounded-full border-4 border-white shadow-sm overflow-hidden mb-2">
+                        {% initials_avatar feature.creator.display_name 64 %}
+                    </div>
+                    {% endif %}
+                    <h3 class="font-semibold text-ink-800 text-lg">
+                        {{ feature.creator.display_name }}
+                        {% if feature.creator|is_demo %}{% demo_badge %}{% endif %}
+                    </h3>
+                    <p class="text-sm text-brand-600 mt-0.5">{{ feature.creator.discipline_list }}</p>
+                    {% if feature.creator.location %}
+                    <p class="text-xs text-ink-500 mt-1">{{ feature.creator.location }}</p>
+                    {% endif %}
+                    {% for avail in feature.creator.active_availabilities %}
+                    {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
+                    <span class="bg-green-50 text-green-700 text-xs font-medium px-1.5 py-0.5 rounded">{{ avail.availability_type.name }}</span>
+                    {% if forloop.last %}</div>{% endif %}
+                    {% endfor %}
+                    {% if feature.blurb %}
+                    <p class="text-ink-500 text-sm mt-2">{{ feature.blurb }}</p>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        <p class="text-center mt-6">
+            <a href="{% url 'creators:directory' %}" class="text-brand-600 hover:underline font-medium text-sm">View all creators &rarr;</a>
+        </p>
+    </div>
+</section>
+{% endif %}
+
+<!-- Featured Venues -->
+{% if featured_venues %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <h2 class="text-2xl font-display font-bold text-ink-800 mb-8 text-center">Featured Venues</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {% for feature in featured_venues %}
+        <a href="{{ feature.venue.get_absolute_url }}"
+           class="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
+            {% if feature.venue.header_image %}
+            <div class="h-24 overflow-hidden">
+                <img src="{{ feature.venue.header_image.url }}" alt="" class="w-full h-full object-cover">
+            </div>
+            {% elif feature.venue.profile_image %}
+            <div class="h-24 overflow-hidden">
+                <img src="{{ feature.venue.profile_image.url }}" alt="" class="w-full h-full object-cover">
+            </div>
+            {% else %}
+            <div class="h-24 overflow-hidden">{% banner_pattern feature.venue.name %}</div>
+            {% endif %}
+            <div class="p-5">
+                <h3 class="font-semibold text-ink-800 text-lg">
+                    {{ feature.venue.name }}
+                    {% if feature.venue|is_demo %}{% demo_badge %}{% endif %}
+                </h3>
+                <p class="text-sm text-brand-600 mt-0.5">{{ feature.venue.get_venue_type_display }}</p>
+                <p class="text-xs text-ink-500 mt-1">{{ feature.venue.city }}, {{ feature.venue.state }}</p>
+                {% for avail in feature.venue.active_availabilities %}
+                {% if forloop.first %}<div class="flex flex-wrap gap-1 mt-2">{% endif %}
+                <span class="bg-green-50 text-green-700 text-xs font-medium px-1.5 py-0.5 rounded">{{ avail.availability_type.name }}</span>
+                {% if forloop.last %}</div>{% endif %}
+                {% endfor %}
+                {% if feature.blurb %}
+                <p class="text-ink-500 text-sm mt-2">{{ feature.blurb }}</p>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    <p class="text-center mt-6">
+        <a href="{% url 'venues:directory' %}" class="text-brand-600 hover:underline font-medium text-sm">View all venues &rarr;</a>
     </p>
 </section>
 {% endif %}
