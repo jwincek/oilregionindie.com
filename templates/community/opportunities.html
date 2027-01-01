@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Opportunities — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}Opportunities — {{ SITE_NAME }}{% endblock %}
+{% block og_description %}Calls for art, gigs, jobs, grants, and training for local creators.{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex items-center justify-between gap-3 mb-2">
+        <h1 class="text-2xl font-display font-bold text-ink-800">Opportunities</h1>
+        <a href="{% url 'opportunities:create' %}"
+           class="shrink-0 bg-ink-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
+            Post one
+        </a>
+    </div>
+    <p class="text-sm text-ink-600 mb-6">
+        Calls for art, gigs, jobs, grants, and training, with the soonest deadline first.
+        For classes near you, see <a href="{% url 'events:listing' %}?type=workshop" class="text-brand-700 underline">upcoming workshops</a>.
+        {% if user.is_staff %}<a href="{% url 'opportunities:roundup' %}" class="text-brand-700 underline">Write this week's roundup</a>.{% endif %}
+    </p>
+
+    {% if mine %}
+    <details class="bg-white rounded-lg shadow-sm p-4 mb-6 text-sm">
+        <summary class="cursor-pointer font-medium text-ink-700">Your posts</summary>
+        <ul class="mt-3 space-y-2">
+            {% for item in mine %}
+            <li class="break-words">
+                <a href="{{ item.get_absolute_url }}" class="text-brand-700 underline">{{ item.title }}</a>
+                <span class="text-ink-500">{% if item.status != "published" %}{{ item.get_status_display }}{% elif item.is_closed %}Closed{% else %}Open{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+
+    <form method="get" class="bg-white rounded-lg shadow-sm p-4 mb-6 flex flex-wrap gap-3 items-end"
+          hx-get="{% url 'opportunities:index' %}" hx-target="#opportunity-list" hx-swap="outerHTML"
+          hx-trigger="change from:select, submit">
+        <div class="w-48">
+            <label for="filter-kind" class="block text-xs font-medium text-ink-600 mb-1">Type</label>
+            <select name="kind" id="filter-kind" class="form-select w-full text-sm">
+                <option value="">All types</option>
+                {% for value, label in kinds %}
+                <option value="{{ value }}" {% if current_kind == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="bg-ink-100 text-ink-700 px-4 py-2 rounded-md text-sm hover:bg-ink-200 transition">Filter</button>
+    </form>
+
+    {% include "community/_opportunity_list.html" %}
+</div>
+{% endblock %}

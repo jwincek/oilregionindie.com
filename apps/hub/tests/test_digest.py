@@ -25,6 +25,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.community.models import CommunityPost
+from apps.community.tests.test_opportunities import make_opportunity
 from apps.hub.digest import compile_digest, send_all_digests, send_digest
 from apps.core.models import UserProfile
 from apps.creators.tests.helpers import make_creator, make_user
@@ -373,6 +374,17 @@ class DigestContentTest(TestCase):
         self.event(-2, title="Over")
         self.event(3, title="Called Off", status="cancelled")
         self.assertEqual(self.body(), "")
+
+    def test_new_opportunities_from_anyone_while_they_are_open(self):
+        make_opportunity(title="Mural wanted")
+        make_opportunity(title="Filled", closed_early=True)
+        make_opportunity(title="Unchecked", status="waiting")
+        body = self.body()
+        self.assertIn("Mural wanted (Call for art)", body)
+        self.assertNotIn("Filled", body)
+        self.assertNotIn("Unchecked", body)
+        with override_settings(FEATURE_COMMUNITY=False):
+            self.assertIsNone(compile_digest(self.fan.profile, timezone.now() - timedelta(days=7)))
 
     @override_settings(FEATURE_COMMUNITY=False)
     def test_no_posts_when_community_is_off(self):

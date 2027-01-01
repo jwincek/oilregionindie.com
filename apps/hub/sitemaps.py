@@ -1,6 +1,8 @@
 from django.contrib.sitemaps import Sitemap
+from django.conf import settings
 from django.utils import timezone
 
+from apps.community.models import Opportunity
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
 from apps.events.models import Event
@@ -42,8 +44,20 @@ class EventSitemap(Sitemap):
         return obj.updated_at
 
 
+class OpportunitySitemap(Sitemap):
+    changefreq = "daily"
+    priority = 0.6
+
+    def items(self):
+        return Opportunity.open() if settings.FEATURE_COMMUNITY else []
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+
 sitemaps = {
     "creators": CreatorSitemap,
     "venues": VenueSitemap,
     "events": EventSitemap,
+    "opportunities": OpportunitySitemap,
 }

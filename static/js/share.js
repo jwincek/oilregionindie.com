@@ -37,4 +37,20 @@ document.addEventListener('alpine:init', function() {
             },
         };
     });
+
+    /* Text to paste elsewhere: templates/community/_copy_text.html */
+    Alpine.data('copyText', function() {
+        return {
+            copied: false,
+            copy: function() {
+                var self = this;
+                this.$refs.text.select();
+                if (!navigator.clipboard) return;
+                navigator.clipboard.writeText(this.$refs.text.value).then(
+                    function() { self.copied = true; },
+                    function() {}
+                );
+            },
+        };
+    });
 });

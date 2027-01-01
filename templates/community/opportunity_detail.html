@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}{{ opportunity.title }} — {{ SITE_NAME }}{% endblock %}
+{% block og_title %}{{ opportunity.title }}{% endblock %}
+{% block og_description %}{{ opportunity.share_summary }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <p class="mb-6"><a href="{% url 'opportunities:index' %}" class="text-sm text-brand-600 hover:underline">&larr; Opportunities</a></p>
+
+    {% if opportunity.status == "waiting" %}
+    <p class="mb-4 p-4 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-800">This is waiting for an admin to approve it. Only you and the admins can see it.</p>
+    {% elif opportunity.status == "declined" %}
+    <p class="mb-4 p-4 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-800">This wasn't approved, so only you and the admins can see it. Edit it to send it again.</p>
+    {% endif %}
+
+    <article class="bg-white rounded-lg shadow-sm p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs font-medium">
+                <span class="bg-ink-100 text-ink-600 px-1.5 py-0.5 rounded">{{ opportunity.get_kind_display }}</span>
+                {% if opportunity.is_closed %}<span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded">Closed</span>{% endif %}
+            </div>
+            {% if is_public %}{% include "includes/_share_button.html" with share_path=opportunity.get_absolute_url share_title=opportunity.title share_text=opportunity.share_summary %}{% endif %}
+        </div>
+        <h1 class="text-2xl font-display font-bold text-ink-800 mt-3 break-words">{{ opportunity.title }}</h1>
+        <p class="text-ink-600 break-words">{{ opportunity.organization }} &middot; {{ opportunity.area }}</p>
+
+        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div><dt class="text-ink-500">Pay</dt><dd class="font-medium text-ink-800 break-words">{{ opportunity.pay_summary }}</dd></div>
+            <div><dt class="text-ink-500">Cost</dt><dd class="font-medium text-ink-800 break-words">{{ opportunity.fee_summary }}</dd></div>
+            <div><dt class="text-ink-500">Last day to apply</dt><dd class="font-medium text-ink-800">{{ opportunity.deadline_text }}</dd></div>
+        </dl>
+
+        <div class="mt-5 text-sm text-ink-700 whitespace-pre-line break-words">{{ opportunity.description }}</div>
+
+        <div class="mt-6">
+            {% if opportunity.is_closed %}
+            <p class="text-sm text-ink-600">This is no longer open. <a href="{% url 'opportunities:index' %}" class="text-brand-700 underline">See what's open now</a>.</p>
+            {% else %}
+            {% if opportunity.apply_url %}
+            <a href="{{ opportunity.apply_url }}" rel="nofollow ugc noopener" target="_blank"
+               class="inline-block bg-ink-800 text-white px-5 py-2.5 rounded-md text-sm font-medium hover:bg-ink-700 transition">Apply on their site</a>
+            {% endif %}
+            {% if opportunity.apply_email %}
+            <p class="text-sm text-ink-600 mt-3 break-words">Write to <a href="mailto:{{ opportunity.apply_email }}" class="text-brand-700 underline">{{ opportunity.apply_email }}</a></p>
+            {% endif %}
+            <p class="text-xs text-ink-500 mt-3">The hub doesn't check offers or handle applications. Be careful with anyone who asks for money or bank details up front.</p>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-6 pt-4 border-t border-ink-100 text-xs text-ink-500">
+            <span>Posted by {{ opportunity.posted_by.profile.get_display_name }}, {{ opportunity.created_at|date:"N j, Y" }}</span>
+            {% if is_owner %}
+            <div class="flex flex-wrap gap-4 text-sm">
+                <a href="{% url 'opportunities:edit' opportunity.pk %}" class="text-brand-700 underline">Edit</a>
+                {% if opportunity.closed_early or not opportunity.is_closed %}
+                <form method="post" action="{% url 'opportunities:toggle_closed' opportunity.pk %}">{% csrf_token %}
+                    <button type="submit" class="text-brand-700 underline">{% if opportunity.closed_early %}Open again{% else %}Mark as closed{% endif %}</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'opportunities:delete' opportunity.pk %}">{% csrf_token %}
+                    <button type="submit" onclick="return confirm('Delete this opportunity?')" class="text-red-700 underline">Delete</button>
+                </form>
+            </div>
+            {% else %}
+            {% include "includes/_report_button.html" with report_type="opportunity" report_id=opportunity.pk report_url=opportunity.get_absolute_url %}
+            {% endif %}
+        </div>
+    </article>
+
+    {% if is_public and not opportunity.is_closed %}
+    <details class="bg-white rounded-lg shadow-sm p-4 mt-4">
+        <summary class="cursor-pointer text-sm font-medium text-ink-700">Copy as a post</summary>
+        <div class="mt-3">{% include "community/_copy_text.html" with copy_text=post_text copy_label="Ready to paste into a Facebook group, a newsletter, or a message:" %}</div>
+    </details>
+    {% endif %}
+</div>
+{% endblock %}

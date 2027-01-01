@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET
 from wagtail.search.backends import get_search_backend
 from wagtail.search.query import And, PlainText
 
-from apps.community.models import CommunityPost
+from apps.community.models import CommunityPost, Opportunity
 from apps.core.models import Feedback, ModerationSettings, ProfileChange, Report
 from apps.core.rich_text import text_contains
 from apps.core.site_url import site_url
@@ -66,6 +66,7 @@ def search(request):
         "venues": [],
         "events": [],
         "posts": [],
+        "opportunities": [],
     }
 
     if query:
@@ -113,6 +114,9 @@ def search(request):
 
         if settings.FEATURE_COMMUNITY:
             results["posts"] = _search_posts(backend, query)
+            results["opportunities"] = Opportunity.open().filter(
+                Q(title__icontains=query) | Q(organization__icontains=query)
+                | Q(description__icontains=query) | Q(area__icontains=query))[:8]
 
     total = sum(len(r) for r in results.values())
 
@@ -167,6 +171,8 @@ def admin_dashboard(request):
         "pending_venues": pending_venues,
         "pending_events": Event.objects.filter(
             awaiting_review=True).select_related("created_by").order_by("created_at"),
+        "pending_opportunities": Opportunity.objects.filter(
+            status=Opportunity.Status.WAITING).select_related("posted_by").order_by("created_at"),
         "open_reports": open_reports,
         "new_feedback": Feedback.objects.filter(status=Feedback.Status.NEW)[:10],
         "changed_profiles": ProfileChange.objects.filter(

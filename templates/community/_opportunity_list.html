@@ -1,0 +1,22 @@
+<div id="opportunity-list">
+    {% if opportunities %}
+    <div class="space-y-3">
+        {% for item in opportunities %}
+        <a href="{{ item.get_absolute_url }}"
+           class="block bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition">
+            <span class="bg-ink-100 text-ink-600 text-xs font-medium px-1.5 py-0.5 rounded">{{ item.get_kind_display }}</span>
+            <h2 class="font-semibold text-ink-800 mt-1.5 break-words">{{ item.title }}</h2>
+            <p class="text-sm text-ink-600 break-words">{{ item.organization }} &middot; {{ item.area }}</p>
+            <p class="text-sm text-ink-500 mt-1 break-words">{{ item.pay_summary }} &middot; {{ item.fee_summary }}</p>
+            <p class="text-sm font-medium text-ink-700 mt-1">Apply by {{ item.deadline_text }}</p>
+        </a>
+        {% endfor %}
+    </div>
+    {% include "includes/_pager.html" with page=opportunities label="Opportunities" %}
+    {% else %}
+    <div class="text-center py-12 text-ink-500">
+        <p class="text-lg">Nothing is open right now.</p>
+        <p class="mt-2">Know of a call, gig, or grant? <a href="{% url 'opportunities:create' %}" class="text-brand-600 hover:underline">Post it</a> so others can find it.</p>
+    </div>
+    {% endif %}
+</div>

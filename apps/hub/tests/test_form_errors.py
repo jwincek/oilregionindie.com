@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from apps.commerce.tests.helpers import make_group, make_product
 from apps.community.models import CommunityPost
+from apps.community.tests.test_opportunities import make_opportunity
 from apps.core.models import AvailabilityType, ProfileAvailability
 from apps.creators.models import CreatorSocialLink, MediaItem
 from apps.events.forms import EventForm, EventSlotForm
@@ -78,6 +79,8 @@ class EveryFormShowsItsErrorsTest(TestCase):
             ("events:booking_create", "to-venue", other.slug),
             ("events:endorse", creator.slug, other.slug),
             ("community:create",), ("community:edit", post.pk),
+            ("opportunities:create",),
+            ("opportunities:edit", make_opportunity(posted_by=self.user).pk),
             ("add_availability", "venue", venue.slug),
             ("edit_availability", "venue", venue.slug, available.pk),
             ("commerce:create_product",), ("commerce:edit_product", product.pk),
