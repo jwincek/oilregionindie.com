@@ -1,6 +1,8 @@
-<nav aria-label="Your plans" class="flex gap-2 mb-6 text-sm">
+<nav aria-label="Your plans" class="flex flex-wrap gap-2 mb-6 text-sm">
     <a href="{% url 'my_plans' %}"{% if tab == "plans" %} aria-current="page"{% endif %}
        class="px-3 py-1.5 rounded-md border {% if tab == "plans" %}border-brand-500 bg-white text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">Events</a>
     <a href="{% url 'following' %}"{% if tab == "following" %} aria-current="page"{% endif %}
        class="px-3 py-1.5 rounded-md border {% if tab == "following" %}border-brand-500 bg-white text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">Following{% if count %} ({{ count }}){% endif %}</a>
+    <a href="{% url 'friends' %}"{% if tab == "friends" %} aria-current="page"{% endif %}
+       class="px-3 py-1.5 rounded-md border {% if tab == "friends" %}border-brand-500 bg-white text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">Friends{% if friend_requests %} <span class="bg-brand-600 text-white text-xs px-1.5 py-0.5 rounded-full">{{ friend_requests }} new</span>{% endif %}</a>
 </nav>

@@ -44,7 +44,7 @@
 
         <div class="flex items-center justify-between mt-4 pt-4 border-t border-ink-100">
             <div class="flex items-center gap-3 text-xs text-ink-500">
-                <span class="font-medium text-ink-600">{{ post.author.profile.get_display_name }}</span>
+                {% if post.author.profile.has_fan_page and user.is_authenticated %}<a href="{% url 'member_page' post.author.profile.pk %}" class="font-medium text-ink-600 underline hover:text-brand-600">{{ post.author.profile.get_display_name }}</a>{% else %}<span class="font-medium text-ink-600">{{ post.author.profile.get_display_name }}</span>{% endif %}
                 <span>{{ post.created_at|date:"N j, Y g:i A" }}</span>
                 {% if post.was_edited %}
                 <span>(edited)</span>
@@ -77,7 +77,7 @@
                 {% endif %}
             </div>
             <div class="flex items-center gap-3 mt-2 text-xs text-ink-500">
-                <span class="font-medium text-ink-600">{{ reply.author.profile.get_display_name }}</span>
+                {% if reply.author.profile.has_fan_page and user.is_authenticated %}<a href="{% url 'member_page' reply.author.profile.pk %}" class="font-medium text-ink-600 underline hover:text-brand-600">{{ reply.author.profile.get_display_name }}</a>{% else %}<span class="font-medium text-ink-600">{{ reply.author.profile.get_display_name }}</span>{% endif %}
                 <span>{{ reply.created_at|timesince }} ago</span>
             </div>
             {% if request.user != reply.author %}

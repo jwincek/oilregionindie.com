@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Friends — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-4">My Plans</h1>
+    {% include "hub/_plan_tabs.html" with tab="friends" count=following_count %}
+
+    {% if waiting %}
+    <section class="mb-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Asking to be friends</h2>
+        <ul class="space-y-3">
+            {% for item in waiting %}{% with member=item.from_user.profile %}
+            <li class="bg-white rounded-lg shadow-sm p-4">
+                <p class="font-medium text-ink-800 break-words">{{ member.get_display_name }}</p>
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                    <form method="post" action="{% url 'change_friend' member.pk %}">{% csrf_token %}<input type="hidden" name="action" value="accept"><button type="submit" class="text-sm bg-ink-800 text-white px-4 py-2 rounded-md font-medium hover:bg-ink-700 transition">Accept <span class="sr-only">{{ member.get_display_name }}</span></button></form>
+                    <form method="post" action="{% url 'change_friend' member.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button type="submit" class="text-sm text-ink-600 border border-ink-200 px-3 py-1.5 rounded-md hover:text-brand-600 transition">Decline <span class="sr-only">{{ member.get_display_name }}</span></button></form>
+                    <form method="post" action="{% url 'block_member' member.pk %}">{% csrf_token %}<button type="submit" class="text-xs text-ink-500 hover:text-red-700 transition px-2 py-1">Block <span class="sr-only">{{ member.get_display_name }}</span></button></form>
+                </div>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        <p class="mt-3 text-xs text-ink-500">Only accept people you know. {% if user.profile.shares_plans %}Friends can see your page and the events you're going to.{% else %}Friends can see your page, but not your events, because you turned that off.{% endif %} We don't tell people when you decline.</p>
+    </section>
+    {% endif %}
+
+    {% if page.object_list %}
+    <ul class="space-y-3">
+        {% for person in page %}{% with member=person.profile %}
+        <li class="bg-white rounded-lg shadow-sm p-4 flex items-center justify-between gap-4">
+            <a href="{% url 'member_page' member.pk %}" class="min-w-0 font-medium text-ink-800 hover:text-brand-600 break-words">{{ member.get_display_name }}</a>
+            <form method="post" action="{% url 'change_friend' member.pk %}" class="shrink-0" onsubmit="return confirm('Stop being friends? They won\'t be told.')">{% csrf_token %}<input type="hidden" name="action" value="remove"><button type="submit" class="text-sm text-ink-600 border border-ink-200 px-3 py-1.5 rounded-md hover:text-brand-600 transition">Remove <span class="sr-only">{{ member.get_display_name }}</span></button></form>
+        </li>
+        {% endwith %}{% endfor %}
+    </ul>
+    {% include "includes/_pager.html" with label="Friends" %}
+    {% else %}
+    <div class="bg-white rounded-lg shadow-sm p-6 text-center">
+        <p class="text-ink-700">No friends here yet.</p>
+        <p class="mt-1 text-sm text-ink-500">Send your link to people you know. When you both agree, you can see which events each other is going to.</p>
+    </div>
+    {% endif %}
+
+    <section class="bg-white rounded-lg shadow-sm p-6 mt-8" x-data="{ copied: false }">
+        <h2 class="font-semibold text-ink-800">Your friend link</h2>
+        <p class="text-sm text-ink-500 mt-1">Send it privately to people you know. Anyone who opens it can ask to be your friend, and you choose whether to accept.</p>
+        <label for="friend-link" class="sr-only">Your friend link</label>
+        <input type="text" id="friend-link" readonly x-ref="address" @focus="$el.select()" value="{{ friend_link }}" class="mt-3 w-full rounded-md border-ink-400 text-xs">
+        <div class="flex flex-wrap items-center gap-3 mt-3">
+            <button type="button" @click="$refs.address.select(); navigator.clipboard?.writeText($refs.address.value).then(() => copied = true)"
+                    class="text-sm text-ink-600 border border-ink-200 px-3 py-1.5 rounded-md hover:text-brand-600 transition"><span x-text="copied ? 'Copied' : 'Copy link'" aria-live="polite">Copy link</span></button>
+            <form method="post" action="{% url 'new_friend_link' %}">{% csrf_token %}<button type="submit" class="text-xs text-ink-500 hover:text-ink-700 underline">Get a new link, and stop this one working</button></form>
+        </div>
+    </section>
+
+    {% if sent %}
+    <section class="mt-8">
+        <h2 class="text-sm font-semibold text-ink-700 mb-2">Waiting for an answer</h2>
+        <ul class="space-y-2">
+            {% for item in sent %}{% with member=item.to_user.profile %}
+            <li class="flex items-center justify-between gap-4 text-sm text-ink-600">
+                <span class="min-w-0 break-words">{{ member.get_display_name }}</span>
+                <form method="post" action="{% url 'change_friend' member.pk %}" class="shrink-0">{% csrf_token %}<input type="hidden" name="action" value="remove"><button type="submit" class="text-xs text-ink-500 hover:text-ink-700 underline">Take back <span class="sr-only">{{ member.get_display_name }}</span></button></form>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <p class="mt-8 text-sm text-ink-500">
+        <a href="{% url 'member_page' user.profile.pk %}" class="text-brand-700 underline">See your own page</a>, or choose what people can see in
+        <a href="{% url 'preferences' %}#your-page" class="text-brand-700 underline">Preferences</a>.
+    </p>
+</div>
+{% endblock %}

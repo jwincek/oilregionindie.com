@@ -34,6 +34,7 @@ from .notifications import (
     notify_event_rescheduled, notify_event_status_changed, notify_lineup_change,
     notify_removed_by_venue, notify_slot_answered,
 )
+from .friends_going import who_is_going
 from .periods import PERIODS, happening_in
 from .publishing import Publication
 
@@ -142,6 +143,7 @@ def _rsvp_context(event, user):
             1 for r in rsvps if r.status == EventRSVP.Status.INTERESTED
         ),
         "my_rsvp": my_rsvp,
+        "friends_going": who_is_going(user, [event])[event.pk],
     }
 
 

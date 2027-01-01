@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .blocks import is_blocked_between
+from .blocks import is_blocked_between, toggle_block
 from .forms import FeedbackForm, PreferencesForm, ProfileAvailabilityForm, TakedownForm
 from .inline_forms import render_inline_form
 from .mail import mail_site_admins
@@ -17,7 +17,7 @@ from .models import (
     Feedback, ModerationEvent, Notification, Report, UserProfile,
 )
 from .notifications import notify_admin_feedback, notify_admin_takedown
-from .profile_types import all_profile_types, get_profile_type
+from .profile_types import get_profile_type
 from .request_ip import client_ip
 from .site_url import site_url
 from .signals import CAME_FROM
@@ -114,34 +114,6 @@ def _toggle_follow(request, profile_type, target, followed):
 # ---------------------------------------------------------------------------
 
 
-def _toggle_block(request, owner):
-    """Block or unblock a target user; returns True if now blocked. Blocking
-    also drops any follow edges between the two so the block takes hold."""
-    profile = request.user.profile
-    if profile.blocked_users.filter(pk=owner.pk).exists():
-        profile.blocked_users.remove(owner)
-        ModerationEvent.log(
-            ModerationEvent.EventType.USER_UNBLOCKED,
-            actor=request.user, target=owner.get_username(),
-        )
-        return False
-    profile.blocked_users.add(owner)
-    _sever_follows(request.user, owner)
-    ModerationEvent.log(
-        ModerationEvent.EventType.USER_BLOCKED,
-        actor=request.user, target=owner.get_username(),
-    )
-    return True
-
-
-def _sever_follows(user_a, user_b):
-    """Remove any follow relationships between two users, both directions."""
-    for kind in all_profile_types():
-        for follower, owner in ((user_a, user_b), (user_b, user_a)):
-            follows = getattr(follower.profile, kind.follow_field)
-            follows.remove(*kind.model.objects.filter(user=owner))
-
-
 @login_required
 @require_POST
 def block_creator(request, slug):
@@ -160,7 +132,7 @@ def _block_profile_owner(request, profile_type, slug):
     target = _get_profile_or_404(profile_type, slug, publish_status="published")
     if not target.user or target.user == request.user:
         raise Http404
-    blocked = _toggle_block(request, target.user)
+    blocked = toggle_block(request.user, target.user)
     if request.htmx:
         return render(request, "includes/_block_button.html", {
             "target": target, "blocked": blocked,

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Add a friend — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto bg-white rounded-lg shadow-sm p-6 text-center">
+    <h1 class="text-2xl font-display font-bold text-ink-800 break-words">{{ member.get_display_name }}</h1>
+    {% if already %}
+    <p class="mt-3 text-ink-600">You're already friends.</p>
+    <p class="mt-4"><a href="{% url 'member_page' member.pk %}" class="text-sm text-brand-700 underline">See their page</a></p>
+    {% else %}
+    <p class="mt-3 text-ink-600">This is their friend link. Only ask if you know them.</p>
+    <p class="mt-2 text-sm text-ink-500">If they accept, you can see each other's page{% if user.profile.shares_plans %}, and they can see the events you're going to{% endif %}. You can change what friends see in <a href="{% url 'preferences' %}#your-page" class="text-brand-700 underline">Preferences</a>.</p>
+    <form method="post" class="mt-5">{% csrf_token %}<button type="submit" class="text-sm bg-ink-800 text-white px-4 py-2 rounded-md font-medium hover:bg-ink-700 transition">Ask to be friends</button></form>
+    {% endif %}
+</div>
+{% endblock %}

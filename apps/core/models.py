@@ -373,12 +373,23 @@ class UserProfile(models.Model):
         help_text="They said they're 18 or older and chose to see work marked Mature",
     )
 
+    has_fan_page = models.BooleanField(
+        default=False,
+        help_text="Signed-in members can see their page and ask to be friends",
+    )
+    shares_plans = models.BooleanField(
+        default=True,
+        help_text="Friends can see the events they're going to",
+    )
+    friend_code = models.CharField(max_length=32, unique=True, null=True, editable=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     history = HistoricalRecords(
-        # What someone chooses to look at isn't worth keeping a record of.
-        excluded_fields=["updated_at", "shows_mature"],
+        # What someone chooses to look at isn't worth keeping a record of, and
+        # an old friend link must not outlive a new one.
+        excluded_fields=["updated_at", "shows_mature", "friend_code"],
         m2m_fields=[],  # follows are noisy and not security-sensitive
     )
 
@@ -406,6 +417,37 @@ class UserProfile(models.Model):
         return bool(user) and self.blocked_users.filter(pk=user.pk).exists()
 
 
+class Friendship(models.Model):
+    """
+    Two members who agreed to be friends, or one asking the other. Use the
+    functions in friends.py, which know who may ask and who may see what.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    from_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="friendships_sent")
+    to_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="friendships_received")
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    # Kept so that the same person can't ask again and again. They aren't told.
+    declined_at = models.DateTimeField(null=True, blank=True)
+    # The sender took back a request that had been declined. Deleting it would
+    # let them ask again, and refusing to would give the answer away.
+    taken_back = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["from_user", "to_user"], name="one_friendship_each_way"),
+            models.CheckConstraint(
+                condition=~models.Q(from_user=models.F("to_user")), name="not_friends_with_yourself"),
+        ]
+
+    def __str__(self):
+        return f"{self.from_user} and {self.to_user}"
+
+
 # ---------------------------------------------------------------------------
 # Notifications
 # ---------------------------------------------------------------------------
@@ -423,6 +465,7 @@ class Notification(models.Model):
         EVENT = "event", "Event Update"
         NEW_EVENT = "new_event", "New Event"
         REMINDER = "reminder", "Reminder"
+        FRIEND = "friend", "Friends"
         SALE = "sale", "New Sale"
         OPPORTUNITY = "opportunity", "Opportunity Update"
 

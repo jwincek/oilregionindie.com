@@ -41,3 +41,26 @@ def is_blocked_between(user_a, user_b):
         UserProfile.objects.filter(user=user_a, blocked_users=user_b).exists()
         or UserProfile.objects.filter(user=user_b, blocked_users=user_a).exists()
     )
+
+
+def toggle_block(user, other):
+    """Block or unblock someone; returns True if now blocked. Blocking also
+    drops any follows and friendship between the two so the block takes hold."""
+    from .friends import part
+    from .models import ModerationEvent
+    from .profile_types import all_profile_types
+
+    blocked = user.profile.blocked_users
+    types = ModerationEvent.EventType
+    if blocked.filter(pk=other.pk).exists():
+        blocked.remove(other)
+        ModerationEvent.log(types.USER_UNBLOCKED, actor=user, target=other.get_username())
+        return False
+    blocked.add(other)
+    for kind in all_profile_types():
+        for follower, owner in ((user, other), (other, user)):
+            follows = getattr(follower.profile, kind.follow_field)
+            follows.remove(*kind.model.objects.filter(user=owner))
+    part(user, other)
+    ModerationEvent.log(types.USER_BLOCKED, actor=user, target=other.get_username())
+    return True

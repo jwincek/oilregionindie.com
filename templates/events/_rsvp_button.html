@@ -23,5 +23,11 @@
         &middot;
         <span class="font-medium text-ink-700">{{ interested_count }}</span> interested
     </p>
+    {% if friends_going %}
+    <p class="w-full text-sm text-ink-600">
+        <span class="font-medium">Friends going:</span>
+        {% for friend in friends_going|slice:":5" %}<a href="{% url 'member_page' friend.pk %}" class="text-brand-700 underline break-words">{{ friend.get_display_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if friends_going|length > 5 %} and {{ friends_going|length|add:"-5" }} more{% endif %}
+    </p>
+    {% endif %}
     {% if my_rsvp %}<a href="{% url 'my_plans' %}" class="text-sm text-brand-700 underline">See My Plans</a>{% endif %}
 </div>
