@@ -6,7 +6,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from apps.community.models import CommunityPost
-from apps.core.models import ProfileChange
+from apps.core.models import ProfileChange, Report
 from apps.core.names import name_key, remove_invisible, sounds_official
 from apps.creators.models import CreatorProfile
 from apps.creators.tests.helpers import make_creator, make_user
@@ -48,21 +48,38 @@ class SignupNameTest(TestCase):
         return response, User.objects.filter(username=username).exists()
 
     def test_names_that_are_taken_or_sound_official(self):
-        make_venue(name="Example Hall", publish_status="published")
-        make_creator(display_name="Quiet Draft", publish_status="draft")
         cleo = make_user(username="c1")
         cleo.profile.display_name = "Cleo Example"
         cleo.profile.save()
         for username, reason in (
-            ("moderator", "runs the site"), ("example_hall", "creator or venue page"),
-            ("example.hall@example.com", "creator or venue page"), ("CleoExample", "Someone else"), ("c1.", "Someone else"),
+            ("moderator", "runs the site"), ("CleoExample", "Someone else"), ("c1.", "Someone else"),
             ("...", "at least one letter"),
         ):
             response, made = self.signup(username)
             self.assertFalse(made, username)
             self.assertContains(response, reason)
-        for username in ("quietdraft", "ann_1987"):
+        self.assertTrue(self.signup("ann_1987")[1])
+
+    @override_settings(ADMINS=[("Admin", "admin@example.com")])
+    def test_a_band_can_sign_up_with_the_name_of_its_page(self):
+        band = make_creator(display_name="The Example Band", publish_status="published")
+        band.user = None
+        band.save()
+        make_creator(display_name="Quiet Draft", publish_status="draft")
+        make_venue(user=make_user(), name="Example Hall", publish_status="published")
+        for username, status in (("The_Example_Band", "not claimed yet"), ("example.hall@example.com", "run by another account")):
+            mail.outbox.clear()
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertTrue(self.signup(username)[1], username)
+            report = Report.objects.get(content_id=str(User.objects.get(username=username).pk))
+            self.assertEqual(report.content_type, "user")
+            self.assertIn(status, report.reason)
+            alert = next(m for m in mail.outbox if "check a user" in m.subject)
+            self.assertIn(f"username {username}", alert.body)
+        self.assertIn(band.get_absolute_url(), Report.objects.earliest("created_at").reason)
+        for username in ("quietdraft", "somebody_else"):
             self.assertTrue(self.signup(username)[1], username)
+        self.assertEqual(Report.objects.count(), 2)
 
     def test_staff_can_be_called_admin(self):
         staff = make_user(is_staff=True)

@@ -122,12 +122,19 @@ def _describe(saved):
 
 def ask_for_review(content_type, content_id, url, words, text):
     """Add what somebody wrote to the admins' list of reports."""
+    words = ", ".join(sorted(words))
+    report_to_admins(
+        content_type, content_id, url, reason=f"[WORD FILTER] {words}\n\n{text[:1000]}",
+        message=f"It was posted with words on your list: {words}" + (f"\n\nSee it: {site_url(url)}" if url else ""),
+    )
+
+
+def report_to_admins(content_type, content_id, url, reason, message):
+    """A report made by the site itself, with an email unless there have been many."""
     from .models import Report
 
-    words = ", ".join(sorted(words))
     report = Report.objects.create(
-        content_type=content_type, content_id=str(content_id), content_url=url[:500],
-        reason=f"[WORD FILTER] {words}\n\n{text[:1000]}",
+        content_type=content_type, content_id=str(content_id), content_url=url[:500], reason=reason,
     )
     # The list has them all. A flood shouldn't fill the admins' inboxes.
     if not too_many_attempts("word-filter-email", "admins", EMAILS_PER_HOUR, 3600):
@@ -135,9 +142,7 @@ def ask_for_review(content_type, content_id, url, words, text):
         transaction.on_commit(partial(
             mail_site_admins,
             f"Please check a {report.get_content_type_display().lower()}",
-            f"It was posted with words on your list: {words}\n\n"
-            + (f"See it: {site_url(url)}\n" if url else "")
-            + f"Read or close the report: {report_url}",
+            f"{message}\n\nRead or close the report: {report_url}",
         ))
 
 
