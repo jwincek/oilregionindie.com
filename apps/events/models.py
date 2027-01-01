@@ -3,6 +3,8 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 
 from simple_history.models import HistoricalRecords
 from wagtail.fields import RichTextField
@@ -244,6 +246,15 @@ class Event(index.Indexed, models.Model):
         if self.is_virtual:
             return "Virtual"
         return ""
+
+    @property
+    def share_summary(self):
+        """When and where, on one line, for link previews and shared posts."""
+        when = date_format(timezone.localtime(self.start_datetime), "l, F j, Y, g:i A")
+        summary = ", ".join(filter(None, [when, self.location_display]))
+        if self.status in (self.Status.CANCELLED, self.Status.POSTPONED):
+            return f"{self.get_status_display()}: {summary}"
+        return summary
 
     @property
     def map_address(self):

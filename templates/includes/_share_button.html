@@ -1,0 +1,36 @@
+{% comment %}
+Share button, for pages anyone can see. Don't show it on drafts or previews.
+Required context:
+  share_path   — the page's path, such as event.get_absolute_url
+  share_title  — what is being shared
+  share_text   — one line about it
+static/js/share.js decides between the phone's own menu and this window.
+{% endcomment %}
+{% with share_url=request.scheme|add:"://"|add:request.get_host|add:share_path %}
+<div x-data="shareButton" class="inline-block" data-url="{{ share_url }}" data-title="{{ share_title }}" data-text="{{ share_text }}">
+    <button type="button" @click="share()"
+            class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
+        Share
+    </button>
+    <dialog x-ref="window" aria-label="Share {{ share_title }}" @click.self="$el.close()"
+            class="m-auto w-80 max-w-[calc(100vw-2rem)] rounded-lg p-0 shadow-lg text-sm">
+        <div class="p-5">
+            <div class="flex items-start justify-between gap-3">
+                <h2 class="font-semibold text-ink-800 break-words min-w-0">Share {{ share_title }}</h2>
+                <button type="button" @click="$refs.window.close()" aria-label="Close" class="text-lg leading-none text-ink-500 hover:text-ink-700">&times;</button>
+            </div>
+            <ul class="mt-4 space-y-2">
+                <li><a href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode:'' }}" target="_blank" rel="noopener" class="text-brand-700 underline hover:text-brand-800">Facebook</a></li>
+                <li><a href="mailto:?subject={{ share_title|urlencode:'' }}&amp;body={{ share_text|urlencode:'' }}%0A%0A{{ share_url|urlencode:'' }}" class="text-brand-700 underline hover:text-brand-800">Email</a></li>
+            </ul>
+            <label class="block text-ink-600 mt-4">Or copy the link:
+                <input type="text" readonly x-ref="address" @focus="$el.select()" value="{{ share_url }}"
+                       class="mt-1 w-full rounded-md border-ink-400 text-xs">
+            </label>
+            <button type="button" @click="copy()" class="mt-2 text-ink-600 border border-ink-200 px-3 py-1.5 rounded-md hover:text-brand-600">
+                <span x-text="copied ? 'Copied' : 'Copy link'" aria-live="polite">Copy link</span>
+            </button>
+        </div>
+    </dialog>
+</div>
+{% endwith %}

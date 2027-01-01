@@ -59,7 +59,10 @@
                 {% endif %}
             </div>
         </div>
-        <div class="mt-4 md:mt-0 md:ml-auto md:mb-2 flex gap-3">
+        <div class="mt-4 md:mt-0 md:ml-auto md:mb-2 flex flex-wrap gap-3">
+            {% if not is_preview %}
+            {% include "includes/_share_button.html" with share_path=creator.get_absolute_url share_title=creator.display_name share_text=creator.discipline_list %}
+            {% endif %}
             {% if creator.website %}
             <a href="{{ creator.website }}" target="_blank" rel="noopener"
                class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">

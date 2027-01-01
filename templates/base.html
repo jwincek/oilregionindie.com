@@ -78,7 +78,8 @@
     <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
     <script src="{% static 'vendor/htmx-2.0.11/htmx.min.js' %}"></script>
 
-    <!-- Alpine.js (searchable-select must load before Alpine) -->
+    <!-- Alpine.js (our own components must load before it) -->
+    <script src="{% static 'js/share.js' %}"></script>
     <script src="{% static 'js/searchable-select.js' %}"></script>
     <script defer src="{% static 'vendor/alpinejs-3.17.6/alpine.min.js' %}"></script>
 

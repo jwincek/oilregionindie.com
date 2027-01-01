@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% load user_text %}
+{% load user_text seo %}
 
 {% block title %}{{ product.title }} by {{ product.creator.display_name }} — {{ SITE_NAME }}{% endblock %}
 {% block og_title %}{{ product.title }} by {{ product.creator.display_name }}{% endblock %}
+{% block og_description %}{{ product.price_display }} · {{ product.get_product_type_display }}{% endblock %}
+{% block og_image %}{% with photo=product.images.all.0 %}{% if photo %}{% absolute_image_url photo.image %}{% else %}{{ block.super }}{% endif %}{% endwith %}{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto">
@@ -34,6 +36,11 @@
             </p>
             <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">{{ product.title }}</h1>
             <p class="text-xl font-semibold text-ink-800 mb-4">{{ product.price_display }}</p>
+            {% if product.creator.publish_status == "published" %}
+            <div class="mb-4">
+                {% include "includes/_share_button.html" with share_path=product.get_absolute_url share_title=product.title share_text=product.creator.display_name %}
+            </div>
+            {% endif %}
 
             <div class="flex flex-wrap gap-2 mb-4">
                 <span class="bg-ink-100 text-ink-600 text-xs font-medium px-2 py-1 rounded">
