@@ -372,6 +372,9 @@ def report_content(request):
     if not reason or not content_type or not content_id:
         msg.error(request, "Please provide a reason for your report.")
         return redirect(return_to)
+    if len(reason) > 5000:
+        msg.error(request, "That's too long to send. Please keep it under 5,000 characters.")
+        return redirect(return_to)
 
     from datetime import timedelta
     if too_many_recent(Report, timedelta(hours=1),

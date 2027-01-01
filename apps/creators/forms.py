@@ -1,11 +1,12 @@
 from django import forms
 
 from apps.core.forms import BlockedWordsMixin
+from apps.core.image_utils import check_image_size
 from apps.core.models import BlockedWord
 from apps.core.rich_text import RichTextarea, clean_html
 
 from .embeds import EMBED_SITE_NAMES, clean_embed
-from .models import CreatorMembership, CreatorProfile, CreatorSocialLink, MediaItem, Skill
+from .models import CreatorMembership, CreatorProfile, CreatorSocialLink, MediaItem, Skill, media_type_for
 
 
 class GroupedSkillWidget(forms.CheckboxSelectMultiple):
@@ -147,6 +148,12 @@ class MediaItemForm(BlockedWordsMixin, forms.ModelForm):
             # or the embed_html doesn't look like it was from oEmbed)
             if not self.instance.embed_url:
                 self.fields["embed_code"].initial = self.instance.embed_html
+
+    def clean_file(self):
+        file = self.cleaned_data.get("file")
+        if "file" in self.changed_data and file and media_type_for(file.name) == MediaItem.MediaType.IMAGE:
+            check_image_size(file)
+        return file
 
     def clean_embed_code(self):
         """Keep only a plain player from an approved site."""

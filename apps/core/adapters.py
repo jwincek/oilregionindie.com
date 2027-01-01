@@ -1,11 +1,17 @@
+import logging
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.core import context as allauth_context
+from allauth.core import ratelimit
 from django.conf import settings
+from django.contrib import messages
 from django.urls import reverse
 
 from .request_ip import client_ip
+
+logger = logging.getLogger(__name__)
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -30,4 +36,34 @@ class AccountAdapter(DefaultAccountAdapter):
             name=settings.WAGTAIL_SITE_NAME,
             domain=urlsplit(settings.WAGTAILADMIN_BASE_URL).netloc,
         )
-        super().send_mail(template_prefix, email, {"current_site": site, **context})
+        try:
+            super().send_mail(template_prefix, email, {"current_site": site, **context})
+        except OSError as error:  # includes every SMTP error
+            self._email_failed(email, error)
+
+    def add_message(self, request, level, message_template=None, *args, **kwargs):
+        if message_template == "account/messages/email_confirmation_sent.txt" and getattr(
+            request, "account_email_failed", False
+        ):
+            return  # allauth says it was sent, whatever happened
+        super().add_message(request, level, message_template, *args, **kwargs)
+
+    def _email_failed(self, email, error):
+        """
+        By now a new account is already saved, so an error page would leave
+        its owner stuck. Say what happened, and let them ask again right away.
+        """
+        # Only the kind of error: the full text can include the address.
+        logger.error("Could not send an account email: %s", type(error).__name__)
+        request = allauth_context.request
+        if request is None:
+            return
+        request.account_email_failed = True
+        ratelimit.clear(request, action="confirm_email", key=email.lower())
+        messages.error(
+            request,
+            "We couldn't send your email just now. Please wait a few minutes and try "
+            "again. If you've just signed up, your account is saved: sign in, and "
+            "we'll send the confirmation link again.",
+            fail_silently=True,
+        )

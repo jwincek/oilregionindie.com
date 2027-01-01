@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.facets import decorate_options, facet_counts
+from apps.core.image_utils import MAX_MEGAPIXELS, check_image_size
 from apps.core.inline_forms import render_inline_form
 from apps.core.models import AvailabilityType
 from apps.core.notifications import notify_admin_profile_submitted
@@ -481,6 +482,7 @@ def bulk_upload_media(request):
     next_order = profile.media_items.count()
     created = 0
     rejected = []
+    too_large = []
     for f in files:
         # Go by the file name: it decides how the file is served later, while
         # the content type is whatever the browser claimed.
@@ -488,6 +490,12 @@ def bulk_upload_media(request):
         if media_type is None:
             rejected.append(f.name)
             continue
+        if media_type == MediaItem.MediaType.IMAGE:
+            try:
+                check_image_size(f)
+            except ValidationError:
+                too_large.append(f.name)
+                continue
 
         MediaItem.objects.create(
             creator=profile,
@@ -503,9 +511,12 @@ def bulk_upload_media(request):
             "profile": profile,
             "items": profile.media_items.all(),
             "rejected": rejected,
+            "too_large": too_large,
         })
     if rejected:
         messages.error(request, f"Not an image, audio, or video file: {', '.join(rejected)}")
+    if too_large:
+        messages.error(request, f"Too large (over {MAX_MEGAPIXELS} megapixels): {', '.join(too_large)}")
     if created:
         messages.success(request, f"Uploaded {created} file(s).")
     return redirect("creators:edit")

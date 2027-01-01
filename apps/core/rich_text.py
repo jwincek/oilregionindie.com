@@ -17,11 +17,33 @@ ALLOWED_TAGS = ["p", "br", "strong", "b", "em", "i", "a", "ul", "ol", "li", "h2"
 ALLOWED_ATTRS = {"a": ["href", "title", "target", "rel"]}
 
 LINE_ENDS = re.compile(r"<br\s*/?>|</(?:li|h[1-6])>", re.I)
+# Cleaning takes far longer as text and markup grow, and it runs while someone
+# waits. These limits are well above any real bio or description.
+MAX_TEXT = 20_000
+MAX_MARKUP = 1_000
+
 PARAGRAPH_ENDS = re.compile(r"</(?:p|ul|ol)>", re.I)
+
+
+def check_length(text):
+    """Refuse text too long to handle quickly. Forms call this."""
+    if len(text or "") > MAX_TEXT:
+        raise forms.ValidationError(
+            f"This is too long. Please keep it under {MAX_TEXT:,} characters."
+        )
 
 
 def clean_html(text):
     """Make text safe to print as HTML. Forms call this before saving."""
+    check_length(text)
+    if text.count("<") > MAX_MARKUP:
+        raise forms.ValidationError(
+            "This has too much formatting. Please simplify it, or paste it as plain text."
+        )
+    return _clean(text)
+
+
+def _clean(text):
     return bleach.clean(text, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS, strip=True)
 
 
@@ -34,7 +56,9 @@ def editable(text):
     """
     text = str(text)
     typed = text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
-    return typed if clean_html(typed) == clean_html(text) else text
+    if len(text) > MAX_TEXT or typed.count("<") > MAX_MARKUP:
+        return text  # a form refused it, and is showing it again
+    return typed if _clean(typed) == _clean(text) else text
 
 
 def plain_text(text):
