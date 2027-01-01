@@ -1,10 +1,13 @@
 """What someone who manages a band's page, but doesn't own it, can and can't do."""
 
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
 from apps.core.models import ProfileView
 from apps.creators.models import CreatorProfile, MediaItem
+from apps.core.models import Notification
+from apps.events.notifications import notify_booking_status_changed
 from apps.events.models import BookingRequest
 from apps.events.tests.helpers import (
     accept_bookings, make_booking_request, make_creator, make_user, make_venue,
@@ -146,3 +149,56 @@ class BookingTest(BandManagerTestCase):
         CreatorProfile.objects.filter(pk=self.band.pk).update(publish_status="suppressed")
         self.send(from_creator=self.band.slug)
         self.assertEqual(BookingRequest.objects.get().creator, self.solo)
+
+
+class ManagerNoticeTest(TestCase):
+    """A new request reaches everyone who runs the page, each on their own."""
+
+    def setUp(self):
+        self.band = make_creator(user=make_user(), display_name="The Band")
+        self.venue = make_venue()
+        self.manager = make_user()
+        self.band.managers.add(self.manager)
+
+    def ask(self, **kwargs):
+        booking = make_booking_request(self.band, self.venue, **kwargs)
+        mail.outbox.clear()
+        notify_booking_status_changed(booking)
+        return [message.to for message in mail.outbox], set(
+            Notification.objects.values_list("recipient", flat=True))
+
+    def invite(self):
+        return self.ask(initiated_by=self.venue.user,
+                        direction=BookingRequest.Direction.VENUE_TO_CREATOR)
+
+    def test_a_band_manager_is_told_in_a_separate_email(self):
+        emails, told = self.invite()
+        self.assertEqual(len(emails), 2)
+        self.assertIn([self.manager.email], emails)
+        self.assertEqual(told, {self.band.user.pk, self.manager.pk})
+
+    def test_a_venue_manager_is_told(self):
+        helper = make_user()
+        self.venue.managers.add(helper)
+        emails, told = self.ask(initiated_by=self.band.user)
+        self.assertIn([helper.email], emails)
+        self.assertEqual(told, {self.venue.user.pk, helper.pk})
+
+    def test_not_if_they_sent_it_blocked_the_sender_or_are_inactive(self):
+        self.venue.managers.add(self.manager)
+        _, told = self.ask(initiated_by=self.manager)
+        self.assertEqual(told, {self.venue.user.pk})
+        Notification.objects.all().delete()
+
+        self.manager.profile.blocked_users.add(self.venue.user)
+        gone = make_user(is_active=False)
+        self.band.managers.add(gone)
+        emails, told = self.invite()
+        self.assertEqual(len(emails), 1)
+        self.assertEqual(told, {self.band.user.pk})
+
+    def test_the_answer_goes_only_to_whoever_asked(self):
+        emails, told = self.ask(initiated_by=self.venue.user, status="accepted",
+                                direction=BookingRequest.Direction.VENUE_TO_CREATOR)
+        self.assertEqual(emails, [[self.venue.user.email]])
+        self.assertEqual(told, {self.venue.user.pk})

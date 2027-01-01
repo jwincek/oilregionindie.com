@@ -64,16 +64,20 @@ def notify_booking_status_changed(booking):
     else:
         return  # No notification for withdrawn/expired
 
-    if not recipient:
-        return
+    managers = _booked_page_managers(booking) if booking.status == "pending" else []
 
-    send_mail(
-        subject=subject,
-        message=message,
-        from_email=None,
-        recipient_list=[recipient],
-        fail_silently=True,
-    )
+    # One email each, so nobody sees the others' addresses.
+    addresses = dict.fromkeys([recipient, *(m.email for m in managers)])
+    for address in filter(None, addresses):
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=None,
+            recipient_list=[address],
+            fail_silently=True,
+        )
+    if not recipient and not managers:
+        return
 
     # Also create an in-app notification
     if booking.status == "pending":
@@ -91,13 +95,22 @@ def notify_booking_status_changed(booking):
     else:
         return
 
-    Notification.objects.create(
-        recipient=notif_recipient,
-        actor=booking.initiated_by if booking.status == "pending" else None,
-        notification_type=Notification.NotificationType.BOOKING,
-        message=notif_message,
-        url=f"/events/bookings/{booking.pk}/",
-    )
+    for person in [notif_recipient, *managers]:
+        Notification.objects.create(
+            recipient=person,
+            actor=booking.initiated_by if booking.status == "pending" else None,
+            notification_type=Notification.NotificationType.BOOKING,
+            message=notif_message,
+            url=f"/events/bookings/{booking.pk}/",
+        )
+
+
+def _booked_page_managers(booking):
+    """People who help run the page a new request is for, besides its owner."""
+    page = booking.venue if booking.is_creator_initiated else booking.creator
+    others = page.managers.filter(is_active=True).exclude(
+        pk__in=[pk for pk in (page.user_id, booking.initiated_by_id) if pk])
+    return [m for m in others if not is_blocked_between(m, booking.initiated_by)]
 
 
 def _event_follower_profiles(event):
