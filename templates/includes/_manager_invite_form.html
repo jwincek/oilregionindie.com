@@ -1,0 +1,28 @@
+<div data-inline-form class="bg-white border border-ink-200 rounded-lg p-4 mt-2">
+    <form hx-post="{% url 'invite_manager' profile_type=profile_type slug=page.slug %}"
+          hx-target="#manager-container"
+          hx-swap="outerHTML"
+          class="space-y-3">
+        {% csrf_token %}
+        {% include "includes/_form_errors.html" %}
+        <div>
+            <label for="{{ form.email.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.email.errors.0 }}</p>{% endif %}
+            <p class="text-xs text-ink-500 mt-1">We'll email them an invitation. They become a manager only if they accept.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button"
+                    hx-get="{% url 'manager_list' profile_type=profile_type slug=page.slug %}"
+                    hx-target="#manager-container"
+                    hx-swap="outerHTML"
+                    class="text-xs text-ink-500 hover:text-ink-700 px-3 py-1.5 transition">
+                Cancel
+            </button>
+            <button type="submit"
+                    class="bg-ink-800 text-white text-xs px-4 py-1.5 rounded-md font-medium hover:bg-ink-700 transition">
+                Send invitation
+            </button>
+        </div>
+    </form>
+</div>

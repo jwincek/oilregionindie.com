@@ -33,7 +33,8 @@ def welcome(request):
     if hasattr(request.user, "creator_profile"):
         return redirect("creators:edit")
 
-    return render(request, "core/welcome.html")
+    from .manager_invitations import invitations_for
+    return render(request, "core/welcome.html", {"invitations": invitations_for(request.user)})
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +271,8 @@ def _get_editable_profile(request, profile_type, slug):
 @login_required
 def notification_inbox(request):
     """Show all notifications for the current user."""
+    from .manager_invitations import invitations_for
+
     notifications = request.user.notifications.all()[:50]
     # Mark all as read on view
     unread = request.user.notifications.filter(is_read=False)
@@ -279,6 +282,7 @@ def notification_inbox(request):
     return render(request, "core/notifications.html", {
         "notifications": notifications,
         "unread_count": unread_count,
+        "invitations": invitations_for(request.user),
     })
 
 
@@ -335,6 +339,7 @@ def delete_account(request):
     from apps.core.account_deletion import (
         deletion_problem, hand_over, owned_pages, read_choices,
     )
+    from apps.core.manager_invitations import forget_invitations_to
     from apps.core.notifications import notify_page_handed_over
     problem = deletion_problem(request.user)
     if problem:
@@ -355,6 +360,7 @@ def delete_account(request):
         for page, new_owner in choices:
             if new_owner:
                 hand_over(page, new_owner)
+        forget_invitations_to(user)
         auth_logout(request)
         user.delete()
     for page in handed_over:

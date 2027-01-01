@@ -10,6 +10,8 @@
         <p class="mt-2 text-ink-500">What would you like to do first?</p>
     </div>
 
+    {% include "includes/_my_invitations.html" %}
+
     <div class="space-y-4">
         <!-- Creator profile -->
         <a href="{% url 'creators:setup' %}"

@@ -2425,6 +2425,10 @@ select {
   overflow-wrap: break-word;
 }
 
+.break-all {
+  word-break: break-all;
+}
+
 .rounded {
   border-radius: 0.25rem;
 }
@@ -2530,6 +2534,11 @@ select {
 .border-ink-200 {
   --tw-border-opacity: 1;
   border-color: rgb(var(--color-ink-200) / var(--tw-border-opacity, 1));
+}
+
+.border-ink-300 {
+  --tw-border-opacity: 1;
+  border-color: rgb(var(--color-ink-300) / var(--tw-border-opacity, 1));
 }
 
 .border-ink-400 {
@@ -3299,6 +3308,11 @@ form[aria-busy='true'] button:not([type='button']) {
   background-color: rgb(var(--color-ink-300) / var(--tw-bg-opacity, 1));
 }
 
+.hover\:bg-ink-50:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(var(--color-ink-50) / var(--tw-bg-opacity, 1));
+}
+
 .hover\:bg-ink-700:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(var(--color-ink-700) / var(--tw-bg-opacity, 1));
@@ -3372,6 +3386,11 @@ form[aria-busy='true'] button:not([type='button']) {
 .hover\:text-red-700:hover {
   --tw-text-opacity: 1;
   color: rgb(185 28 28 / var(--tw-text-opacity, 1));
+}
+
+.hover\:text-red-800:hover {
+  --tw-text-opacity: 1;
+  color: rgb(153 27 27 / var(--tw-text-opacity, 1));
 }
 
 .hover\:text-white:hover {
