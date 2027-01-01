@@ -3,7 +3,7 @@
 {% block title %}Register a Venue — {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto" x-data="{ step: 1, totalSteps: 4 }">
+<div class="max-w-2xl mx-auto" x-data="{ step: 1, totalSteps: 4 }" x-init="step = firstStepWithProblem($el)">
     <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">Register a Venue</h1>
     <p class="text-ink-500 mb-4">Add your bar, cafe, gallery, or community space to the hub.</p>
 
@@ -37,7 +37,7 @@
         {% include "includes/_form_errors.html" %}
 
         <!-- Step 1: Basics -->
-        <div x-show="step === 1" x-transition>
+        <div data-step="1" x-show="step === 1" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">Venue Details</h2>
             <div class="space-y-5">
                 <div>
@@ -86,7 +86,7 @@
         </div>
 
         <!-- Step 2: About -->
-        <div x-show="step === 2" x-transition>
+        <div data-step="2" x-show="step === 2" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">About Your Venue</h2>
             <div class="space-y-5">
                 <div>
@@ -102,7 +102,7 @@
         </div>
 
         <!-- Step 3: Images -->
-        <div x-show="step === 3" x-transition>
+        <div data-step="3" x-show="step === 3" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">Images</h2>
             <p class="text-sm text-ink-500 mb-5">These are optional — you can add them later. A default banner will be generated from your venue name.</p>
             <div class="space-y-5">
@@ -120,7 +120,7 @@
         </div>
 
         <!-- Step 4: Review -->
-        <div x-show="step === 4" x-transition>
+        <div data-step="4" x-show="step === 4" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">Review & Register</h2>
             <p class="text-sm text-ink-500 mb-5">
                 Your venue will start as a draft. After registering, you can submit it for review to appear in the directory.

@@ -25,6 +25,13 @@
   }
 }
 
+/* iPhones zoom the page when a field with smaller text is tapped. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']), select, textarea {
+    font-size: 16px !important;
+  }
+}
+
 @layer components {
   .form-input, .form-select, .form-textarea {
     @apply w-full rounded-md border-ink-400 text-ink-800 shadow-sm;
@@ -32,4 +39,9 @@
   .form-input:focus, .form-select:focus, .form-textarea:focus {
     @apply border-brand-600 ring-1 ring-brand-600;
   }
+}
+
+/* While a form is being sent (static/js/forms.js). */
+form[aria-busy='true'] button:not([type='button']) {
+  opacity: 0.6;
 }

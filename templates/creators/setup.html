@@ -3,7 +3,7 @@
 {% block title %}Create Your Profile — {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto" x-data="{ step: 1, totalSteps: 5 }">
+<div class="max-w-2xl mx-auto" x-data="{ step: 1, totalSteps: 5 }" x-init="step = firstStepWithProblem($el)">
     <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">Create Your Profile</h1>
     <p class="text-ink-500 mb-4">Tell us about yourself and your creative work.</p>
 
@@ -38,7 +38,7 @@
         {% include "includes/_form_errors.html" %}
 
         <!-- Step 1: Basics -->
-        <div x-show="step === 1" x-transition>
+        <div data-step="1" x-show="step === 1" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">The Basics</h2>
             <div class="space-y-5">
                 <div>
@@ -72,11 +72,11 @@
         </div>
 
         <!-- Step 2: Skills & Genres -->
-        <div x-show="step === 2" x-transition>
+        <div data-step="2" x-show="step === 2" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">Skills & Genres</h2>
             <div class="space-y-5">
                 <!-- Searchable multi-select for skills -->
-                {% include "includes/_multi_select.html" with ms_options_json=skill_options_json ms_selected_json="[]" ms_label="Skills" ms_help="Select your specific skills. Disciplines will be set automatically." ms_placeholder="Type to search skills..." ms_field=form.skills %}
+                {% include "includes/_multi_select.html" with ms_options_json=skill_options_json ms_selected_json=selected_skills_json ms_label="Skills" ms_help="Select your specific skills. Disciplines will be set automatically." ms_placeholder="Type to search skills..." ms_field=form.skills %}
 
                 {% if form.skills.errors %}<p class="mt-1 text-xs text-red-700">{{ form.skills.errors.0 }}</p>{% endif %}
 
@@ -97,7 +97,7 @@
                 </div>
 
                 <!-- Searchable multi-select for genres -->
-                {% include "includes/_multi_select.html" with ms_options_json=genre_options_json ms_selected_json="[]" ms_label="Genres" ms_help="Optional — most relevant for musicians." ms_placeholder="Type to search genres..." ms_field=form.genres %}
+                {% include "includes/_multi_select.html" with ms_options_json=genre_options_json ms_selected_json=selected_genres_json ms_label="Genres" ms_help="Optional — most relevant for musicians." ms_placeholder="Type to search genres..." ms_field=form.genres %}
 
                 <div>
                     <label for="{{ form.other_genres.id_for_label }}" class="block text-sm font-medium text-ink-700 mb-1">
@@ -110,7 +110,7 @@
         </div>
 
         <!-- Step 3: About -->
-        <div x-show="step === 3" x-transition>
+        <div data-step="3" x-show="step === 3" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">About You</h2>
             <div class="space-y-5">
                 <div>
@@ -137,7 +137,7 @@
         </div>
 
         <!-- Step 4: Images -->
-        <div x-show="step === 4" x-transition>
+        <div data-step="4" x-show="step === 4" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">Images</h2>
             <p class="text-sm text-ink-500 mb-5">These are optional — you can add them later from your edit page. A default avatar and banner will be generated from your name.</p>
             <div class="space-y-5">
@@ -159,7 +159,7 @@
         </div>
 
         <!-- Step 5: Review -->
-        <div x-show="step === 5" x-transition>
+        <div data-step="5" x-show="step === 5" x-transition>
             <h2 class="text-lg font-semibold text-ink-800 mb-4">Review & Create</h2>
             <p class="text-sm text-ink-500 mb-5">
                 Your profile will start as a draft. After creating it, you can submit it for review to appear in the directory.
