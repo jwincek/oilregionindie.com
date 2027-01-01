@@ -12,7 +12,7 @@ from apps.core.forms import first_error
 from apps.core.models import Notification
 from apps.core.paging import paginate
 from apps.core.throttle import (
-    effective_limit, is_duplicate, notify_once, too_many_recent,
+    effective_limit, is_duplicate, notify_once, time_to_wait,
 )
 
 from .forms import CommunityPostForm, ReplyForm
@@ -20,8 +20,8 @@ from .models import CommunityPost, Tag
 
 # Feed-spam guards (issue #86). New accounts get the stricter cap.
 POST_WINDOW = timedelta(minutes=5)
-POST_LIMIT, POST_LIMIT_NEW = 5, 2
-REPLY_LIMIT, REPLY_LIMIT_NEW = 10, 3
+POST_LIMIT, POST_LIMIT_NEW = 5, 3
+REPLY_LIMIT, REPLY_LIMIT_NEW = 10, 8
 DUP_WINDOW = timedelta(minutes=30)
 
 
@@ -94,9 +94,10 @@ def create(request):
         if form.is_valid():
             body = form.cleaned_data["body"]
             limit = effective_limit(request.user, POST_LIMIT, POST_LIMIT_NEW)
-            if too_many_recent(CommunityPost, POST_WINDOW, limit,
-                               author=request.user, parent__isnull=True):
-                messages.error(request, "You're posting too quickly — take a short break and try again.")
+            if wait := time_to_wait(CommunityPost, POST_WINDOW, limit,
+                                    author=request.user, parent__isnull=True):
+                messages.error(
+                    request, f"You've posted a lot in a short time. You can post this in {wait}. It's still in the form below.")
                 return render(request, "community/post_form.html", {"form": form})
             if is_duplicate(CommunityPost, DUP_WINDOW, author=request.user,
                             parent__isnull=True, body=body):
@@ -162,9 +163,10 @@ def reply(request, pk):
     if form.is_valid():
         body = form.cleaned_data["body"]
         limit = effective_limit(request.user, REPLY_LIMIT, REPLY_LIMIT_NEW)
-        if too_many_recent(CommunityPost, POST_WINDOW, limit,
-                           author=request.user, parent__isnull=False):
-            messages.error(request, "You're replying too quickly — take a short break and try again.")
+        if wait := time_to_wait(CommunityPost, POST_WINDOW, limit,
+                                author=request.user, parent__isnull=False):
+            messages.error(
+                request, f"You've replied a lot in a short time. You can send this in {wait}. It's still in the form below.")
             return _render_detail(request, pk, form)
         if is_duplicate(CommunityPost, DUP_WINDOW, author=request.user,
                         parent=parent, body=body):

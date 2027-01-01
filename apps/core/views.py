@@ -10,7 +10,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .blocks import is_blocked_between
-from .forms import FeedbackForm, ProfileAvailabilityForm, TakedownForm
+from .forms import FeedbackForm, PreferencesForm, ProfileAvailabilityForm, TakedownForm
 from .inline_forms import render_inline_form
 from .mail import mail_site_admins
 from .models import (
@@ -315,16 +315,18 @@ def preferences(request):
     profile = request.user.profile
 
     if request.method == "POST":
-        profile.email_digest = "email_digest" in request.POST
-        profile.shows_mature = "shows_mature" in request.POST
-        profile.save(update_fields=["email_digest", "shows_mature", "updated_at"])
-        messages.success(request, "Preferences saved.")
-        return redirect("preferences")
+        form = PreferencesForm(request.POST, instance=profile)
+        if form.is_valid():
+            profile.save(update_fields=[*form.fields, "updated_at"])
+            messages.success(request, "Preferences saved.")
+            return redirect("preferences")
+    else:
+        form = PreferencesForm(instance=profile)
 
     from apps.core.account_deletion import owned_pages
     shared_pages, other_pages = owned_pages(request.user)
     return render(request, "core/preferences.html", {
-        "profile": profile, "shared_pages": shared_pages, "other_pages": other_pages,
+        "form": form, "profile": profile, "shared_pages": shared_pages, "other_pages": other_pages,
     })
 
 

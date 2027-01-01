@@ -1079,7 +1079,7 @@ class Command(BaseCommand):
                 ("heading", "What We Collect"),
                 ("paragraph", (
                     "<p><b>Account information:</b> your email address, username, and a password (stored only as a "
-                    "secure hash).</p>"
+                    "secure hash). Your username is public unless you set a display name in Preferences.</p>"
                     "<p><b>Profile and content:</b> anything you choose to add, such as your display name, bio, images, "
                     "media links, events, opportunities, community posts, endorsements, booking requests and RSVPs. Most of this is "
                     "public.</p>"
@@ -1496,6 +1496,9 @@ class Command(BaseCommand):
                     "<p><b>How do I follow creators or venues?</b><br>"
                     "Visit a creator or venue profile and click the \"Follow\" button. "
                     "You'll receive notifications about their activity and see updates in your weekly digest.</p>"
+                    "<p><b>How do I change the name people see?</b><br>"
+                    "Go to Preferences in the menu and set a display name. It replaces your username on your posts and "
+                    "replies. Your creator and venue pages have their own names.</p>"
                     "<p><b>Can I control email notifications?</b><br>"
                     "Yes. Go to Preferences in the menu to toggle the weekly digest on or off.</p>"
                     "<p><b>Why is some work hidden?</b><br>"

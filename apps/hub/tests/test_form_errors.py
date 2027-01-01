@@ -86,7 +86,7 @@ class EveryFormShowsItsErrorsTest(TestCase):
             ("commerce:create_product",), ("commerce:edit_product", product.pk),
             ("commerce:create_group",), ("commerce:edit_group", group.pk),
             ("commerce:add_product_image", product.pk),
-            ("request_takedown",),
+            ("request_takedown",), ("preferences",),
             ("invite_manager", "venue", venue.slug), ("invite_manager", "creator", creator.slug),
         ]
         return [(self.user, *page) for page in pages] + [(self.newcomer, "creators:setup")]

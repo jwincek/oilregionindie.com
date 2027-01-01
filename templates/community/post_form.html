@@ -30,6 +30,7 @@
         </div>
         {% endfor %}
 
+        {% if not post %}{% include "includes/_posting_as.html" %}{% endif %}
         <p class="text-xs text-ink-500">
             Please follow our <a href="/code-of-conduct/" class="text-brand-600 hover:underline">Code of Conduct</a> when posting.
         </p>

@@ -11,6 +11,7 @@ The exception is too_many_attempts(), for actions with no row to count:
 anonymous forms and calls to other services. Production shares its cache
 through Redis; without Redis, each worker keeps its own count.
 """
+import math
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -38,6 +39,22 @@ def too_many_recent(model, window, limit, **filters):
     """
     cutoff = timezone.now() - window
     return model.objects.filter(created_at__gte=cutoff, **filters).count() >= limit
+
+
+def time_to_wait(model, window, limit, **filters):
+    """
+    How long until another row is allowed, such as "3 minutes", or "" if one is
+    allowed now. Counts the same way as too_many_recent().
+    """
+    now = timezone.now()
+    recent = list(
+        model.objects.filter(created_at__gt=now - window, **filters)
+        .order_by("-created_at").values_list("created_at", flat=True)[:limit]
+    )
+    if len(recent) < limit:
+        return ""
+    minutes = max(1, math.ceil((recent[-1] + window - now).total_seconds() / 60))
+    return f"{minutes} minute{'' if minutes == 1 else 's'}"
 
 
 def is_duplicate(model, window, **fields):

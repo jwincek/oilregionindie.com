@@ -71,8 +71,9 @@ class CommunityCreateThrottleTest(TestCase):
     def test_new_account_capped_at_strict_limit(self):
         self._post("first post")
         self._post("second post")
-        self._post("third post")  # blocked: count 2 >= new-account limit 2
-        self.assertEqual(CommunityPost.objects.filter(author=self.user).count(), 2)
+        self._post("third post")
+        self._post("fourth post")  # blocked: new accounts get 3
+        self.assertEqual(CommunityPost.objects.filter(author=self.user).count(), 3)
 
     def test_duplicate_body_blocked(self):
         self._post("same exact body")
@@ -83,9 +84,9 @@ class CommunityCreateThrottleTest(TestCase):
 
     def test_aged_account_gets_higher_limit(self):
         _age(self.user, days=3)
-        for i in range(3):  # more than the new-account cap of 2
+        for i in range(4):  # more than the new-account cap of 3
             self._post(f"aged post {i}")
-        self.assertEqual(CommunityPost.objects.filter(author=self.user).count(), 3)
+        self.assertEqual(CommunityPost.objects.filter(author=self.user).count(), 4)
 
 
 class ReportThrottleTest(TestCase):

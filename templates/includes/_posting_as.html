@@ -1,0 +1,4 @@
+<p class="text-xs text-ink-500">
+    Posting as <span class="font-medium text-ink-600 break-words">{{ request.user.profile.get_display_name }}</span>.
+    <a href="{% url 'preferences' %}" class="text-brand-700 underline">Change your name</a>
+</p>
