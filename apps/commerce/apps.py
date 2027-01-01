@@ -9,6 +9,7 @@ class CommerceConfig(AppConfig):
     def ready(self):
         from apps.core.account_deletion import register_deletion_check
 
+        from . import signals  # noqa: F401
         from .models import unshipped_sales_problem
 
         register_deletion_check(unshipped_sales_problem)

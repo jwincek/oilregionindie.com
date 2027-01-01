@@ -53,8 +53,8 @@
     <div class="bg-white rounded-lg shadow-sm p-6 mt-6" x-data="{ confirmOpen: false }">
         <h2 class="font-semibold text-red-700 mb-3">Delete Account</h2>
         <p class="text-sm text-ink-500 mb-3">
-            Permanently delete your account and all associated data — profiles, posts, bookings, and products.
-            This action cannot be undone.
+            Permanently delete your account and all associated data — profiles, events, posts, bookings, and products.
+            This action cannot be undone. {% if shared_pages %}You can hand over a page that other people help manage.{% endif %}
         </p>
 
         <button @click="confirmOpen = !confirmOpen"
@@ -65,10 +65,43 @@
         <div x-show="confirmOpen" x-transition class="mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
             <form method="post" action="{% url 'delete_account' %}">
                 {% csrf_token %}
+                {% for item in shared_pages %}
+                <div class="mb-4">
+                    <label for="{{ item.field_name }}" class="block text-sm font-medium text-red-700 mb-1">
+                        What should happen to {{ item.page }}?
+                    </label>
+                    <select name="{{ item.field_name }}" id="{{ item.field_name }}" required
+                            class="w-full rounded-md border-red-300 text-sm">
+                        <option value="">Choose…</option>
+                        {% for manager in item.able %}
+                        <option value="{{ manager.pk }}">Hand it over to {{ manager.username }}</option>
+                        {% endfor %}
+                        <option value="delete">Delete it and its events</option>
+                    </select>
+                    {% if item.able %}
+                    <p class="text-xs text-ink-500 mt-1">
+                        Its events and booking requests go with it, and the new owner can see everything on it.
+                        Remove your own contact details first. Your payment account and past sales aren't shared.
+                    </p>
+                    {% endif %}
+                    {% if item.unable %}
+                    <p class="text-xs text-ink-500 mt-1">
+                        {% for manager in item.unable %}{{ manager.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        can't take it over, because an account can have only one creator profile.
+                        {% if not item.able %}To keep this page, contact us before you delete your account.{% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% if other_pages %}
                 <p class="text-sm text-red-700 mb-3">
-                    Type <strong>DELETE</strong> to confirm permanent account deletion.
+                    This also deletes {% for page in other_pages %}<strong>{{ page }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.
                 </p>
-                <input type="text" name="confirm" required
+                {% endif %}
+                <label for="confirm-delete" class="block text-sm text-red-700 mb-3">
+                    Type <strong>DELETE</strong> to confirm permanent account deletion.
+                </label>
+                <input type="text" name="confirm" id="confirm-delete" required
                        class="w-full rounded-md border-red-300 text-sm mb-3"
                        placeholder="Type DELETE to confirm">
                 <button type="submit"

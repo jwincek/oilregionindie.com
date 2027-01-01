@@ -8,6 +8,7 @@
     <h1 class="text-2xl font-display font-bold text-ink-800 mb-4">Account Deleted</h1>
     <p class="text-ink-500 mb-6">
         Your account and all associated data have been permanently removed.
+        {% if handed_over %}{% for page in handed_over %}{{ page }}{% if not forloop.last %}, {% endif %}{% endfor %} now belongs to the manager you chose.{% endif %}
     </p>
     <p class="text-ink-500">
         Thank you for being part of the community. You're always welcome back.
