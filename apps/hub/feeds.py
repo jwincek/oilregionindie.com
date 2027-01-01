@@ -63,6 +63,8 @@ class UpcomingEventsFeed(Feed):
             parts.append("Free")
         elif item.ticket_price_cents:
             parts.append(item.ticket_price_display)
+        if item.ages:
+            parts.append(item.get_ages_display())
         return " — ".join(parts)
 
     def item_link(self, item):

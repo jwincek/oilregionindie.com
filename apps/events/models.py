@@ -84,6 +84,13 @@ class Event(index.Indexed, models.Model):
         WORKSHOP = "workshop", "Workshop"
         OTHER = "other", "Other"
 
+    class Ages(models.TextChoices):
+        ALL = "all", "All ages"
+        ADULTS = "18", "18+"
+        DRINKING_AGE = "21", "21+"
+
+        __empty__ = "Not stated"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=255, unique=True)
@@ -167,6 +174,7 @@ class Event(index.Indexed, models.Model):
         help_text="Price in cents (e.g., 1500 = $15.00)",
     )
     ticket_url = models.URLField(blank=True, help_text="External ticket link")
+    ages = models.CharField("who can come", max_length=3, choices=Ages.choices, blank=True)
 
     # Media
     poster_image = models.ImageField(upload_to="events/posters/", blank=True)

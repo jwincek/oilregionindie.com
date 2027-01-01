@@ -42,6 +42,9 @@ def event_ld(event):
                 loc["geo"] = geo_coordinates(addr)
         data["location"] = loc
 
+    if event.ages in (event.Ages.ADULTS, event.Ages.DRINKING_AGE):
+        data["typicalAgeRange"] = f"{event.ages}-"
+
     if event.is_free:
         data["isAccessibleForFree"] = True
     elif event.ticket_price_cents:

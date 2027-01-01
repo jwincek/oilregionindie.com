@@ -577,6 +577,7 @@ class Command(BaseCommand):
             doors_time=time(20, 0),
             is_free=False,
             ticket_price_cents=500,
+            ages=Event.Ages.DRINKING_AGE,
             is_published=True,
         )
         belize_main = belize.areas.get(name="Main Room")
@@ -603,6 +604,7 @@ class Command(BaseCommand):
             start_datetime=_on(THURSDAY, time(19, 0), 2),
             doors_time=time(18, 30),
             is_free=True,
+            ages=Event.Ages.ALL,
             is_published=True,
         )
 
@@ -933,6 +935,8 @@ class Command(BaseCommand):
                     "<p>You must provide a valid email address and accurate information when creating your account. You "
                     "are responsible for keeping your account secure and for what happens under it.</p>"
                     "<p>You must be at least 13 years old to create an account, and at least 18 to sell.</p>"
+                    "<p>If you're 13 to 17, you need a parent's or guardian's permission to use the hub, and an adult "
+                    "must handle your bookings.</p>"
                 )),
                 ("heading", "Your Content"),
                 ("paragraph", (
@@ -1375,6 +1379,9 @@ class Command(BaseCommand):
                     "Click \"Create Event\" in the menu. A wizard walks you through the basics, "
                     "date and time, and details (free/paid, virtual, poster image). "
                     "After creating, you can manage the lineup from the event edit page.</p>"
+                    "<p><b>Can I say who an event is for?</b><br>"
+                    "Yes. Choose <b>All ages</b>, <b>18+</b> or <b>21+</b> when you create or edit it. "
+                    "If an event doesn't show an age, ask the venue before bringing anyone under 21.</p>"
                     "<p><b>What if the event isn't at a listed venue?</b><br>"
                     "Leave the venue blank and name the location instead — a street, a park, "
                     "a one-off spot. You can optionally add an address, which shows publicly "
