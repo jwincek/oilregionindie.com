@@ -17,7 +17,7 @@ from apps.core.views import (
     block_venue, delete_account, delete_availability, delete_page, edit_availability,
     follow_creator, follow_venue, geocode_search, mark_all_read,
     notification_inbox, preferences, report_content, request_claim,
-    request_removal, request_takedown, submit_feedback, suspended, welcome,
+    request_removal, request_takedown, show_mature, submit_feedback, suspended, welcome,
 )
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
@@ -75,6 +75,7 @@ urlpatterns = [
     path("notifications/", notification_inbox, name="notifications"),
     path("notifications/mark-all-read/", mark_all_read, name="mark_all_read"),
     path("preferences/", preferences, name="preferences"),
+    path("preferences/show-mature/", show_mature, name="show_mature"),
     path("delete-account/", delete_account, name="delete_account"),
     path("search/", search, name="search"),
     path("report/", report_content, name="report_content"),

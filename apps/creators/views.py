@@ -192,6 +192,10 @@ def detail(request, slug):
         "creator": creator,
         "is_preview": not creator.is_published,
         "can_edit": can_edit,
+        # The people who run the page always see their own work.
+        "show_mature": can_edit or (
+            request.user.is_authenticated and request.user.profile.shows_mature
+        ),
         "shop_products": [p for p in creator.products.all() if p.is_active],
         "shop_groups": creator.product_groups.filter(is_active=True),
         "is_following": is_following,
@@ -446,6 +450,7 @@ def bulk_upload_media(request, slug=None):
             "items": profile.media_items.all(),
         })
 
+    is_mature = "is_mature" in request.POST
     next_order = profile.media_items.count()
     created = 0
     rejected = []
@@ -470,6 +475,7 @@ def bulk_upload_media(request, slug=None):
             media_type=media_type,
             file=f,
             sort_order=next_order + created,
+            is_mature=is_mature,
         )
         created += 1
 

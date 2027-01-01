@@ -87,6 +87,15 @@
             </div>
         </div>
 
+        <!-- Mature -->
+        <div>
+            <div class="flex items-center gap-2">
+                {{ form.is_mature }}
+                <label for="{{ form.is_mature.id_for_label }}" class="text-xs text-ink-600">Mature</label>
+            </div>
+            <p class="text-xs text-ink-500 mt-1">{{ form.is_mature.help_text }} Sexually explicit work <a href="/code-of-conduct/" target="_blank" class="text-brand-600 hover:underline">isn't allowed</a>.</p>
+        </div>
+
         <!-- Thumbnail -->
         <div>
             <label for="{{ form.thumbnail.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Thumbnail</label>

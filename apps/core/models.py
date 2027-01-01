@@ -354,12 +354,17 @@ class UserProfile(models.Model):
         default=True,
         help_text="Receive email updates about followed creators and events",
     )
+    shows_mature = models.BooleanField(
+        "shows mature work", default=False,
+        help_text="They said they're 18 or older and chose to see work marked Mature",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     history = HistoricalRecords(
-        excluded_fields=["updated_at"],
+        # What someone chooses to look at isn't worth keeping a record of.
+        excluded_fields=["updated_at", "shows_mature"],
         m2m_fields=[],  # follows are noisy and not security-sensitive
     )
 
@@ -449,6 +454,7 @@ class Report(models.Model):
         REPLY = "reply", "Community Reply"
         PRODUCT = "product", "Product"
         OPPORTUNITY = "opportunity", "Opportunity"
+        MEDIA = "media", "Creator's work"
         REMOVAL = "removal", "Removal request"
 
     class Status(models.TextChoices):

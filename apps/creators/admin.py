@@ -37,15 +37,20 @@ class GenreAdmin(admin.ModelAdmin):
 class MediaItemInline(admin.TabularInline):
     model = MediaItem
     extra = 0
-    fields = ["title", "media_type", "file", "embed_url", "embed_html", "sort_order", "is_featured"]
+    fields = ["title", "media_type", "file", "embed_url", "embed_html", "sort_order", "is_featured", "is_mature"]
 
 
 @admin.register(MediaItem)
 class MediaItemAdmin(admin.ModelAdmin):
-    list_display = ["title", "creator", "media_type", "has_embed", "is_featured", "created_at"]
-    list_filter = ["media_type", "is_featured"]
+    list_display = ["title", "creator", "media_type", "has_embed", "is_featured", "is_mature", "created_at"]
+    list_filter = ["media_type", "is_featured", "is_mature"]
     search_fields = ["title", "creator__display_name", "description"]
-    actions = ["refresh_embed_html"]
+    actions = ["refresh_embed_html", "mark_mature"]
+
+    @admin.action(description="Mark selected items as Mature", permissions=["change"])
+    def mark_mature(self, request, queryset):
+        count = queryset.update(is_mature=True)
+        self.message_user(request, f"{count} item(s) marked as Mature.")
 
     @admin.display(boolean=True, description="Embed cached")
     def has_embed(self, obj):

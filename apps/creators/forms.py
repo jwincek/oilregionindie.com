@@ -121,6 +121,7 @@ class MediaItemForm(BlockedWordsMixin, forms.ModelForm):
             "description",
             "sort_order",
             "is_featured",
+            "is_mature",
         ]
         widgets = {
             "title": forms.TextInput(attrs={"class": "form-input"}),

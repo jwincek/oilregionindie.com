@@ -316,7 +316,8 @@ def preferences(request):
 
     if request.method == "POST":
         profile.email_digest = "email_digest" in request.POST
-        profile.save(update_fields=["email_digest", "updated_at"])
+        profile.shows_mature = "shows_mature" in request.POST
+        profile.save(update_fields=["email_digest", "shows_mature", "updated_at"])
         messages.success(request, "Preferences saved.")
         return redirect("preferences")
 
@@ -325,6 +326,19 @@ def preferences(request):
     return render(request, "core/preferences.html", {
         "profile": profile, "shared_pages": shared_pages, "other_pages": other_pages,
     })
+
+
+@login_required
+@require_POST
+def show_mature(request):
+    """Someone says they're 18 or older, to see work marked Mature."""
+    profile = request.user.profile
+    profile.shows_mature = True
+    profile.save(update_fields=["shows_mature", "updated_at"])
+    return_to = request.POST.get("next", "")
+    if not (return_to.startswith("/") and url_has_allowed_host_and_scheme(return_to, allowed_hosts=None)):
+        return_to = "/"
+    return redirect(return_to)
 
 
 @login_required
@@ -430,6 +444,8 @@ def report_content(request):
     content_id = request.POST.get("content_id", "")[:200]
     content_url = request.POST.get("content_url", "")
     reason = request.POST.get("reason", "").strip()
+    if content_type == Report.ContentType.MEDIA and "should_be_mature" in request.POST:
+        reason = f"This should be marked Mature.\n\n{reason}".strip()
 
     # content_url comes from the form, so only follow it within this site.
     # A value that isn't a full address or path would be taken for a view name.
@@ -474,8 +490,8 @@ def report_content(request):
     # our domain: "@evil.com" would turn it into a link to evil.com.
     link = site_url(content_url) if content_url.startswith("/") else content_url
     mail_site_admins(
-        f"New {content_type} report",
-        f"A {content_type} has been reported.\n\nReason: {reason}\n\nURL: {link}",
+        f"New report: {Report.ContentType(content_type).label}",
+        f"Something has been reported.\n\nReason: {reason}\n\nURL: {link}",
     )
 
     msg.success(request, "Thank you. Your report has been submitted and will be reviewed.")
