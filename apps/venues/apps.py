@@ -11,5 +11,5 @@ class VenuesConfig(AppConfig):
 
         register_profile_type(
             "venue", self.get_model("VenueProfile"),
-            follow_field="followed_venues",
+            follow_field="followed_venues", name_field="name",
         )

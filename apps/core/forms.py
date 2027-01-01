@@ -5,11 +5,11 @@ import httpx
 from allauth.account.forms import SignupForm
 from django import forms
 from django.conf import settings
-from django.db.models import Q
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import word_filter
 from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability, UserProfile
+from .profile_types import all_profile_types
 from .rich_text import MAX_TEXT, RichTextarea, check_length, clean_html, plain_text
 
 
@@ -109,6 +109,11 @@ class BlockedWordsMixin:
         return BlockedWord.find_in(text, words)
 
 
+def name_key(name):
+    """Only the letters and numbers, so "The Band." and "the  band" count as the same name."""
+    return "".join(c for c in unicodedata.normalize("NFKC", name).casefold() if c.isalnum())
+
+
 class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
     no_blocked_words = ("display_name",)
 
@@ -136,13 +141,33 @@ class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
             raise forms.ValidationError("Use at least one letter or number.")
         if re.search(r"\S@\S+\.\S", name):
             raise forms.ValidationError("This name is public, so please don't use an email address.")
-        others = UserProfile.objects.exclude(pk=self.instance.pk)
-        if name.casefold() == settings.WAGTAIL_SITE_NAME.casefold() or others.filter(
-            Q(display_name__iexact=name) | Q(user__username__iexact=name)
-        ).exists():
+        if self._belongs_to_someone_else(name):
             raise forms.ValidationError(
                 "Someone else goes by this name. Please add something to tell you apart.")
+        if self._belongs_to_another_page(name):
+            raise forms.ValidationError(
+                "There's already a creator or venue page with this name. If it's yours, use the account that runs it, "
+                "or open the page and ask to claim it. If not, please add something to tell you apart.")
         return name
+
+    def _belongs_to_someone_else(self, name):
+        key = name_key(name)
+        if key == name_key(settings.WAGTAIL_SITE_NAME):
+            return True
+        others = UserProfile.objects.exclude(pk=self.instance.pk).values_list("display_name", "user__username")
+        return any(
+            key in (name_key(display_name), name_key(username.split("@")[0]))  # as get_display_name() shows it
+            for display_name, username in others.iterator()
+        )
+
+    def _belongs_to_another_page(self, name):
+        """A public page's name can be used only by the people who run a page with that name."""
+        key, pages = name_key(name), []
+        for kind in all_profile_types():
+            public = kind.model.objects.filter(publish_status="published")
+            same = [pk for pk, other in public.values_list("pk", kind.name_field).iterator() if name_key(other) == key]
+            pages += public.filter(pk__in=same)
+        return bool(pages) and not any(page.can_be_edited_by(self.instance.user) for page in pages)
 
 
 class ManagerInviteForm(forms.Form):
