@@ -278,6 +278,15 @@ class PublishableProfile(models.Model):
             return False
         return user == self.user or self.managers.filter(pk=user.pk).exists()
 
+    @classmethod
+    def run_by(cls, user):
+        """Every profile of this kind that the user owns or manages."""
+        # Subqueries rather than joins, so that no profile comes back twice.
+        return cls.objects.filter(
+            models.Q(user=user) | models.Q(pk__in=cls.managers.through.objects.filter(
+                user=user).values(cls._meta.model_name))
+        )
+
 
 # ---------------------------------------------------------------------------
 # UserProfile (for fans / community members)

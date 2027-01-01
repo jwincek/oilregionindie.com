@@ -152,5 +152,5 @@ class PreviewTest(TestCase):
 
     def test_form_no_longer_asks_another_site(self):
         r = self.client.get(reverse("creators:add_media"), HTTP_HX_REQUEST="true")
-        self.assertContains(r, reverse("creators:preview_embed"))
+        self.assertContains(r, reverse("creators:preview_embed", args=[self.creator.slug]))
         self.assertNotContains(r, "noembed")

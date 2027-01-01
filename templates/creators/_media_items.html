@@ -23,14 +23,14 @@
                 {% endif %}
             </div>
             <div class="flex items-center gap-1 flex-shrink-0 ml-3">
-                <button hx-get="{% url 'creators:edit_media' pk=item.pk %}"
+                <button hx-get="{% url 'creators:edit_media' slug=profile.slug pk=item.pk %}"
                         hx-target="#media-form-area"
                         hx-swap="innerHTML"
                         aria-label="Edit {{ item.title }}"
                         class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">
                     Edit
                 </button>
-                <button hx-post="{% url 'creators:delete_media' pk=item.pk %}"
+                <button hx-post="{% url 'creators:delete_media' slug=profile.slug pk=item.pk %}"
                         hx-target="#media-items-container"
                         hx-swap="outerHTML"
                         hx-confirm="Delete this media item?"
@@ -54,14 +54,14 @@
     {% endif %}
 
     <div class="flex gap-4 items-center">
-        <button hx-get="{% url 'creators:add_media' %}"
+        <button hx-get="{% url 'creators:add_media' slug=profile.slug %}"
                 hx-target="#media-form-area"
                 hx-swap="innerHTML"
                 class="text-sm text-brand-600 hover:text-brand-700 font-medium transition">
             + Add Media
         </button>
 
-        <form hx-post="{% url 'creators:bulk_upload_media' %}"
+        <form hx-post="{% url 'creators:bulk_upload_media' slug=profile.slug %}"
               hx-target="#media-items-container"
               hx-swap="outerHTML"
               hx-encoding="multipart/form-data"

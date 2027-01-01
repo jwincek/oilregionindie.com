@@ -3,9 +3,9 @@
         {% if item %}Edit "{{ item.title }}"{% else %}Add Media{% endif %}
     </h3>
     <form {% if item %}
-          hx-post="{% url 'creators:edit_media' pk=item.pk %}"
+          hx-post="{% url 'creators:edit_media' slug=profile.slug pk=item.pk %}"
           {% else %}
-          hx-post="{% url 'creators:add_media' %}"
+          hx-post="{% url 'creators:add_media' slug=profile.slug %}"
           {% endif %}
           hx-target="#media-items-container"
           hx-swap="outerHTML"
@@ -45,7 +45,7 @@
             <div class="relative">
                 {{ form.embed_url }}
                 <button type="button"
-                        hx-get="{% url 'creators:preview_embed' %}"
+                        hx-get="{% url 'creators:preview_embed' slug=profile.slug %}"
                         hx-include="#{{ form.embed_url.id_for_label }}"
                         hx-target="#embed-preview"
                         hx-swap="innerHTML"
@@ -98,7 +98,7 @@
 
         <div class="flex justify-end gap-2 pt-2 border-t border-ink-100">
             <button type="button"
-                    hx-get="{% url 'creators:media_items' %}"
+                    hx-get="{% url 'creators:media_items' slug=profile.slug %}"
                     hx-target="#media-items-container"
                     hx-swap="outerHTML"
                     class="text-xs text-ink-500 hover:text-ink-700 px-3 py-1.5 transition">

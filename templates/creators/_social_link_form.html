@@ -1,8 +1,8 @@
 <div data-inline-form class="bg-white border border-ink-200 rounded-lg p-4 mt-2">
     <form {% if link %}
-          hx-post="{% url 'creators:edit_social_link' pk=link.pk %}"
+          hx-post="{% url 'creators:edit_social_link' slug=profile.slug pk=link.pk %}"
           {% else %}
-          hx-post="{% url 'creators:add_social_link' %}"
+          hx-post="{% url 'creators:add_social_link' slug=profile.slug %}"
           {% endif %}
           hx-target="#social-links-container"
           hx-swap="outerHTML"
@@ -29,7 +29,7 @@
 
         <div class="flex justify-end gap-2">
             <button type="button"
-                    hx-get="{% url 'creators:social_links' %}"
+                    hx-get="{% url 'creators:social_links' slug=profile.slug %}"
                     hx-target="#social-links-container"
                     hx-swap="outerHTML"
                     class="text-xs text-ink-500 hover:text-ink-700 px-3 py-1.5 transition">
