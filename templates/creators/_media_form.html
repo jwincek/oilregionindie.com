@@ -30,7 +30,7 @@
 
         <!-- File upload -->
         <div>
-            <label for="{{ form.file.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Upload File</label>
+            <label for="{{ form.file.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Upload File (up to 20 MB)</label>
             {{ form.file }}
             {% if item and item.file %}
             <p class="text-xs text-ink-500 mt-1">Current: {{ item.file.name }}</p>

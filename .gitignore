@@ -20,8 +20,10 @@ staticfiles/
 media/
 tmp_emails/
 
-# Environment
+# Environment (the setup wizard leaves a copy in .env.backup)
 .env
+.env.*
+!.env.example
 
 # Coverage
 .coverage

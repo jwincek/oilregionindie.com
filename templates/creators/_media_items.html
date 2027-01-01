@@ -68,7 +68,7 @@
               class="inline">
             {% csrf_token %}
             <label class="text-sm text-ink-500 hover:text-brand-600 font-medium transition cursor-pointer rounded focus-within:ring-2 focus-within:ring-brand-600">
-                Bulk Upload
+                Bulk Upload (up to 20 MB at a time)
                 <input type="file" name="files" multiple accept="image/*,audio/*,video/*"
                        @change="$el.closest('form').requestSubmit()"
                        class="sr-only">

@@ -4,7 +4,7 @@ A step-by-step guide to running Oil Region Creative Hub locally for development.
 
 ## Prerequisites
 
-- Python 3.13+
+- Python 3.13+. Check with `python3 --version`: a Mac's built-in Python is older, and the install then fails with `No matching distribution found`
 - pip
 - Git
 - (Optional) Docker and Docker Compose for containerized setup

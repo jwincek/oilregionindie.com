@@ -5,6 +5,16 @@ import sys
 from pathlib import Path
 
 
+def require_python():
+    """Say what's wrong; otherwise old versions fail on a missing package."""
+    if sys.version_info < (3, 13):
+        sys.exit(
+            "This project needs Python 3.13 or newer, and this is Python "
+            + ".".join(map(str, sys.version_info[:2]))
+            + ". Make the virtual environment again with a newer one."
+        )
+
+
 def allow_first_setup():
     """The setup wizard writes .env, so it has to start without one."""
     if sys.argv[1:2] == ["setup"] and not Path(__file__).with_name(".env").exists():
@@ -12,6 +22,7 @@ def allow_first_setup():
 
 
 def main():
+    require_python()
     allow_first_setup()
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
     try:
