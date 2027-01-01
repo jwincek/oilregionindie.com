@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
@@ -34,14 +35,26 @@ class GenreAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
 
 
+class AdminMediaItemForm(forms.ModelForm):
+    """When an admin sets or clears the Mature mark, their choice stands."""
+
+    def save(self, commit=True):
+        if "is_mature" in self.changed_data:
+            self.instance.mature_set_by_admin = self.instance.is_mature
+        return super().save(commit)
+
+
 class MediaItemInline(admin.TabularInline):
     model = MediaItem
+    form = AdminMediaItemForm
     extra = 0
     fields = ["title", "media_type", "file", "embed_url", "embed_html", "sort_order", "is_featured", "is_mature"]
 
 
 @admin.register(MediaItem)
 class MediaItemAdmin(admin.ModelAdmin):
+    form = AdminMediaItemForm
+    readonly_fields = ["mature_set_by_admin"]
     list_display = ["title", "creator", "media_type", "has_embed", "is_featured", "is_mature", "created_at"]
     list_filter = ["media_type", "is_featured", "is_mature"]
     search_fields = ["title", "creator__display_name", "description"]
@@ -49,8 +62,8 @@ class MediaItemAdmin(admin.ModelAdmin):
 
     @admin.action(description="Mark selected items as Mature", permissions=["change"])
     def mark_mature(self, request, queryset):
-        count = queryset.update(is_mature=True)
-        self.message_user(request, f"{count} item(s) marked as Mature.")
+        count = queryset.update(is_mature=True, mature_set_by_admin=True)
+        self.message_user(request, f"{count} item(s) marked as Mature. Their creators can't undo it.")
 
     @admin.display(boolean=True, description="Embed cached")
     def has_embed(self, obj):

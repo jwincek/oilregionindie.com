@@ -93,6 +93,9 @@
                 {{ form.is_mature }}
                 <label for="{{ form.is_mature.id_for_label }}" class="text-xs text-ink-600">Mature</label>
             </div>
+            {% if item.mature_set_by_admin %}
+            <p class="text-xs text-ink-700 mt-1">An admin marked this as Mature, so only an admin can change it. If you think that's a mistake, <a href="{% url 'submit_feedback' %}" class="text-brand-600 hover:underline">tell us</a>.</p>
+            {% endif %}
             <p class="text-xs text-ink-500 mt-1">{{ form.is_mature.help_text }} Sexually explicit work <a href="/code-of-conduct/" target="_blank" class="text-brand-600 hover:underline">isn't allowed</a>.</p>
         </div>
 

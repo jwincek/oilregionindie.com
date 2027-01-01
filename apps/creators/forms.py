@@ -139,6 +139,9 @@ class MediaItemForm(BlockedWordsMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.mature_set_by_admin:
+            # A disabled field also ignores whatever the browser sends.
+            self.fields["is_mature"].disabled = True
         # Pre-populate embed_code from existing embed_html if editing
         if self.instance and self.instance.pk and self.instance.embed_html:
             # Only show if it wasn't auto-fetched (heuristic: if there's no embed_url,
