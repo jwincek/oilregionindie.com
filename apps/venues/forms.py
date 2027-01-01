@@ -17,7 +17,7 @@ class VenueProfileForm(BlockedWordsMixin, forms.ModelForm):
     Creates or updates an Address object on save.
     """
 
-    no_blocked_words = ("name",)
+    no_blocked_words = ("name", "street", "address_city", "address_state", "zip_code")
 
     # Address fields presented inline (not as a nested FK chooser)
     street = forms.CharField(
@@ -234,7 +234,7 @@ class VenueSocialLinkForm(forms.ModelForm):
 
 
 class VenueContactForm(BlockedWordsMixin, forms.ModelForm):
-    no_blocked_words = ("name", "notes")
+    no_blocked_words = ("value", "name", "notes")
 
     class Meta:
         model = VenueContact

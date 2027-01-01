@@ -204,7 +204,7 @@ All use password `testpass123`.
 
 - **Dashboard**: http://localhost:8000/dashboard/ — pending reviews, open reports, metrics
 - **Reports**: Django admin → Reports (filter by status: Pending Review)
-- **Word filter**: Django admin → Blocked Words
+- **Word filter**: Django admin → Blocked Words. The list starts empty. Each word is either refused, or allowed and added to Reports. "Try out or add many" tests text against the list.
 - **Suspend user**: Django admin → User Profiles → "Suspend selected users" action
 - **Audit trail**: Each moderation-adjacent admin page ("UserProfile", "Report", "CreatorProfile", "VenueProfile", "BookingRequest") has a "History" button that shows every save with the responsible staff member.
 

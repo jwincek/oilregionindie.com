@@ -4,7 +4,8 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .models import UserProfile
+from .models import BlockedWord, UserProfile
+from .word_filter import ask_for_review
 
 # Session key: the page somebody was on when they decided to sign up.
 CAME_FROM = "signed_up_from"
@@ -26,3 +27,10 @@ def remember_where_they_were(sender, request, **kwargs):
         require_https=bool(request and request.is_secure()),
     ):
         request.session[CAME_FROM] = page
+
+
+@receiver(user_signed_up)
+def check_new_username(sender, user, **kwargs):
+    """Refused words never get this far (see AccountAdapter). Others need a look."""
+    if found := BlockedWord.find_in(user.username):
+        ask_for_review("user", user.pk, "", {word.word for word, part in found}, f"New username: {user.username}")

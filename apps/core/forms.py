@@ -6,8 +6,9 @@ from django import forms
 from django.conf import settings
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import word_filter
 from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability
-from .rich_text import RichTextarea, check_length, clean_html
+from .rich_text import MAX_TEXT, RichTextarea, check_length, clean_html, plain_text
 
 
 class TurnstileSignupForm(SignupForm):
@@ -59,15 +60,20 @@ class TurnstileSignupForm(SignupForm):
 
 class BlockedWordsMixin:
     """
-    Refuses blocked words, and far too much text, in the plain text fields named
-    in no_blocked_words and in every RichTextarea, whose HTML it also cleans.
+    Checks the words, and the length, of the plain text fields named in
+    no_blocked_words and of every RichTextarea, whose HTML it also cleans.
     List it before the form class.
+
+    Some words are refused. Others are allowed but reported to the admins once
+    the object is saved (see word_filter.py), unless the text is private.
     """
 
     no_blocked_words = ()
+    private_text = False
 
     def clean(self):
         cleaned = super().clean()
+        words, to_review, excerpts = BlockedWord.active(), set(), []
         rich = [name for name, field in self.fields.items() if isinstance(field.widget, RichTextarea)]
         for name in (*self.no_blocked_words, *rich):
             text = self.cleaned_data.get(name)
@@ -75,15 +81,30 @@ class BlockedWordsMixin:
                 continue
             try:
                 check_length(text)
-                if BlockedWord.check_content(text):
-                    raise forms.ValidationError(
-                        "This field contains content that isn't allowed. "
-                        "Please review our Code of Conduct.")
+                found = self._find(text, words, name in rich)
+                BlockedWord.refuse(found)
                 if name in rich:
                     self.cleaned_data[name] = clean_html(text)
             except forms.ValidationError as error:
                 self.add_error(name, error)
+                continue
+            if found:
+                # Don't report a word again each time something else is edited.
+                before = {word for word, part in self._find(self.initial.get(name), words, name in rich)}
+                new = {word.word for word, part in found if word not in before}
+                if new:
+                    to_review |= new
+                    excerpts.append(plain_text(text) if name in rich else text)
+        if to_review and not self.private_text:
+            self.instance._words_to_review = (to_review, "\n\n".join(excerpts))
         return cleaned
+
+    @staticmethod
+    def _find(text, words, is_rich):
+        text = str(text or "")
+        if is_rich:  # as readers see it, and as written, for the links
+            text = f"{plain_text(text)}\n{text}"
+        return BlockedWord.find_in(text, words)
 
 
 class ManagerInviteForm(forms.Form):
@@ -264,3 +285,54 @@ class TakedownForm(forms.Form):
 def first_error(form):
     """One error from an invalid form, for a view that redirects with a message."""
     return next(iter(form.errors.values()))[0]
+
+
+class BlockedWordToolsForm(forms.Form):
+    """For admins: try out text against the word list, or add many words."""
+
+    words = forms.CharField(
+        label="New words", required=False, max_length=200_000,
+        widget=forms.Textarea(attrs={"rows": 8, "style": "width: 100%; max-width: 40rem; box-sizing: border-box"}),
+        help_text="One word or phrase on each line.",
+    )
+    action = forms.ChoiceField(
+        label="When somebody writes one", choices=BlockedWord.Action.choices,
+        initial=BlockedWord.Action.REVIEW, widget=forms.RadioSelect,
+    )
+    sample = forms.CharField(
+        label="Text to try", required=False, max_length=MAX_TEXT,
+        widget=forms.Textarea(attrs={"rows": 4, "style": "width: 100%; max-width: 40rem; box-sizing: border-box"}),
+        help_text="Checked against the list, and the new words above. Nothing is saved.",
+    )
+
+    def clean_words(self):
+        # {lower case: as typed}, so that each is added once
+        words = {w.lower(): w for w in map(str.strip, self.cleaned_data["words"].splitlines()) if w}
+        bad = [w for w in words.values() if len(w) > 100 or not word_filter.usable(w)]
+        if bad:
+            raise forms.ValidationError(
+                "Each line needs two or more letters or numbers, and at most 100 characters. Check: "
+                + ", ".join(w[:40] for w in bad[:10]))
+        if len(words) > 2000:
+            raise forms.ValidationError("Please add at most 2,000 at a time.")
+        return words
+
+    def clean(self):
+        cleaned = super().clean()
+        if "add" in self.data and "words" in cleaned and not cleaned["words"]:
+            self.add_error("words", "Type at least one word to add.")
+        if "add" not in self.data and "sample" in cleaned and not cleaned["sample"]:
+            self.add_error("sample", "Type some text to try.")
+        return cleaned
+
+    def _new_words(self):
+        known = {w.lower() for w in BlockedWord.objects.values_list("word", flat=True)}
+        return [BlockedWord(word=w, action=self.cleaned_data["action"])
+                for lower, w in self.cleaned_data["words"].items() if lower not in known]
+
+    def try_out(self):
+        return BlockedWord.find_in(self.cleaned_data["sample"], [*BlockedWord.active(), *self._new_words()])
+
+    def add(self):
+        new = BlockedWord.objects.bulk_create(self._new_words())
+        return len(new), len(self.cleaned_data["words"]) - len(new)
