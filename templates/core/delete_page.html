@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ page }} — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-6 break-words">Delete {{ page }}?</h1>
+
+    {% if problem %}
+    <div class="p-4 rounded-md bg-amber-50 border border-amber-200 mb-6">
+        <p class="text-sm text-amber-800">{{ problem }}</p>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <p class="text-sm text-ink-700 mb-3">This can't be undone. Your account and your other pages stay.</p>
+        <ul class="list-disc pl-5 space-y-2 text-sm text-ink-700 mb-4">
+            <li>The page, its images, and its links are deleted, and it loses its followers and endorsements.</li>
+            <li>Its booking requests are deleted. We tell the people on the other side of any that are open or agreed.</li>
+            {% if profile_type == "venue" %}
+            <li>Events there stay listed, with the venue's name but without its address or map.</li>
+            {% else %}
+            <li>Events you created stay listed, but the page comes off every lineup.</li>
+            {% endif %}
+            {% if page.products.exists %}
+            <li>Its products are deleted, and people who bought downloads can't get them any more. You won't see its past sales.</li>
+            {% endif %}
+            {% if managers %}
+            <li>{% for manager in managers %}{{ manager.profile.get_display_name }}{% if not forloop.last %}, {% endif %}{% endfor %} will no longer have it to manage. If someone else should take it over, contact us instead.</li>
+            {% endif %}
+        </ul>
+        <form method="post">
+            {% csrf_token %}
+            <label for="confirm-delete" class="block text-sm text-red-700 mb-2">Type <strong>DELETE</strong> to delete this page.</label>
+            <input type="text" name="confirm" id="confirm-delete" required autocomplete="off" autocapitalize="characters"
+                   {% if wrong_word %}aria-invalid="true" aria-describedby="confirm-error"{% endif %}
+                   class="w-full rounded-md border-red-300 text-sm mb-3">
+            {% if wrong_word %}<p id="confirm-error" role="alert" class="text-xs text-red-700 mb-3">Nothing was deleted. Type DELETE in capital letters.</p>{% endif %}
+            <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition">Delete this page</button>
+        </form>
+    </div>
+    {% endif %}
+    <p class="mt-4 text-sm"><a href="{{ page.get_absolute_url }}" class="text-brand-700 hover:underline">Keep the page</a></p>
+</div>
+{% endblock %}

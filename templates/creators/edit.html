@@ -234,5 +234,11 @@
             <p class="text-sm text-ink-500">Loading managers...</p>
         </div>
     </div>
+
+    {% if profile.user == request.user %}
+    <p class="mt-8 text-sm text-ink-500">
+        Don't need this page any more? <a href="{% url 'delete_page' profile_type='creator' slug=profile.slug %}" class="text-red-700 underline">Delete it</a>.
+    </p>
+    {% endif %}
 </div>
 {% endblock %}

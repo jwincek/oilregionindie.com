@@ -14,7 +14,7 @@ from apps.core.manager_views import (
 )
 from apps.core.views import (
     add_availability, availability_list, block_creator,
-    block_venue, delete_account, delete_availability, edit_availability,
+    block_venue, delete_account, delete_availability, delete_page, edit_availability,
     follow_creator, follow_venue, geocode_search, mark_all_read,
     notification_inbox, preferences, report_content, request_claim,
     request_removal, request_takedown, submit_feedback, suspended, welcome,
@@ -57,6 +57,7 @@ urlpatterns = [
     path("availability/<str:profile_type>/<slug:slug>/add/", add_availability, name="add_availability"),
     path("availability/<str:profile_type>/<slug:slug>/<uuid:pk>/edit/", edit_availability, name="edit_availability"),
     path("availability/<str:profile_type>/<slug:slug>/<uuid:pk>/delete/", delete_availability, name="delete_availability"),
+    path("delete-page/<str:profile_type>/<slug:slug>/", delete_page, name="delete_page"),
     # Managers of a page, and invitations to become one
     path("managers/<str:profile_type>/<slug:slug>/", manager_list, name="manager_list"),
     path("managers/<str:profile_type>/<slug:slug>/invite/", invite_manager, name="invite_manager"),
