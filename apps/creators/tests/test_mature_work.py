@@ -142,3 +142,65 @@ class ReportTest(TestCase):
         })
         self.item.refresh_from_db()
         self.assertTrue(self.item.is_mature)
+        self.assertTrue(self.item.mature_set_by_admin)
+
+
+class AdminMarkTest(TestCase):
+    """A mark an admin added can only be taken off by an admin."""
+
+    def setUp(self):
+        self.creator = make_creator(publish_status="published")
+        self.item = make_media_item(self.creator, title="Figure Study")
+        self.admin = make_user(is_staff=True, is_superuser=True)
+
+    def admin_saves(self, **data):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("admin:creators_mediaitem_change", args=[self.item.pk]), {
+            "creator": str(self.creator.pk), "title": "Figure Study", "media_type": "audio",
+            "sort_order": "0", **data,
+        })
+        self.assertEqual(response.status_code, 302)
+        self.item.refresh_from_db()
+
+    def creator_saves(self, **data):
+        self.client.force_login(self.creator.user)
+        self.client.post(
+            reverse("creators:edit_media", args=[self.creator.slug, self.item.pk]),
+            {"title": "New title", "media_type": "audio", "sort_order": "0", **data},
+            HTTP_HX_REQUEST="true",
+        )
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.title, "New title")
+
+    def test_the_creator_cannot_remove_it(self):
+        self.admin_saves(is_mature="on")
+        self.creator_saves()
+        self.assertTrue(self.item.is_mature)
+        form = self.client.get(reverse("creators:edit_media", args=[self.creator.slug, self.item.pk]))
+        self.assertContains(form, "only an admin can change it")
+
+    def test_an_admin_can_give_the_choice_back(self):
+        self.admin_saves(is_mature="on")
+        self.admin_saves()
+        self.assertFalse(self.item.mature_set_by_admin)
+        self.creator_saves(is_mature="on")
+        self.creator_saves()
+        self.assertFalse(self.item.is_mature)
+
+    def test_an_admin_fixing_something_else_does_not_take_over_the_mark(self):
+        self.creator_saves(is_mature="on")
+        self.admin_saves(is_mature="on", description="Fixed a typo")
+        self.assertFalse(self.item.mature_set_by_admin)
+        self.creator_saves()
+        self.assertFalse(self.item.is_mature)
+
+    def test_it_also_works_from_the_profile_in_the_admin(self):
+        from apps.creators.admin import MediaItemInline
+        from django.forms import modelform_factory
+
+        form_class = modelform_factory(type(self.item), form=MediaItemInline.form, fields=["is_mature"])
+        form = form_class({"is_mature": "on"}, instance=self.item)
+        self.assertTrue(form.is_valid())
+        form.save()
+        self.item.refresh_from_db()
+        self.assertTrue(self.item.mature_set_by_admin)

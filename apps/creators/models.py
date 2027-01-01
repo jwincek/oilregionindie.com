@@ -443,6 +443,10 @@ class MediaItem(models.Model):
         help_text="Artistic nudity, or anything else meant for adults. Only members who "
                   "say they're 18 or older will see it. The title is always shown.",
     )
+    mature_set_by_admin = models.BooleanField(
+        default=False, editable=False,
+        help_text="An admin marked this as Mature, so its creator can't undo it",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
