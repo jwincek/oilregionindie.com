@@ -3,12 +3,33 @@ from django.db.models import Q
 
 from apps.core.blocks import is_blocked_between
 from apps.core.forms import BlockedWordsMixin
+from apps.core.names import pages_named
 from apps.core.rich_text import RichTextarea
 
 from .models import BookingFeedback, BookingRequest, Endorsement, Event, EventSlot
 
 
-class EventForm(BlockedWordsMixin, forms.ModelForm):
+class SameNameMixin:
+    """
+    Somebody typed the name of a page that is on the hub. Picking the page lets
+    its owner know, so ask, and offer a box to tick if it's someone else.
+    """
+
+    def ask_if_same(self, field, kind, label, message):
+        name, box = self.cleaned_data.get(field), f"other_{kind}"
+        if not name or field in self.errors or field not in self.changed_data:
+            return
+        if not (pages := pages_named(name, kinds=[kind])):
+            return
+        self.fields[box] = forms.BooleanField(required=False, label=label)
+        order = [*self.fields]
+        order.insert(order.index(field) + 1, box)
+        self.order_fields(order[:-1])
+        if not self.data.get(self.add_prefix(box)):
+            self.add_error(field, message.format(page=pages[0]))
+
+
+class EventForm(SameNameMixin, BlockedWordsMixin, forms.ModelForm):
     no_blocked_words = ("title", "location_name", "location_street", "location_city", "location_state")
 
     # Optional address for off-platform locations, presented inline like
@@ -194,6 +215,10 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
                 "Give the location a name to go with its address."
             )
         cleaned["location_name"] = location_name
+        self.ask_if_same(
+            "location_name", "venue", "This is a different place with the same name",
+            "{page} is on the hub. Please choose it in the Venue list, or tick the box to say this is a different place.",
+        )
         if not cleaned.get("status"):
             cleaned["status"] = Event.Status.SCHEDULED
         return cleaned
@@ -270,7 +295,7 @@ class BookingResponseForm(BlockedWordsMixin, forms.Form):
     )
 
 
-class EventSlotForm(BlockedWordsMixin, forms.ModelForm):
+class EventSlotForm(SameNameMixin, BlockedWordsMixin, forms.ModelForm):
     """Form for adding/editing a slot in an event lineup."""
 
     no_blocked_words = ("guest_name", "set_description")
@@ -343,6 +368,10 @@ class EventSlotForm(BlockedWordsMixin, forms.ModelForm):
                 "creator", "Select a creator, or enter the performer's name as a guest.",
             )
         cleaned["guest_name"] = guest
+        self.ask_if_same(
+            "guest_name", "creator", "This is a different performer with the same name",
+            "{page} is on the hub. Please choose them in the Creator list, or tick the box to say this is someone else.",
+        )
         if (
             creator
             and cleaned.get("status") == EventSlot.Status.CONFIRMED
