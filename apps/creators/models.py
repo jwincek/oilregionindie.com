@@ -181,6 +181,11 @@ class CreatorProfile(PublishableProfile, index.Indexed):
     )
 
     # Wagtail search index
+    # Also searched, with the names of things they ticked. See apps/core/search.py.
+    SEARCH_LABELS = [
+        "display_name", "location", "home_region", "disciplines__name", "genres__name", "skills__name",
+    ]
+
     search_fields = [
         index.SearchField("display_name", boost=10),
         index.SearchField("bio"),

@@ -4,9 +4,9 @@
 
 {% block content %}
 <div class="max-w-3xl mx-auto">
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
         <h1 class="text-2xl font-display font-bold text-ink-800">My Products</h1>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
             <a href="{% url 'commerce:my_sales' slug=profile.slug %}"
                class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
                 View Sales

@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
@@ -23,7 +24,7 @@ from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
 from apps.hub.sitemaps import sitemaps
 from apps.hub.views import admin_dashboard, robots_txt, search
-from apps.pages.views import get_app, web_manifest
+from apps.pages.views import contact, get_app, web_manifest
 
 urlpatterns = [
     # SEO
@@ -44,6 +45,11 @@ urlpatterns = [
     path("app/", get_app, name="get_app"),
     # Authentication
     path("accounts/", include("allauth.urls")),
+    # Addresses people guess
+    path("login/", RedirectView.as_view(pattern_name="account_login", query_string=True)),
+    path("signup/", RedirectView.as_view(pattern_name="account_signup", query_string=True)),
+    path("register/", RedirectView.as_view(pattern_name="account_signup", query_string=True)),
+    path("contact/", contact),
     # Post-signup welcome
     path("welcome/", welcome, name="welcome"),
     # Availability management (HTMX)

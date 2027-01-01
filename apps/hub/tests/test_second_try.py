@@ -68,6 +68,19 @@ class PastEventWarningTest(TestCase):
         page = self.client.post(reverse("events:create"), self.form(40), follow=True)
         self.assertNotContains(page, WARNING)
 
+    def test_a_date_far_ahead_or_a_very_long_event_is_questioned(self):
+        for days, lasts, expected in (
+            (900, None, "more than two years from now"), (10, 500, "more than a year, and will be listed until"),
+            (700, 300, None),
+        ):
+            data = self.form(days)
+            if lasts:
+                data["end_datetime"] = self.form(days + lasts)["start_datetime"]
+            page = self.client.post(reverse("events:create"), data, follow=True)
+            self.assertEqual("If that&#x27;s a mistake, edit the event" in page.content.decode(), bool(expected))
+            if expected:
+                self.assertContains(page, expected)
+
     def test_editing_an_old_event_warns_only_if_the_date_changed(self):
         start = timezone.localtime().replace(second=0, microsecond=0) - timedelta(days=90)
         event = make_event(created_by=self.user, start_datetime=start)

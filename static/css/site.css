@@ -780,6 +780,25 @@ select {
   --tw-ring-color: rgb(var(--color-brand-600));
 }
 
+body {
+  overflow-wrap: break-word;
+}
+
+input[type="file"] {
+  max-width: 100%;
+}
+
+/* Web addresses that |urlize found in members' text */
+
+main a[rel="nofollow"] {
+  color: rgb(var(--color-brand-700));
+  text-decoration: underline;
+}
+
+.prose, .whitespace-pre-line, main h1, main h2, main h3, main p {
+  overflow-wrap: anywhere;
+}
+
 .container {
   width: 100%;
 }
@@ -3186,6 +3205,8 @@ select {
 }
 
 /* The forms plugin's fields, in the theme's colours. */
+
+/* A long web address or title must wrap, not make the page wider than a phone. */
 
 /* iPhones zoom the page when a field with smaller text is tapped. */
 

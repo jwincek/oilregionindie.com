@@ -1,9 +1,10 @@
 from django.conf import settings
-from django.http import JsonResponse
-from django.shortcuts import render
+from django.http import Http404, JsonResponse
+from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_safe
+from wagtail.views import serve
 
 from apps.core.theming import theme_colors
 
@@ -55,3 +56,12 @@ def web_manifest(request):
 def get_app(request):
     """How to install the site, or follow its events in a calendar."""
     return render(request, "pages/get_app.html")
+
+
+@require_safe
+def contact(request):
+    """The hub's own Contact page if it has made one, or else the feedback page."""
+    try:
+        return serve(request, "contact/")
+    except Http404:
+        return redirect("/feedback/")

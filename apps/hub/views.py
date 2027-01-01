@@ -20,7 +20,7 @@ from wagtail.search.query import And, PlainText
 from apps.community.models import CommunityPost, Opportunity
 from apps.core.models import Feedback, ModerationSettings, ProfileChange, Report
 from apps.core.rich_text import text_contains
-from apps.core.search import search_or_contains
+from apps.core.search import search_or_contains, with_labels
 from apps.core.site_url import site_url
 from apps.creators.models import CreatorProfile
 from apps.events.models import BookingRequest, Event
@@ -74,14 +74,17 @@ def search(request):
         creators = CreatorProfile.objects.filter(
             publish_status="published"
         ).select_related("user").prefetch_related("disciplines")
-        results["creators"] = search_or_contains(
+        found = search_or_contains(
             creators, query,
-            Q(display_name__icontains=query) | text_contains("bio", query) | Q(location__icontains=query))[:8]
+            Q(display_name__icontains=query) | text_contains("bio", query) | Q(location__icontains=query))
+        results["creators"] = with_labels(creators, query, found, CreatorProfile.SEARCH_LABELS)[:8]
 
         venues = VenueProfile.objects.filter(publish_status="published").select_related("user")
-        results["venues"] = search_or_contains(
+        found = search_or_contains(
             venues, query,
-            Q(name__icontains=query) | text_contains("description", query) | Q(city__icontains=query))[:8]
+            Q(name__icontains=query) | text_contains("description", query) | Q(city__icontains=query))
+        results["venues"] = with_labels(
+            venues, query, found, ["name", "city"], choices=["venue_type"])[:8]
 
         events = Event.objects.filter(
             Event.not_over(), is_published=True
