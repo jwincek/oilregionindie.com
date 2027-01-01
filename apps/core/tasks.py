@@ -50,13 +50,30 @@ def prune_old_data():
     from django.utils import timezone
 
     from apps.core.models import (
-        Feedback, ManagerInvitation, Notification, ProfileChange, Report,
+        Feedback, LegalHold, ManagerInvitation, Notification, ProfileChange, Report,
     )
 
     history_days = getattr(settings, "HISTORY_RETENTION_DAYS", 180)
     notif_days = getattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)
     report_days = getattr(settings, "RESOLVED_REPORT_RETENTION_DAYS", 365)
     now = timezone.now()
+
+    # Failed sign-ins hold an address. axes clears old ones only when someone
+    # else signs in or fails to. It needs them for AXES_COOLOFF_TIME at most.
+    from axes.models import AccessAttempt
+    AccessAttempt.objects.filter(attempt_time__lt=now - timedelta(days=1)).delete()
+
+    # An invitation holds somebody's email address, and no longer works.
+    ManagerInvitation.objects.filter(
+        created_at__lt=now - timedelta(days=ManagerInvitation.LIFETIME_DAYS),
+    ).delete()
+
+    # The rest could be about an account on legal hold, and a report names
+    # people only in its text. So keep it all until the hold is released.
+    if LegalHold.objects.exists():
+        from apps.core.legal_holds import remind_about_holds
+        remind_about_holds()
+        return "history, notifications, reports, and feedback kept: an account is on legal hold"
 
     # Routine field-level change-history (simple_history) across all models.
     call_command("clean_old_history", auto=True, days=history_days, verbosity=0)
@@ -75,16 +92,6 @@ def prune_old_data():
     report_deleted, _ = Report.objects.filter(
         status__in=["reviewed", "dismissed", "action_taken"],
         resolved_at__lt=now - timedelta(days=report_days),
-    ).delete()
-
-    # Failed sign-ins hold an address. axes clears old ones only when someone
-    # else signs in or fails to. It needs them for AXES_COOLOFF_TIME at most.
-    from axes.models import AccessAttempt
-    AccessAttempt.objects.filter(attempt_time__lt=now - timedelta(days=1)).delete()
-
-    # An invitation holds somebody's email address, and no longer works.
-    ManagerInvitation.objects.filter(
-        created_at__lt=now - timedelta(days=ManagerInvitation.LIFETIME_DAYS),
     ).delete()
 
     # Closed feedback can hold an email address, so it goes on the same terms.

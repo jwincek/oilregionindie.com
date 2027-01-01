@@ -10,7 +10,7 @@ authors when they list content, as CommunityPost.visible() does.
 from django.db import transaction
 from django.dispatch import Signal
 
-from .models import ModerationEvent
+from .models import LegalHold, ModerationEvent
 from .profile_types import all_profile_types
 
 # Sent with user and suspended (True or False).
@@ -22,6 +22,8 @@ def set_suspended(user_profile, suspended, actor=None):
     """Suspend a user, or lift it. Returns False if there was nothing to do."""
     if user_profile.is_suspended == suspended:
         return False
+    if not suspended and LegalHold.objects.filter(user=user_profile.user).exists():
+        return False  # release the hold first
     user_profile.is_suspended = suspended
     user_profile.save(update_fields=["is_suspended", "updated_at"])
 

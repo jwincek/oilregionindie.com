@@ -438,9 +438,49 @@ Anyone can ask for something to be removed at `/removal/`, without an account. R
 3. Open the address you copied in a private window. It should no longer work. If it does, something else uses the same file, such as a duplicated event: remove it there too. Also look for identical copies that were uploaded separately. If you have a CDN in front of the site, clear its copy.
 4. Reply to the person, write down what you did in the report's notes, and mark it **Action taken**.
 
-**Apparent child sexual abuse material** must be reported to [NCMEC's CyberTipline](https://report.cybertip.org/). Don't copy or share it, and ask NCMEC or a lawyer what to keep before you delete anything.
+**If the content may be a crime,** such as sexual content involving anyone who may be under 18, don't delete it. Follow the next section instead.
 
 **Copyright:** after a valid notice, remove the material, tell the member who posted it, and keep count: the Terms say repeat infringers lose their accounts.
+
+### Illegal Content and Police Requests
+
+This is general information about US law, not legal advice. Find a lawyer you can call before you need one.
+
+**If someone is in danger now, call 911 first.**
+
+#### Apparent child sexual exploitation
+
+This means sexual content involving anyone who may be under 18, trafficking of a child, or an adult trying to get a child to do something sexual. Once you know about it, [federal law](https://uscode.house.gov/us/usc/t18/s2258A/) requires a report as soon as reasonably possible, and the evidence must be kept for a year after that.
+
+1. **Don't download, screenshot, or forward it,** even to another admin. Look no more than you have to.
+2. **Put the account on hold:** in Django admin, **Core → Legal holds → Add**. This hides what they posted, and stops them signing in or deleting anything. In the reason, don't describe the content.
+3. **Report it** to [NCMEC's CyberTipline](https://report.cybertip.org/). Include the page and file addresses, the username, and the email address. Add the report number to the hold.
+4. **Take each file off the public site** without deleting it. Hiding a page isn't enough: a file still opens at its own address. This moves it to private storage, and you don't need to open it:
+   ```bash
+   docker compose -f docker-compose.prod.yml exec web python manage.py secure_file <the file's address>
+   ```
+5. **Check that the address no longer works.** If you have a CDN in front of the site, clear its copy.
+6. **Keep the evidence secure.** Let as few people as possible use the server and its backups. Backups made before step 4 still contain the file, so ask your lawyer what to do with them.
+7. **Don't tell the member why,** and don't investigate by yourself.
+
+#### Other serious crimes
+
+Put the account on hold if what's in it could be evidence. Then take the content down, and report it to the police if someone could be hurt. For threats, scams, and stolen goods, the [FBI's IC3](https://www.ic3.gov/) also takes reports.
+
+#### When the police or a lawyer contact you
+
+1. **Check that they're real.** Find the agency's phone number yourself and call it. Fake police requests are common.
+2. **Keep the data.** A request to preserve it is binding even before there's a court order, [for 90 days at a time](https://uscode.house.gov/us/usc/t18/s2703/). If you've been asked not to alert the member, don't use a legal hold, because they will notice that they can't sign in. Make a backup and store it somewhere safe instead (see [Backups](#backups)).
+3. **Call your lawyer before you hand anything over.** [Federal law](https://uscode.house.gov/us/usc/t18/s2702/) limits sharing people's private messages without a warrant or other legal process. There's an exception for emergencies where someone could be killed or seriously hurt.
+4. **Give only what was asked for,** and write down what you gave, to whom, and when.
+
+#### What a hold does
+
+- The account is suspended, and can't be restored or deleted until the hold is released. Managers can't edit its pages.
+- The daily clean-up of old edit history, notifications, feedback, and reports stops for the whole site.
+- It doesn't undo earlier changes, or stop other people deleting things of their own, such as a booking they sent. An admin can still delete single items, so don't. For a full copy from that moment, make a backup too.
+- From the review date (a year ahead unless you change it), the admins get a weekly email. To release the hold, delete it. The account stays suspended until you lift that as well.
+- Files moved by `secure_file` stay under `commerce/downloads/legal-hold/`, in the paid files storage, until someone deletes them there. **Core → Moderation events** lists them, with a fingerprint (SHA-256) that shows they haven't changed.
 
 ### Turning Off Soft Launch
 

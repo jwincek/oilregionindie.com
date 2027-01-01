@@ -1,5 +1,5 @@
 from django.contrib import admin, messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
@@ -10,8 +10,9 @@ from django.utils.text import Truncator
 from simple_history.admin import SimpleHistoryAdmin
 
 from .forms import BlockedWordToolsForm
+from .legal_holds import is_on_hold, place_hold, release_hold
 from .models import (
-    Address, AvailabilityType, BlockedWord, Feedback, FeedbackTag,
+    Address, AvailabilityType, BlockedWord, Feedback, FeedbackTag, LegalHold,
     ModerationEvent, Notification, ProfileAvailability, ProfileChange, Report,
     UserProfile,
 )
@@ -129,6 +130,14 @@ class UserProfileAdmin(SimpleHistoryAdmin):
     def unsuspend_users(self, request, queryset):
         updated = sum(set_suspended(p, False, request.user) for p in queryset)
         self.message_user(request, f"Unsuspended {updated} user(s) and restored their content.")
+        self._warn_about_holds(request, [p for p in queryset if is_on_hold(p.user)])
+
+    def _warn_about_holds(self, request, profiles):
+        if profiles:
+            names = ", ".join(p.user.get_username() for p in profiles)
+            self.message_user(
+                request, f"Still suspended because of a legal hold: {names}. Release the hold first.",
+                messages.WARNING)
 
     def save_model(self, request, obj, form, change):
         # The checkbox on the edit page must hide content too, like the actions.
@@ -136,6 +145,48 @@ class UserProfileAdmin(SimpleHistoryAdmin):
         obj.is_suspended = bool(form.initial.get("is_suspended", False))
         super().save_model(request, obj, form, change)
         set_suspended(obj, wanted, request.user)
+        if not wanted and is_on_hold(obj.user):
+            self._warn_about_holds(request, [obj])
+
+
+@admin.register(LegalHold)
+class LegalHoldAdmin(admin.ModelAdmin):
+    """Adding one places the hold. Deleting it releases the hold."""
+    list_display = ["user", "review_on", "placed_by", "created_at"]
+    search_fields = ["user__username", "user__email", "reason"]
+    autocomplete_fields = ["user"]
+    fields = ["user", "reason", "review_on"]
+
+    def get_readonly_fields(self, request, obj=None):
+        return ["user"] if obj else []
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        admin_user = request.user
+
+        class HoldForm(form):
+            def clean_user(self):
+                user = self.cleaned_data["user"]
+                if user == admin_user:
+                    raise ValidationError("This would lock you out of your own account.")
+                return user
+
+        return HoldForm if obj is None else form
+
+    def save_model(self, request, obj, form, change):
+        if change:
+            super().save_model(request, obj, form, change)
+        else:
+            place_hold(obj, request.user)
+
+    def delete_model(self, request, obj):
+        release_hold(obj, request.user)
+        self.message_user(
+            request, "Hold released. The account is still suspended, and can be deleted now.", messages.WARNING)
+
+    def delete_queryset(self, request, queryset):
+        for hold in queryset:
+            self.delete_model(request, hold)
 
 
 @admin.register(AvailabilityType)
