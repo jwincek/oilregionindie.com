@@ -22,6 +22,11 @@
             <label for="{{ form.guest_name.id_for_label }}" class="block text-xs font-medium text-ink-600 mb-1">Or guest performer</label>
             {{ form.guest_name }}
             {% if form.guest_name.errors %}<p class="text-xs text-red-700 mt-0.5">{{ form.guest_name.errors.0 }}</p>{% endif %}
+            {% if form.other_creator %}
+            <label class="mt-2 flex items-start gap-2 text-sm text-ink-700">
+                {{ form.other_creator }} {{ form.other_creator.label }}
+            </label>
+            {% endif %}
         </div>
 
         <!-- Times and area -->

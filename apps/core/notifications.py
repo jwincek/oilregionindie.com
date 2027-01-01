@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from .mail import admin_emails, mail_site_admins, send_site_mail
 from .models import Notification
+from .names import pages_named
 from .site_url import site_url
 
 logger = logging.getLogger(__name__)
@@ -26,6 +27,11 @@ def notify_admin_profile_submitted(profile):
     """
     profile_type = profile_type_of(profile).title()
     name = str(profile)
+    same = "\n".join(
+        f"- {profile_type_of(page).title()}, {page.get_publish_status_display().lower()}: {site_url(page.get_absolute_url())}"
+        for page in pages_named(name, ("published", "pending")) if page != profile
+    )
+    warning = f"Another page has this name. Check that this isn't a copy:\n{same}\n\n" if same else ""
 
     admin_path = reverse(
         f"admin:{profile._meta.app_label}_{profile._meta.model_name}_change",
@@ -37,6 +43,7 @@ def notify_admin_profile_submitted(profile):
         f"Name: {name}\n"
         f"Slug: {profile.slug}\n"
         f"Submitted by: {profile.user.email if profile.user else '(unclaimed profile)'}\n\n"
+        f"{warning}"
         f"Review it in the Django admin:\n"
         f"  {site_url(admin_path)}"
     )

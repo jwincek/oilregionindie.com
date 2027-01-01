@@ -17,6 +17,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from .models import ModerationSettings, ProfileChange
+from .names import pages_named
 from .notifications import notify_admin_profile_changed
 
 # While a change is unchecked, later ones are added to it. This is how often
@@ -50,6 +51,8 @@ def _differences(before, after):
     lines = []
     if before["name"] != after["name"]:
         lines.append(f'Name: "{before["name"]}" is now "{after["name"]}"')
+        if len(pages_named(after["name"])) > 1:
+            lines.append("Another page already has this name")
     for field, label in (("profile_image", "Profile image"), ("header_image", "Header image")):
         old, new = before[field], after[field]
         if old != new:

@@ -77,6 +77,11 @@
                     {{ form.location_name }}
                     <p class="mt-1 text-xs text-ink-500">Street fairs, one-off spots, house shows. Places that host regularly belong in the venue directory — ask us to add them.</p>
                     {% if form.location_name.errors %}<p class="mt-1 text-xs text-red-700">{{ form.location_name.errors.0 }}</p>{% endif %}
+                    {% if form.other_venue %}
+                    <label class="mt-2 flex items-start gap-2 text-sm text-ink-700">
+                        {{ form.other_venue }} {{ form.other_venue.label }}
+                    </label>
+                    {% endif %}
                 </div>
 
                 <div>

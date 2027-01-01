@@ -1,5 +1,4 @@
 import re
-import unicodedata
 
 import httpx
 from allauth.account.forms import SignupForm
@@ -9,7 +8,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from . import word_filter
 from .models import BlockedWord, Feedback, FeedbackTag, ProfileAvailability, UserProfile
-from .profile_types import all_profile_types
+from .names import problem_with, remove_invisible
 from .rich_text import MAX_TEXT, RichTextarea, check_length, clean_html, plain_text
 
 
@@ -66,6 +65,8 @@ class BlockedWordsMixin:
     no_blocked_words and of every RichTextarea, whose HTML it also cleans.
     List it before the form class.
 
+    Invisible characters are removed from every field first.
+
     Some words are refused. Others are allowed but reported to the admins once
     the object is saved (see word_filter.py), unless the text is private.
     """
@@ -77,6 +78,11 @@ class BlockedWordsMixin:
         cleaned = super().clean()
         words, to_review, excerpts = BlockedWord.active(), set(), []
         rich = [name for name, field in self.fields.items() if isinstance(field.widget, RichTextarea)]
+        for name, text in list(self.cleaned_data.items()):
+            if text and isinstance(text, str):
+                self.cleaned_data[name] = text = remove_invisible(text, is_html=name in rich)
+                if not text and self.fields[name].required:
+                    self.add_error(name, self.fields[name].error_messages["required"])
         for name in (*self.no_blocked_words, *rich):
             text = self.cleaned_data.get(name)
             if not text:
@@ -109,11 +115,6 @@ class BlockedWordsMixin:
         return BlockedWord.find_in(text, words)
 
 
-def name_key(name):
-    """Only the letters and numbers, so "The Band." and "the  band" count as the same name."""
-    return "".join(c for c in unicodedata.normalize("NFKC", name).casefold() if c.isalnum())
-
-
 class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
     no_blocked_words = ("display_name",)
 
@@ -127,47 +128,14 @@ class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
         fields = ["display_name", "email_digest", "shows_mature"]
 
     def clean_display_name(self):
-        # Invisible characters could make two names look the same.
-        name = unicodedata.normalize("NFC", self.cleaned_data["display_name"])
-        name = "".join(c for c in name if unicodedata.category(c) not in ("Cf", "Cc", "Co", "Cn"))
-        name = " ".join(name.split())
-        if not name:
-            if self.cleaned_data["display_name"]:
-                raise forms.ValidationError("Use at least one letter or number.")
-            return ""
-        if name == self.initial.get("display_name"):
+        name = " ".join(remove_invisible(self.cleaned_data["display_name"]).split())
+        if name == self.initial.get("display_name") or not self.cleaned_data["display_name"]:
             return name
-        if not any(c.isalnum() for c in name):
-            raise forms.ValidationError("Use at least one letter or number.")
         if re.search(r"\S@\S+\.\S", name):
             raise forms.ValidationError("This name is public, so please don't use an email address.")
-        if self._belongs_to_someone_else(name):
-            raise forms.ValidationError(
-                "Someone else goes by this name. Please add something to tell you apart.")
-        if self._belongs_to_another_page(name):
-            raise forms.ValidationError(
-                "There's already a creator or venue page with this name. If it's yours, use the account that runs it, "
-                "or open the page and ask to claim it. If not, please add something to tell you apart.")
+        if problem := problem_with(name, self.instance.user):
+            raise forms.ValidationError(problem)
         return name
-
-    def _belongs_to_someone_else(self, name):
-        key = name_key(name)
-        if key == name_key(settings.WAGTAIL_SITE_NAME):
-            return True
-        others = UserProfile.objects.exclude(pk=self.instance.pk).values_list("display_name", "user__username")
-        return any(
-            key in (name_key(display_name), name_key(username.split("@")[0]))  # as get_display_name() shows it
-            for display_name, username in others.iterator()
-        )
-
-    def _belongs_to_another_page(self, name):
-        """A public page's name can be used only by the people who run a page with that name."""
-        key, pages = name_key(name), []
-        for kind in all_profile_types():
-            public = kind.model.objects.filter(publish_status="published")
-            same = [pk for pk, other in public.values_list("pk", kind.name_field).iterator() if name_key(other) == key]
-            pages += public.filter(pk__in=same)
-        return bool(pages) and not any(page.can_be_edited_by(self.instance.user) for page in pages)
 
 
 class ManagerInviteForm(forms.Form):

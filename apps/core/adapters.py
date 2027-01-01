@@ -7,9 +7,11 @@ from allauth.core import context as allauth_context
 from allauth.core import ratelimit
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from .models import BlockedWord
+from .names import problem_with
 from .request_ip import client_ip
 
 logger = logging.getLogger(__name__)
@@ -26,6 +28,8 @@ class AccountAdapter(DefaultAccountAdapter):
     def clean_username(self, username, shallow=False):
         username = super().clean_username(username, shallow)
         BlockedWord.refuse(BlockedWord.find_in(username))
+        if problem := problem_with(username):  # it's shown until they set a display name
+            raise ValidationError(problem)
         return username
 
     def get_password_change_redirect_url(self, request):

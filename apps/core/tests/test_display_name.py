@@ -46,7 +46,7 @@ class DisplayNameTest(TestCase):
         for name, reason in (
             ("bob", "Someone else goes by"), ("cleo", "Someone else goes by"), ("C\u200bleo", "Someone else goes by"), ("Cleo.", "Someone else goes by"),
             ("dee", "Someone else goes by"),
-            ("example hub", "Someone else goes by"), ("ann@example.com", "email address"), ("\u200b", "at least one letter"),
+            ("example hub", "runs the site"), ("ann@example.com", "email address"),
             ("!!!", "at least one letter"), ("x" * 61, "at most 60"), ("Badword", "Badword"),
         ):
             with self.subTest(name=name):
