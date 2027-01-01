@@ -30,6 +30,7 @@
 
     <form hx-get="{% url 'events:listing' %}" hx-target="#event-list" hx-swap="innerHTML" hx-push-url="true"
           class="flex-wrap gap-4 items-end md:flex" :class="filtersOpen ? 'flex' : 'hidden md:flex'">
+        {% if current_when %}<input type="hidden" name="when" value="{{ current_when }}">{% endif %}
         <div class="flex-1 min-w-[200px]">
             <label for="q" class="block text-sm font-medium text-ink-600 mb-1">Search</label>
             <input type="text" name="q" id="q" value="{{ query }}"

@@ -77,6 +77,13 @@ def url_without_param(context, base_url, exclude_param):
 
 
 @register.simple_tag(takes_context=True)
+def url_with_param(context, base_url, name, value):
+    """The same filters with one of them set to ``value``, from the first page."""
+    params = {k: v for k, v in context["request"].GET.items() if k not in (name, "page") and v}
+    return f"{base_url}?{urlencode({**params, name: value})}"
+
+
+@register.simple_tag(takes_context=True)
 def page_url(context, number):
     """This page's address with its filters, at another page number."""
     request = context["request"]

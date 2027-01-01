@@ -12,6 +12,7 @@
 {% for page in managed_creators %}
 <a href="{% url 'creators:edit' slug=page.slug %}" class="{{ link_class }}">Edit {{ page.display_name }}</a>
 {% endfor %}
+<a href="{% url 'my_plans' %}" class="{{ link_class }}">My Plans</a>
 <a href="{% url 'notifications' %}" class="{{ link_class }}">
     Notifications{% if unread_notification_count %} <span class="bg-brand-600 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ unread_notification_count }}</span>{% endif %}
 </a>

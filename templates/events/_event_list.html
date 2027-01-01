@@ -1,4 +1,14 @@
-{% load demo_tags filter_tags %}
+{% load filter_tags %}
+
+<nav aria-label="When" class="flex flex-wrap gap-2 mb-4 text-sm">
+    {% url_without_param "/events/" "when" as any_time %}
+    <a href="{{ any_time }}"{% if not current_when %} aria-current="page"{% endif %}
+       class="px-3 py-1.5 rounded-md border {% if not current_when %}border-brand-500 bg-white text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">All upcoming</a>
+    {% for value, label in periods %}
+    <a href="{% url_with_param "/events/" "when" value %}"{% if current_when == value %} aria-current="page"{% endif %}
+       class="px-3 py-1.5 rounded-md border {% if current_when == value %}border-brand-500 bg-white text-brand-700 font-medium{% else %}border-ink-200 text-ink-600 hover:text-brand-600{% endif %}">{{ label }}</a>
+    {% endfor %}
+</nav>
 
 <!-- Active filters & result count -->
 <div class="flex flex-wrap items-center gap-2 mb-4">
@@ -39,7 +49,7 @@
     </a>
     {% endif %}
 
-    {% if current_type or current_venue or current_cost or current_location or query %}
+    {% if current_when or current_type or current_venue or current_cost or current_location or query %}
     <a href="{% url 'events:listing' %}" class="text-xs text-ink-500 hover:text-brand-600 transition ml-1">Clear all</a>
     {% endif %}
 
@@ -49,64 +59,18 @@
 {% if events %}
 <div class="space-y-4">
     {% for event in events %}
-    <a href="{{ event.get_absolute_url }}"
-       class="block bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition">
-        <div class="md:flex">
-            {% if event.poster_image %}
-            <div class="md:w-48 h-32 md:h-auto overflow-hidden flex-shrink-0">
-                <img src="{{ event.poster_image.url }}" alt="" class="w-full h-full object-cover">
-            </div>
-            {% endif %}
-            <div class="p-4 flex-1">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <h2 class="font-semibold text-ink-800 text-lg">
-                            {{ event.title }}
-                            {% if event|is_demo %}{% demo_badge %}{% endif %}
-                        </h2>
-                        <span class="inline-block bg-ink-100 text-ink-600 text-xs font-medium px-2 py-0.5 rounded mt-1">
-                            {{ event.get_event_type_display }}
-                        </span>
-                        {% include "events/_ages.html" %}
-                        {% if event.series %}
-                        <span class="inline-block bg-brand-100 text-brand-700 text-xs font-medium px-2 py-0.5 rounded mt-1">
-                            {{ event.series.title }}
-                        </span>
-                        {% endif %}
-                    </div>
-                    <span class="text-brand-600 font-semibold text-sm whitespace-nowrap ml-4">
-                        {{ event.ticket_price_display }}
-                    </span>
-                </div>
-                <div class="mt-3 flex flex-wrap gap-4 text-sm text-ink-500">
-                    {% include "events/_on_now.html" %}
-                    <span>{{ event.start_datetime|date:"l, M d, Y" }}</span>
-                    <span>{{ event.start_datetime|date:"g:i A" }}</span>
-                    {% if event.venue %}
-                    <span>{{ event.venue.name }}, {{ event.venue.city }}</span>
-                    {% elif event.location_name %}
-                    <span>{{ event.location_name }}</span>
-                    {% elif event.is_virtual %}
-                    <span>Virtual Event</span>
-                    {% endif %}
-                    {% if event.status == "cancelled" %}
-                    <span class="bg-red-100 text-red-700 text-xs font-medium px-1.5 py-0.5 rounded">Cancelled</span>
-                    {% elif event.status == "postponed" %}
-                    <span class="bg-amber-100 text-amber-700 text-xs font-medium px-1.5 py-0.5 rounded">Postponed</span>
-                    {% endif %}
-                    {% if event.previous_location %}
-                    <span class="bg-blue-100 text-blue-700 text-xs font-medium px-1.5 py-0.5 rounded">New location</span>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </a>
+    {% include "events/_event_card.html" %}
     {% endfor %}
 </div>
 {% include "includes/_pager.html" with page=events label="Upcoming events" %}
 {% else %}
 <div class="text-center py-12 text-ink-500">
+    {% if current_when %}
+    <p class="text-lg">Nothing found for {% if current_when == "week" %}the {% endif %}{{ current_when_label|lower }}.</p>
+    <p class="mt-2"><a href="{{ any_time }}" class="text-brand-600 hover:underline">See all upcoming events</a></p>
+    {% else %}
     <p class="text-lg">No upcoming events found.</p>
+    {% endif %}
     <p class="mt-2">
         <a href="{% url 'events:create' %}" class="text-brand-600 hover:underline">Post an event</a> or
         <a href="{% url 'events:past' %}" class="text-brand-600 hover:underline">browse past events</a>.

@@ -22,6 +22,7 @@ from apps.core.views import (
 )
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
+from apps.hub.plans import following, my_plans
 from apps.hub.sitemaps import sitemaps
 from apps.hub.views import admin_dashboard, robots_txt, search
 from apps.pages.views import contact, get_app, web_manifest
@@ -71,6 +72,9 @@ urlpatterns = [
     path("managers/<str:profile_type>/<slug:slug>/remove/<int:user_id>/", remove_manager, name="remove_manager"),
     path("managers/<str:profile_type>/<slug:slug>/leave/", leave_page, name="leave_page"),
     path("invitations/<uuid:pk>/", manager_invitation, name="manager_invitation"),
+    # What a fan plans to see, and who they follow
+    path("my-plans/", my_plans, name="my_plans"),
+    path("my-plans/following/", following, name="following"),
     # Map
     path("map/", map_view, name="map"),
     # Follow / Block / Notifications

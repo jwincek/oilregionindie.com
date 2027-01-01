@@ -58,7 +58,8 @@
     {% endif %}
 
     {% if not slot_requests and not drafts and not upcoming and not past_page.object_list %}
-    <p class="text-center py-12 text-ink-500">You haven't created any events yet.</p>
+    <p class="text-center py-12 text-ink-500">You haven't created any events yet.
+        Events you're going to are in <a href="{% url 'my_plans' %}" class="text-brand-700 underline">My Plans</a>.</p>
     {% endif %}
 </div>
 {% endblock %}
