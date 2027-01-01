@@ -17,6 +17,7 @@ from apps.core.inline_forms import render_inline_form
 from apps.core.models import Notification
 from apps.core.paging import paginate
 from apps.core.rich_text import text_contains
+from apps.core.search import search_or_contains
 from apps.core.throttle import effective_limit, notify_once, too_many_attempts, too_many_recent
 
 from . import duplication
@@ -69,19 +70,8 @@ def listing(request):
 
     query = request.GET.get("q")
     if query:
-        from wagtail.search.backends import get_search_backend
-        try:
-            search_results = get_search_backend().search(query, events)
-            if search_results.count():
-                events = search_results
-            else:
-                events = events.filter(
-                    Q(title__icontains=query) | text_contains("description", query)
-                )
-        except Exception:
-            events = events.filter(
-                Q(title__icontains=query) | text_contains("description", query)
-            )
+        events = search_or_contains(
+            events, query, Q(title__icontains=query) | text_contains("description", query))
 
     from apps.venues.models import VenueProfile
     venues = VenueProfile.objects.filter(publish_status="published").order_by("name")

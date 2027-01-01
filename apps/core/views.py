@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .blocks import is_blocked_between
 from .forms import FeedbackForm, ProfileAvailabilityForm, TakedownForm
 from .inline_forms import render_inline_form
+from .mail import mail_site_admins
 from .models import (
     Feedback, ModerationEvent, Notification, Report, UserProfile,
 )
@@ -469,23 +470,13 @@ def report_content(request):
     )
 
     # Notify admins
-    from apps.core.notifications import notify_admin_profile_submitted
-    from django.conf import settings as conf
-    from django.core.mail import send_mail
-
-    admin_emails = [email for _, email in getattr(conf, "ADMINS", [])]
-    if admin_emails:
-        site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-        # content_url comes from the form. Only a real path is safe to join to
-        # our domain: "@evil.com" would turn it into a link to evil.com.
-        link = site_url(content_url) if content_url.startswith("/") else content_url
-        send_mail(
-            subject=f"[{site_name}] New {content_type} report",
-            message=f"A {content_type} has been reported.\n\nReason: {reason}\n\nURL: {link}",
-            from_email=None,
-            recipient_list=admin_emails,
-            fail_silently=True,
-        )
+    # content_url comes from the form. Only a real path is safe to join to
+    # our domain: "@evil.com" would turn it into a link to evil.com.
+    link = site_url(content_url) if content_url.startswith("/") else content_url
+    mail_site_admins(
+        f"New {content_type} report",
+        f"A {content_type} has been reported.\n\nReason: {reason}\n\nURL: {link}",
+    )
 
     msg.success(request, "Thank you. Your report has been submitted and will be reviewed.")
     return redirect(return_to)
@@ -598,21 +589,11 @@ def request_removal(request, profile_type, slug):
         actor=request.user, target=f"{profile_type}:{slug}", detail=reason[:500],
     )
 
-    from django.conf import settings as conf
-    from django.core.mail import send_mail
-    admin_emails = [e for _, e in getattr(conf, "ADMINS", [])]
-    if admin_emails:
-        site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-        send_mail(
-            subject=f"[{site_name}] Removal request: {name}",
-            message=(
-                f"A removal request was submitted for {profile_type} '{name}' ({site_url(url)}).\n\n"
-                f"Reason: {reason}\n\nFrom: {sender}"
-            ),
-            from_email=None,
-            recipient_list=admin_emails,
-            fail_silently=True,
-        )
+    mail_site_admins(
+        f"Removal request: {name}",
+        f"A removal request was submitted for {profile_type} '{name}' ({site_url(url)}).\n\n"
+        f"Reason: {reason}\n\nFrom: {sender}",
+    )
 
     msg.success(request, "Thank you. Your request has been submitted and an admin will review it.")
     return redirect(url)
@@ -693,9 +674,7 @@ def request_claim(request, profile_type, slug):
     the person and assign ownership in the Django admin. Self-serve
     verification is deliberately deferred (issue #19).
     """
-    from django.conf import settings as conf
     from django.contrib import messages
-    from django.core.mail import send_mail
 
     profile = _get_profile_or_404(
         profile_type, slug, user__isnull=True, publish_status="published",
@@ -730,24 +709,16 @@ def request_claim(request, profile_type, slug):
         ).strip(),
     )
 
-    admin_emails = [email for _, email in getattr(conf, "ADMINS", [])]
-    site_name = getattr(conf, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-    if admin_emails:
-        send_mail(
-            subject=f"[{site_name}] Claim request: {name}",
-            message=(
-                f"{request.user.username} ({request.user.email}) says the "
-                f"{profile_type} profile \"{name}\" is theirs.\n\n"
-                f"Profile: {site_url(profile.get_absolute_url())}\n"
-                f"Claim contact on file: {profile.claim_contact_email or '(none)'}\n\n"
-                f"{own_note}"
-                f"To approve: verify it's really them, then set the profile's "
-                f"user to their account in the Django admin."
-            ),
-            from_email=None,
-            recipient_list=admin_emails,
-            fail_silently=True,
-        )
+    mail_site_admins(
+        f"Claim request: {name}",
+        f"{request.user.username} ({request.user.email}) says the "
+        f"{profile_type} profile \"{name}\" is theirs.\n\n"
+        f"Profile: {site_url(profile.get_absolute_url())}\n"
+        f"Claim contact on file: {profile.claim_contact_email or '(none)'}\n\n"
+        f"{own_note}"
+        f"To approve: verify it's really them, then set the profile's "
+        f"user to their account in the Django admin.",
+    )
     messages.success(
         request,
         "Thanks — we'll verify and connect this profile to your account. "

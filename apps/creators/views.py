@@ -6,13 +6,12 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
-from django.utils import timezone
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.core.facets import decorate_options, facet_counts
+from apps.core.facets import apply_filters, available, decorate_options, facet_counts
 from apps.core.image_utils import MAX_MEGAPIXELS, check_image_size
 from apps.core.inline_forms import render_inline_form
 from apps.core.models import AvailabilityType
@@ -20,6 +19,7 @@ from apps.core.notifications import notify_admin_profile_submitted
 from apps.core.paging import paginate
 from apps.core.profile_changes import watch_profile
 from apps.core.rich_text import text_contains
+from apps.core.search import search_or_contains
 
 from .embeds import clean_embed, fetch_embed, render_media_embed
 from .forms import CreatorProfileForm, CreatorSocialLinkForm, MediaItemForm
@@ -42,90 +42,37 @@ def directory(request):
     availability_slug = request.GET.get("availability") or ""
     location = request.GET.get("location") or ""
 
-    # Each filter as an applier — taken together they're the structured
-    # filter state. Text search (`q`) is applied separately at the end and
-    # does not feed into facet counts (it composes badly with the search
-    # backend's result type and would slow the page down).
-    def _apply_profile_type(qs):
-        return qs.filter(profile_type=profile_type) if profile_type else qs
-
-    def _apply_discipline(qs):
-        return qs.filter(disciplines__slug=discipline_slug) if discipline_slug else qs
-
-    def _apply_skill(qs):
-        return qs.filter(skills__slug=skill_slug) if skill_slug else qs
-
-    def _apply_genre(qs):
-        return qs.filter(genres__slug=genre_slug) if genre_slug else qs
-
-    def _apply_availability(qs):
-        if not availability_slug:
-            return qs
-        return qs.filter(
-            availabilities__availability_type__slug=availability_slug,
-            availabilities__is_active=True,
-        )
-
-    def _apply_location(qs):
-        if not location:
-            return qs
-        return qs.filter(
-            Q(location__icontains=location) | Q(home_region__icontains=location)
-        )
-
-    appliers = {
-        "profile_type": _apply_profile_type,
-        "discipline": _apply_discipline,
-        "skill": _apply_skill,
-        "genre": _apply_genre,
-        "availability": _apply_availability,
-        "location": _apply_location,
+    # Text search (`q`) is applied separately at the end and does not feed into
+    # facet counts (it composes badly with the search backend's result type and
+    # would slow the page down).
+    filters = {
+        "profile_type": profile_type and Q(profile_type=profile_type),
+        "discipline": discipline_slug and Q(disciplines__slug=discipline_slug),
+        "skill": skill_slug and Q(skills__slug=skill_slug),
+        "genre": genre_slug and Q(genres__slug=genre_slug),
+        "availability": available(availability_slug),
+        "location": location and (Q(location__icontains=location) | Q(home_region__icontains=location)),
     }
-
-    def _filtered_except(skip):
-        qs = base
-        for name, fn in appliers.items():
-            if name != skip:
-                qs = fn(qs)
-        return qs
 
     # Facet counts — each dropdown's options reflect "what would happen if
     # I changed just this filter, holding the others constant."
-    profile_type_counts = facet_counts(_filtered_except("profile_type"), "profile_type")
-    discipline_counts = facet_counts(_filtered_except("discipline"), "disciplines__slug")
-    skill_counts = facet_counts(_filtered_except("skill"), "skills__slug")
-    genre_counts = facet_counts(_filtered_except("genre"), "genres__slug")
+    profile_type_counts = facet_counts(apply_filters(base, filters, skip="profile_type"), "profile_type")
+    discipline_counts = facet_counts(apply_filters(base, filters, skip="discipline"), "disciplines__slug")
+    skill_counts = facet_counts(apply_filters(base, filters, skip="skill"), "skills__slug")
+    genre_counts = facet_counts(apply_filters(base, filters, skip="genre"), "genres__slug")
     availability_counts = facet_counts(
-        _filtered_except("availability"),
+        apply_filters(base, filters, skip="availability"),
         "availabilities__availability_type__slug",
     )
 
-    # Apply all structured filters for the actual result set.
-    creators = base
-    for fn in appliers.values():
-        creators = fn(creators)
+    creators = apply_filters(base, filters).distinct()
 
-    # Search — Wagtail full-text search with ORM fallback
     query = request.GET.get("q")
     if query:
-        creators = creators.distinct()
-        from wagtail.search.backends import get_search_backend
-        try:
-            search_results = get_search_backend().search(query, creators)
-            if search_results.count():
-                creators = search_results
-            else:
-                creators = creators.filter(
-                    Q(display_name__icontains=query) | text_contains("bio", query)
-                    | Q(location__icontains=query) | Q(home_region__icontains=query)
-                )
-        except Exception:
-            creators = creators.filter(
-                Q(display_name__icontains=query) | text_contains("bio", query)
-                | Q(location__icontains=query) | Q(home_region__icontains=query)
-            )
-    else:
-        creators = creators.distinct()
+        creators = search_or_contains(
+            creators, query,
+            Q(display_name__icontains=query) | text_contains("bio", query)
+            | Q(location__icontains=query) | Q(home_region__icontains=query))
 
     # Decorated option lists for the dropdowns: include count, drop zeros
     # except for the currently-selected value.

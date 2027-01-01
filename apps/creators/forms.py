@@ -2,8 +2,7 @@ from django import forms
 
 from apps.core.forms import BlockedWordsMixin
 from apps.core.image_utils import check_image_size
-from apps.core.models import BlockedWord
-from apps.core.rich_text import RichTextarea, clean_html
+from apps.core.rich_text import RichTextarea
 
 from .embeds import EMBED_SITE_NAMES, clean_embed
 from .models import CreatorMembership, CreatorProfile, CreatorSocialLink, MediaItem, Skill, media_type_for
@@ -19,7 +18,7 @@ class GroupedSkillWidget(forms.CheckboxSelectMultiple):
 
 
 class CreatorProfileForm(BlockedWordsMixin, forms.ModelForm):
-    no_blocked_words = ("display_name", "location", "home_region")
+    no_blocked_words = ("display_name", "location", "home_region", "other_skills", "other_genres")
 
     skills = forms.ModelMultipleChoiceField(
         queryset=Skill.objects.select_related("discipline").order_by("discipline__name", "name"),
@@ -81,30 +80,9 @@ class CreatorProfileForm(BlockedWordsMixin, forms.ModelForm):
             if self.instance._state.adding:
                 self.initial["profile_type"] = types.BAND
 
-    def _check_blocked_words(self, field_name):
-        value = self.cleaned_data.get(field_name, "")
-        if value and BlockedWord.check_content(value):
-            raise forms.ValidationError(
-                "This field contains content that isn't allowed. "
-                "Please review our Code of Conduct."
-            )
-        return value
-
     def clean_display_name(self):
         # Used in email subjects, which can't contain line breaks.
         return " ".join(self.cleaned_data["display_name"].split())
-
-    def clean_other_skills(self):
-        return self._check_blocked_words("other_skills")
-
-    def clean_other_genres(self):
-        return self._check_blocked_words("other_genres")
-
-    def clean_bio(self):
-        value = self._check_blocked_words("bio")
-        if value:
-            value = clean_html(value)
-        return value
 
     def save(self, commit=True):
         profile = super().save(commit=commit)

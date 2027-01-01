@@ -9,6 +9,7 @@ from django.utils import timezone
 from wagtail.fields import RichTextField
 
 from apps.core.image_utils import MAX_PRODUCT_SIZE, optimize_image, optimize_upload
+from apps.core.money import dollars
 from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
 
@@ -91,13 +92,13 @@ class Product(models.Model):
 
     @property
     def price_display(self):
-        return f"${self.price_cents / 100:.2f}"
+        return dollars(self.price_cents)
 
     @property
     def shipping_display(self):
         if self.is_digital or self.shipping_cents == 0:
             return "Free shipping" if not self.is_digital else None
-        return f"${self.shipping_cents / 100:.2f} shipping"
+        return f"{dollars(self.shipping_cents)} shipping"
 
     @property
     def in_stock(self):
@@ -179,7 +180,7 @@ class ProductGroup(models.Model):
 
     @property
     def bundle_price_display(self):
-        return f"${self.bundle_price_cents / 100:.2f}"
+        return dollars(self.bundle_price_cents)
 
     @property
     def individual_total_cents(self):
@@ -188,7 +189,7 @@ class ProductGroup(models.Model):
 
     @property
     def individual_total_display(self):
-        return f"${self.individual_total_cents / 100:.2f}"
+        return dollars(self.individual_total_cents)
 
     @property
     def savings_cents(self):
@@ -198,7 +199,7 @@ class ProductGroup(models.Model):
     def savings_display(self):
         savings = self.savings_cents
         if savings > 0:
-            return f"${savings / 100:.2f}"
+            return dollars(savings)
         return None
 
     @property
@@ -348,11 +349,11 @@ class OrderItem(models.Model):
 
     @property
     def unit_price_display(self):
-        return f"${self.unit_price_cents / 100:.2f}"
+        return dollars(self.unit_price_cents)
 
     @property
     def line_total_display(self):
-        return f"${self.line_total_cents / 100:.2f}"
+        return dollars(self.line_total_cents)
 
 
 def _unshipped_sales(**seller):

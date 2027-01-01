@@ -12,16 +12,17 @@ from .models import (
 )
 from .notifications import (
     notify_profile_approved, notify_profile_claimed, notify_profile_returned,
+    profile_type_of,
 )
 from .suspension import set_suspended
 
 
-class TellOwnerWhenApproved:
+class ProfileAdminMixin:
     """
-    For profile admins: publishing a waiting profile from its edit page tells
-    the owner, just as the "Approve" action on the list does. So does giving
-    an unclaimed profile to the person who claimed it, or setting a waiting
-    profile back to draft.
+    What the creator and venue admins share. Publishing a waiting profile from
+    its edit page tells the owner, just as the "Approve" action on the list
+    does. So does giving an unclaimed profile to the person who claimed it, or
+    setting a waiting profile back to draft.
     """
 
     @admin.action(description="Approve waiting profiles (publish)", permissions=["change"])
@@ -40,6 +41,21 @@ class TellOwnerWhenApproved:
             request, f"Approved {len(ready)} waiting profile(s).",
             messages.SUCCESS if ready else messages.WARNING,
         )
+
+    @admin.action(description="Suppress selected profiles (hide after removal request)", permissions=["change"])
+    def suppress_profiles(self, request, queryset):
+        profiles = list(queryset)
+        for profile in profiles:
+            profile.publish_status = "suppressed"
+            # Keep it hidden even if the owner's suspension is lifted.
+            profile.hidden_by_suspension = False
+            profile.save(update_fields=["publish_status", "hidden_by_suspension", "updated_at"])
+            ModerationEvent.log(
+                ModerationEvent.EventType.PROFILE_SUPPRESSED,
+                actor=request.user, target=f"{profile_type_of(profile)}:{profile.slug}",
+            )
+        self.message_user(
+            request, f"Suppressed {len(profiles)} profile(s). Set back to Published to restore.")
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)

@@ -47,8 +47,8 @@ class PagesKeepLineBreaksTest(TestCase):
                 self.assertContains(r, "<p>New paragraph</p>")
 
     def test_forms_still_clean_the_text_first(self):
-        form = CreatorProfileForm()
-        form.cleaned_data = {"bio": "Hi\n\n<script>alert(1)</script><img src=x onerror=y>"}
-        html = user_html(form.clean_bio())
+        form = CreatorProfileForm(data={"bio": "Hi\n\n<script>alert(1)</script><img src=x onerror=y>"})
+        form.is_valid()
+        html = user_html(form.cleaned_data["bio"])
         self.assertNotIn("<script", html)
         self.assertNotIn("<img", html)

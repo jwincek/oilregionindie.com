@@ -3,8 +3,7 @@ from decimal import Decimal
 from django import forms
 
 from apps.core.forms import BlockedWordsMixin
-from apps.core.models import BlockedWord
-from apps.core.rich_text import RichTextarea, clean_html
+from apps.core.rich_text import RichTextarea
 
 from .models import Product, ProductGroup, ProductImage
 
@@ -93,15 +92,6 @@ class ProductForm(BlockedWordsMixin, forms.ModelForm):
             self.save_m2m()
         return product
 
-    def clean_description(self):
-        value = self.cleaned_data.get("description", "")
-        if value:
-            if BlockedWord.check_content(value):
-                raise forms.ValidationError(
-                    "This field contains content that isn't allowed."
-                )
-            value = clean_html(value)
-        return value
 
 
 class ProductImageForm(BlockedWordsMixin, forms.ModelForm):
@@ -164,14 +154,6 @@ class ProductGroupForm(BlockedWordsMixin, forms.ModelForm):
         else:
             cleaned["bundle_price_cents"] = 0
         return cleaned
-
-    def clean_description(self):
-        value = self.cleaned_data.get("description", "")
-        if value:
-            if BlockedWord.check_content(value):
-                raise forms.ValidationError("This field contains content that isn't allowed.")
-            value = clean_html(value)
-        return value
 
     def save(self, commit=True):
         group = super().save(commit=False)

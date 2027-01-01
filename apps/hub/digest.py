@@ -6,13 +6,13 @@ creators and venues, and sends a summary email.
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.community.models import CommunityPost, Opportunity
+from apps.core.mail import send_site_mail
 from apps.core.models import UserProfile
 from apps.core.site_url import site_url
 from apps.events.models import Event
@@ -85,25 +85,16 @@ def send_digest(user_profile, since=None):
     if not activity:
         return False
 
-    site_name = getattr(settings, "WAGTAIL_SITE_NAME", "Oil Region Creative Hub")
-    subject = f"[{site_name}] Your weekly digest"
-
     context = {
         "user_profile": user_profile,
-        "site_name": site_name,
+        "site_name": settings.WAGTAIL_SITE_NAME,
         "base_url": site_url(""),
         "preferences_url": site_url(reverse("preferences")),
         **activity,
     }
     text_body = render_to_string("hub/emails/digest.txt", context)
 
-    send_mail(
-        subject=subject,
-        message=text_body,
-        from_email=None,
-        recipient_list=[user_profile.user.email],
-        fail_silently=True,
-    )
+    send_site_mail("Your weekly digest", text_body, [user_profile.user.email])
     return True
 
 

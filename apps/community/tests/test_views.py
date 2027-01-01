@@ -506,7 +506,7 @@ class WordsAreCheckedAndKeptTest(TestCase):
         r = self.client.post(reverse("community:create"), {
             "title": "A badword title", "body": "Fine", "post_type": "discussion",
         })
-        self.assertContains(r, "Your title contains content")
+        self.assertContains(r, "This field contains content")
         self.assertFalse(CommunityPost.objects.exists())
 
     def test_refused_reply_is_not_lost(self):

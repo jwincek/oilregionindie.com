@@ -8,7 +8,23 @@ hidden so the UI doesn't dangle dead choices, except for whichever
 option is currently selected (so the user can still see and clear it).
 """
 
-from django.db.models import Count
+from django.db.models import Count, Q
+
+
+def available(slug):
+    """The condition for profiles that are open to this kind of booking."""
+    return slug and Q(availabilities__availability_type__slug=slug, availabilities__is_active=True)
+
+
+def apply_filters(qs, filters, *, skip=None):
+    """
+    Narrow ``qs`` by each condition in ``{name: Q}``, ignoring empty ones and
+    the one named ``skip``.
+    """
+    for name, condition in filters.items():
+        if condition and name != skip:
+            qs = qs.filter(condition)
+    return qs
 
 
 def facet_counts(qs, field):

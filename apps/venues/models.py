@@ -13,6 +13,7 @@ from wagtail.search import index
 
 from apps.core.image_utils import MAX_PRODUCT_SIZE, optimize_upload
 from apps.core.models import Address, PublishableProfile, SocialPlatform
+from apps.core.money import dollars
 from apps.core.slugs import unique_slug
 
 from .seo import venue_ld
@@ -341,7 +342,7 @@ class FeaturedItem(models.Model):
 
     @property
     def price_display(self):
-        return "" if self.price_cents is None else f"${self.price_cents / 100:.2f}"
+        return "" if self.price_cents is None else dollars(self.price_cents)
 
 
 class VenueArea(models.Model):

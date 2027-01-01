@@ -72,7 +72,7 @@ class TakedownTest(TestCase):
             self.assertNotContains(self.client.get(self.url, {"page": bad}), "evil.example/")
 
     def test_a_failed_email_does_not_lose_the_request(self):
-        with mock.patch("apps.core.notifications.send_mail", side_effect=ConnectionError), \
+        with mock.patch("apps.core.mail.send_mail", side_effect=ConnectionError), \
                 self.assertLogs("apps.core.notifications", "ERROR"):
             self.assertEqual(self.send().status_code, 302)
         self.assertEqual(Report.objects.count(), 1)

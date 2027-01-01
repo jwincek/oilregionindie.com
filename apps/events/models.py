@@ -12,6 +12,7 @@ from wagtail.search import index
 
 from apps.core.blocks import blocked_pair
 from apps.core.image_utils import MAX_POSTER_SIZE, optimize_upload
+from apps.core.money import dollars
 from apps.core.slugs import unique_slug
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
@@ -371,7 +372,7 @@ class Event(index.Indexed, models.Model):
         if self.is_free:
             return "Free"
         if self.ticket_price_cents:
-            return f"${self.ticket_price_cents / 100:.2f}"
+            return dollars(self.ticket_price_cents)
         return "TBA"
 
     @property
