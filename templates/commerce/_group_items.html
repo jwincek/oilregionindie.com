@@ -47,7 +47,7 @@
     </form>
     {% elif not items %}
     <p class="text-sm text-ink-500">
-        <a href="{% url 'commerce:create_product' %}" class="text-brand-600 hover:underline">Create products</a> first, then add them to this group.
+        <a href="{% url 'commerce:create_product' slug=group.creator.slug %}" class="text-brand-600 hover:underline">Create products</a> first, then add them to this group.
     </p>
     {% else %}
     <p class="text-xs text-ink-500">All your products are in this group.</p>

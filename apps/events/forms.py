@@ -91,9 +91,11 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
             "stream_url": forms.URLInput(attrs={"class": "form-input", "placeholder": "https://"}),
         }
 
-    def __init__(self, *args, user=None, **kwargs):
+    def __init__(self, *args, user=None, choose_organizer=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        if choose_organizer:
+            self._add_organizer_choice()
         if self.instance.awaiting_review:
             # Keep the box ticked, so fixing a typo doesn't withdraw the event.
             self.initial["is_published"] = True
@@ -117,6 +119,30 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
             self.fields["location_street"].initial = addr.street
             self.fields["location_city"].initial = addr.city
             self.fields["location_state"].initial = addr.state
+
+    def _add_organizer_choice(self):
+        """Ask which profile an event is from, if there is more than one answer."""
+        from apps.creators.models import CreatorProfile
+        self.main_profile = CreatorProfile.main_for(self.user)
+        profiles = CreatorProfile.run_by(self.user).order_by("display_name")
+        if not profiles.exclude(pk=self.main_profile and self.main_profile.pk).exists():
+            return
+        self.fields["organizer"] = forms.ModelChoiceField(
+            queryset=profiles,
+            required=False,
+            initial=self.main_profile,
+            empty_label="None of these",
+            label="Who is organizing this?",
+            help_text="Its followers are told if the event changes, and anyone who runs the page can edit the event.",
+            widget=forms.Select(attrs={"class": "form-select"}),
+        )
+
+    @property
+    def organizing_creator(self):
+        """The profile the event is from, once the form is valid."""
+        if "organizer" in self.fields:
+            return self.cleaned_data["organizer"]
+        return self.main_profile
 
     def clean_venue(self):
         venue = self.cleaned_data.get("venue")

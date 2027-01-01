@@ -6,11 +6,13 @@
 <div class="max-w-3xl mx-auto">
     <div class="flex items-center justify-between mb-8">
         <h1 class="text-2xl font-display font-bold text-ink-800">Sales</h1>
-        <a href="{% url 'commerce:my_products' %}"
+        <a href="{% url 'commerce:my_products' slug=profile.slug %}"
            class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
             My Products
         </a>
     </div>
+
+    {% include "commerce/_shop_switcher.html" with url_name="commerce:my_sales" %}
 
     {% if items %}
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">

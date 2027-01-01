@@ -53,12 +53,11 @@ class EditGroupViewTest(TestCase):
         self.creator = make_payable_creator(user=self.owner)
         self.group = make_group(creator=self.creator, title="Original")
 
-    def test_no_creator_profile_redirects(self):
+    def test_no_creator_profile_404s(self):
         self.client.force_login(make_user())
         r = self.client.get(reverse("commerce:edit_group",
                                     kwargs={"pk": self.group.pk}))
-        self.assertRedirects(r, reverse("creators:setup"),
-                             fetch_redirect_response=False)
+        self.assertEqual(r.status_code, 404)
 
     def test_other_creator_404s(self):
         other = make_user()
@@ -85,7 +84,7 @@ class EditGroupViewTest(TestCase):
             "bundle_price_dollars": "30.00",
             "is_active": "on",
         })
-        self.assertRedirects(r, reverse("commerce:my_products"))
+        self.assertRedirects(r, reverse("commerce:my_products", args=[self.creator.slug]))
         self.group.refresh_from_db()
         self.assertEqual(self.group.title, "Updated")
         self.assertEqual(self.group.bundle_price_cents, 3000)
@@ -98,11 +97,11 @@ class GroupItemsViewTest(TestCase):
         self.group = make_group(creator=self.creator)
         self.product = make_product(creator=self.creator, title="A Product")
 
-    def test_non_creator_user_gets_403(self):
+    def test_non_creator_user_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.get(reverse("commerce:group_items",
                                     kwargs={"pk": self.group.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_renders_partial_with_items_and_available_products(self):
         in_group = make_group_item(self.group, self.product)
@@ -126,12 +125,12 @@ class AddGroupItemViewTest(TestCase):
         self.product = make_product(creator=self.creator)
         self.client.force_login(self.owner)
 
-    def test_non_creator_gets_403(self):
+    def test_non_creator_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:add_group_item",
                                      kwargs={"pk": self.group.pk}),
                              {"product_id": str(self.product.pk)})
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_adds_product_to_group(self):
         r = self.client.post(reverse("commerce:add_group_item",
@@ -185,12 +184,12 @@ class RemoveGroupItemViewTest(TestCase):
         self.item = make_group_item(self.group, self.product)
         self.client.force_login(self.owner)
 
-    def test_non_creator_gets_403(self):
+    def test_non_creator_gets_404(self):
         self.client.force_login(make_user())
         r = self.client.post(reverse("commerce:remove_group_item",
                                      kwargs={"pk": self.group.pk,
                                              "item_pk": self.item.pk}))
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_owner_removes_item(self):
         r = self.client.post(reverse("commerce:remove_group_item",

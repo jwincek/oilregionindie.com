@@ -278,6 +278,10 @@ class PublishableProfile(models.Model):
             return False
         return user == self.user or self.managers.filter(pk=user.pk).exists()
 
+    def profile_in_the_way(self, user):
+        """The profile that stops this user from owning this one, or None."""
+        return None
+
     @classmethod
     def run_by(cls, user):
         """Every profile of this kind that the user owns or manages."""

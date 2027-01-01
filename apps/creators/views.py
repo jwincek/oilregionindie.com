@@ -7,7 +7,7 @@ from django.core.validators import URLValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -201,7 +201,6 @@ def detail(request, slug):
 
     # Only published profiles are visible to the public
     if not creator.is_published and not can_edit:
-        from django.http import Http404
         raise Http404
 
     is_following = (
@@ -287,11 +286,14 @@ def profile_events(request, slug):
 
 def _editable_profile(request, slug):
     """
-    The profile an editing page is for: the user's own, or with a slug, any that
-    they own or manage. The shop is not included: commerce looks up the owner.
+    The profile an editing page is for: the user's main one, or with a slug, any
+    that they own or manage. The shop is not included: commerce looks up the owner.
     """
     if slug is None:
-        return get_object_or_404(CreatorProfile, user=request.user)
+        profile = CreatorProfile.main_for(request.user)
+        if profile is None:
+            raise Http404
+        return profile
     return get_object_or_404(CreatorProfile.run_by(request.user), slug=slug)
 
 
@@ -336,12 +338,9 @@ def _chosen_json(form, name):
 
 @login_required
 def setup(request):
-    """Initial profile setup after registration."""
-    if hasattr(request.user, "creator_profile"):
-        return redirect("creators:edit")
-
+    """Make a profile: the first one, or another page for a band or collective."""
     if request.method == "POST":
-        form = CreatorProfileForm(request.POST, request.FILES)
+        form = CreatorProfileForm(request.POST, request.FILES, owner=request.user)
         if form.is_valid():
             profile = form.save(commit=False)
             profile.user = request.user
@@ -353,7 +352,7 @@ def setup(request):
                 AvailabilityType.turn_on("available-for-booking", profile)
             return redirect("creators:detail", slug=profile.slug)
     else:
-        form = CreatorProfileForm()
+        form = CreatorProfileForm(owner=request.user)
 
     skill_options = json.dumps([
         {"value": str(s.pk), "label": f"{s.name} ({s.discipline.name})"}
@@ -366,6 +365,7 @@ def setup(request):
 
     return render(request, "creators/setup.html", {
         "form": form,
+        "existing_profiles": CreatorProfile.owned_by(request.user),
         "skill_options_json": skill_options,
         "genre_options_json": genre_options,
         "selected_skills_json": _chosen_json(form, "skills"),

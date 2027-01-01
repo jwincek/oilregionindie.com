@@ -114,10 +114,12 @@ class CreatorProfile(PublishableProfile, index.Indexed):
     # Null = an unclaimed profile: seeded by admins so the directory is
     # complete before its subject ever signs up; connected to an account
     # later via the claim flow (issue #19).
-    user = models.OneToOneField(
+    # An account has one personal profile, and any number of bands and
+    # collectives. Use main_for() or owned_by() rather than picking one.
+    user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="creator_profile",
+        related_name="owned_creator_profiles",
         null=True, blank=True,
         help_text="The owner/primary manager of this profile",
     )
@@ -192,12 +194,45 @@ class CreatorProfile(PublishableProfile, index.Indexed):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=models.Q(profile_type="individual"),
+                name="one_personal_profile_per_account",
+                violation_error_message=(
+                    "This account already has a personal profile. It can only have one, "
+                    "plus any bands and collectives."
+                ),
+            ),
+        ]
 
     def __str__(self):
         return self.display_name
 
     def get_absolute_url(self):
         return reverse("creators:detail", kwargs={"slug": self.slug})
+
+    @classmethod
+    def owned_by(cls, user):
+        """The user's own profiles: the personal one first, then the oldest."""
+        return cls.objects.filter(user=user).order_by(
+            models.Case(
+                models.When(profile_type=cls.ProfileType.INDIVIDUAL, then=0), default=1,
+            ),
+            "created_at",
+        )
+
+    @classmethod
+    def main_for(cls, user):
+        """The profile to use when the user hasn't said which, or None."""
+        return cls.owned_by(user).first()
+
+    def profile_in_the_way(self, user):
+        if self.is_group:
+            return None
+        return type(self).objects.filter(
+            user=user, profile_type=self.ProfileType.INDIVIDUAL,
+        ).exclude(pk=self.pk).first()
 
     def structured_data(self):
         return creator_ld(self)

@@ -42,8 +42,8 @@ class SharedPage:
 
     key: str
     page: object
-    # Managers who can become its owner, and those who can't because their
-    # account already has the one profile of this kind that it may hold.
+    # Managers who can become its owner, and those who can't because of a
+    # profile they already have: see profile_in_the_way().
     able: list
     unable: list
 
@@ -56,7 +56,6 @@ def owned_pages(user):
     """The user's pages: a list of SharedPage, and the ones nobody else manages."""
     shared, alone = [], []
     for kind in all_profile_types():
-        one_each = kind.model._meta.get_field("user").one_to_one
         for page in kind.model.objects.filter(user=user):
             managers = list(
                 page.managers.filter(is_active=True, profile__is_suspended=False)
@@ -65,14 +64,10 @@ def owned_pages(user):
             if not managers:
                 alone.append(page)
                 continue
-            taken = set()
-            if one_each:
-                taken = set(kind.model.objects.filter(user__in=managers).values_list("user_id", flat=True))
-            shared.append(SharedPage(
-                kind.key, page,
-                able=[m for m in managers if m.pk not in taken],
-                unable=[m for m in managers if m.pk in taken],
-            ))
+            able, unable = [], []
+            for manager in managers:
+                (unable if page.profile_in_the_way(manager) else able).append(manager)
+            shared.append(SharedPage(kind.key, page, able=able, unable=unable))
     return shared, alone
 
 

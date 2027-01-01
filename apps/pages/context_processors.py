@@ -25,13 +25,14 @@ def site_settings(request):
 
         # Count pending booking requests needing response
         from django.db.models import Q
+        from apps.creators.models import CreatorProfile
         from apps.events.models import BookingRequest
         booking_filters = Q()
         managed_creators = list(request.user.managed_creator_profiles.order_by("display_name"))
         ctx["managed_creators"] = managed_creators
-        creator_ids = [creator.pk for creator in managed_creators]
-        if hasattr(request.user, "creator_profile"):
-            creator_ids.append(request.user.creator_profile.pk)
+        own_creators = list(CreatorProfile.owned_by(request.user))
+        ctx["own_creators"] = own_creators
+        creator_ids = [creator.pk for creator in own_creators + managed_creators]
         if creator_ids:
             booking_filters |= Q(creator_id__in=creator_ids)
         venue_ids = list(request.user.venue_profiles.values_list("pk", flat=True))

@@ -1,9 +1,13 @@
 {# Signed-in links, shared by the desktop dropdown and the phone menu. #}
-{% if user.creator_profile %}
+{% if own_creators|length == 1 %}
 <a href="{% url 'creators:edit' %}" class="{{ link_class }}">Edit Profile</a>
 <a href="{% url 'creators:stats' %}" class="{{ link_class }}">Profile Stats</a>
 {% else %}
+{% for page in own_creators %}
+<a href="{% url 'creators:edit' slug=page.slug %}" class="{{ link_class }}">Edit {{ page.display_name }}</a>
+{% empty %}
 <a href="{% url 'creators:setup' %}" class="{{ link_class }}">Create Profile</a>
+{% endfor %}
 {% endif %}
 {% for page in managed_creators %}
 <a href="{% url 'creators:edit' slug=page.slug %}" class="{{ link_class }}">Edit {{ page.display_name }}</a>
@@ -18,7 +22,7 @@
 <a href="{% url 'events:create' %}" class="{{ link_class }}">Create Event</a>
 {% endif %}
 <a href="{% url 'events:my_events' %}" class="{{ link_class }}">My Events</a>
-{% if user.creator_profile and FEATURE_COMMERCE %}
+{% if own_creators and FEATURE_COMMERCE %}
 <a href="{% url 'commerce:my_products' %}" class="{{ link_class }}">My Products</a>
 {% endif %}
 <a href="{% url 'preferences' %}" class="{{ link_class }}">Preferences</a>

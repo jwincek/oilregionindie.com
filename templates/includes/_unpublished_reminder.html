@@ -1,22 +1,20 @@
-{% if request.user.is_authenticated and request.user.creator_profile %}
-{% with creator=request.user.creator_profile %}
+{% for creator in own_creators %}
 {% if not creator.is_published %}
 <div class="mb-6 p-4 rounded-md bg-amber-50 border border-amber-200">
-    <p class="text-sm text-amber-800">
-        <span class="font-medium">Your profile isn't published yet</span> —
+    <div class="text-sm text-amber-800">
+        <span class="font-medium">{% if own_creators|length == 1 %}Your profile{% else %}{{ creator.display_name }}{% endif %} isn't published yet</span> —
         {% if creator.is_draft %}
-        <form method="post" action="{% url 'creators:submit_for_review' %}" class="inline">
+        <form method="post" action="{% url 'creators:submit_for_review' slug=creator.slug %}" class="inline">
             {% csrf_token %}
             <button type="submit" class="underline font-medium hover:text-amber-900">submit it for review</button>
         </form>
-        to make your content publicly visible.
+        to make its content publicly visible.
         {% elif creator.is_suppressed %}
         it was hidden by the hub team. Please contact us if you'd like it restored.
         {% else %}
-        your profile is pending review. Your content won't appear in public listings until it's approved.
+        it's pending review. Its content won't appear in public listings until it's approved.
         {% endif %}
-    </p>
+    </div>
 </div>
 {% endif %}
-{% endwith %}
-{% endif %}
+{% endfor %}

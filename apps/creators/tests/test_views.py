@@ -207,11 +207,12 @@ class SetupViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "creators/setup.html")
 
-    def test_redirects_if_profile_exists(self):
-        make_creator(user=self.user)
+    def test_says_what_you_already_have(self):
+        make_creator(user=self.user, display_name="Solo Act")
         self.client.force_login(self.user)
         response = self.client.get(self.url)
-        self.assertRedirects(response, reverse("creators:edit"))
+        self.assertContains(response, "You already have")
+        self.assertContains(response, "Solo Act")
 
     def test_creates_profile_on_post(self):
         self.client.force_login(self.user)
@@ -224,7 +225,7 @@ class SetupViewTest(TestCase):
             "website": "",
         })
         self.assertTrue(CreatorProfile.objects.filter(user=self.user).exists())
-        creator = self.user.creator_profile
+        creator = CreatorProfile.main_for(self.user)
         self.assertEqual(creator.display_name, "New Creator")
         self.assertEqual(creator.slug, "new-creator")
 
@@ -237,7 +238,7 @@ class SetupViewTest(TestCase):
         self.client.post(self.url, {
             "display_name": "Open", "profile_type": "individual", "accept_bookings": "on",
         })
-        self.assertTrue(self.user.creator_profile.is_available_for_booking)
+        self.assertTrue(CreatorProfile.main_for(self.user).is_available_for_booking)
 
     def test_booking_requests_can_be_declined(self):
         AvailabilityType.objects.get_or_create(
@@ -248,7 +249,7 @@ class SetupViewTest(TestCase):
         response = self.client.post(self.url, {"display_name": "", "profile_type": "individual"})
         self.assertNotContains(response, 'name="accept_bookings" checked')
         self.client.post(self.url, {"display_name": "Closed", "profile_type": "individual"})
-        self.assertFalse(self.user.creator_profile.is_available_for_booking)
+        self.assertFalse(CreatorProfile.main_for(self.user).is_available_for_booking)
 
     def test_skills_sync_disciplines_on_setup(self):
         """Skills selected during setup should auto-populate disciplines."""
@@ -264,7 +265,7 @@ class SetupViewTest(TestCase):
             "home_region": "",
             "website": "",
         })
-        creator = self.user.creator_profile
+        creator = CreatorProfile.main_for(self.user)
         self.assertIn(musician, creator.disciplines.all())
 
 

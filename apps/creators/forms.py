@@ -63,6 +63,24 @@ class CreatorProfileForm(BlockedWordsMixin, forms.ModelForm):
             "disciplines": "Auto-filled from skills, but you can add more if needed.",
         }
 
+    def __init__(self, *args, owner=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # An account has one personal profile. Its other pages are for groups.
+        owner = owner or self.instance.user
+        types = CreatorProfile.ProfileType
+        self.only_groups = owner is not None and CreatorProfile.objects.filter(
+            user=owner, profile_type=types.INDIVIDUAL,
+        ).exclude(pk=self.instance.pk).exists()
+        if self.only_groups:
+            field = self.fields["profile_type"]
+            field.choices = [c for c in types.choices if c[0] != types.INDIVIDUAL]
+            field.error_messages["invalid_choice"] = (
+                "An account can have one personal profile, so this page has to be "
+                "for a band or a collective."
+            )
+            if self.instance._state.adding:
+                self.initial["profile_type"] = types.BAND
+
     def _check_blocked_words(self, field_name):
         value = self.cleaned_data.get(field_name, "")
         if value and BlockedWord.check_content(value):

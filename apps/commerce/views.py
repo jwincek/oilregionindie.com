@@ -418,13 +418,27 @@ def _handle_dispute_closed(dispute):
 # ---------------------------------------------------------------------------
 
 
+def _shop_profile(request, slug):
+    """
+    The profile whose shop a page is for: one the user owns. Managers don't get
+    the shop. Without a slug, it's their main profile, or None if they have none.
+    """
+    if slug is None:
+        return CreatorProfile.main_for(request.user)
+    return get_object_or_404(CreatorProfile, user=request.user, slug=slug)
+
+
+def _to_products(profile):
+    return redirect("commerce:my_products", slug=profile.slug)
+
+
 @login_required
-def my_products(request):
-    """List the current creator's products."""
-    if not hasattr(request.user, "creator_profile"):
+def my_products(request, slug=None):
+    """List a creator profile's products."""
+    profile = _shop_profile(request, slug)
+    if profile is None:
         messages.info(request, "Create a creator profile first to manage products.")
         return redirect("creators:setup")
-    profile = request.user.creator_profile
     products = profile.products.order_by("-created_at")
     groups = profile.product_groups.prefetch_related("items").order_by("-created_at")
     return render(request, "commerce/my_products.html", {
@@ -435,11 +449,11 @@ def my_products(request):
 
 
 @login_required
-def create_product(request):
+def create_product(request, slug=None):
     """Create a new product."""
-    if not hasattr(request.user, "creator_profile"):
+    profile = _shop_profile(request, slug)
+    if profile is None:
         return redirect("creators:setup")
-    profile = request.user.creator_profile
 
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES)
@@ -448,7 +462,7 @@ def create_product(request):
             product.creator = profile
             product.save()
             messages.success(request, f'"{product.title}" created.')
-            return redirect("commerce:my_products")
+            return _to_products(profile)
     else:
         form = ProductForm()
 
@@ -461,17 +475,15 @@ def create_product(request):
 @login_required
 def edit_product(request, pk):
     """Edit an existing product."""
-    if not hasattr(request.user, "creator_profile"):
-        return redirect("creators:setup")
-    profile = request.user.creator_profile
-    product = get_object_or_404(Product, pk=pk, creator=profile)
+    product = _get_owned_product(request, pk)
+    profile = product.creator
 
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
             form.save()
             messages.success(request, f'"{product.title}" updated.')
-            return redirect("commerce:my_products")
+            return _to_products(profile)
     else:
         form = ProductForm(instance=product)
 
@@ -496,11 +508,11 @@ def product_file(request, name):
 
 
 @login_required
-def my_sales(request):
+def my_sales(request, slug=None):
     """Show orders containing the current creator's products."""
-    if not hasattr(request.user, "creator_profile"):
+    profile = _shop_profile(request, slug)
+    if profile is None:
         return redirect("creators:setup")
-    profile = request.user.creator_profile
     items = OrderItem.objects.filter(
         creator=profile,
         order__status__in=[Order.Status.PAID, Order.Status.FULFILLED, Order.Status.PARTIALLY_FULFILLED],
@@ -515,20 +527,15 @@ def my_sales(request):
 @login_required
 def order_detail(request, pk):
     """Creator view of a specific order's items."""
-    if not hasattr(request.user, "creator_profile"):
-        return redirect("creators:setup")
-    profile = request.user.creator_profile
-
     order = get_object_or_404(Order, pk=pk)
-    items = order.items.filter(creator=profile).select_related("product")
-    if not items.exists():
-        from django.http import Http404
+    items = order.items.filter(creator__user=request.user).select_related("product", "creator")
+    if not items:
         raise Http404
 
     return render(request, "commerce/order_detail.html", {
         "order": order,
         "items": items,
-        "profile": profile,
+        "profile": items[0].creator,
     })
 
 
@@ -536,11 +543,7 @@ def order_detail(request, pk):
 @require_POST
 def mark_shipped(request, item_pk):
     """Mark an order item as shipped with optional tracking number."""
-    if not hasattr(request.user, "creator_profile"):
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
-
-    item = get_object_or_404(OrderItem, pk=item_pk, creator=request.user.creator_profile)
+    item = get_object_or_404(OrderItem, pk=item_pk, creator__user=request.user)
     if item.is_fulfilled or not item.order.can_ship:
         messages.error(request, "Only an item that is paid for and still waiting can be marked as shipped.")
         return redirect("commerce:order_detail", pk=item.order.pk)
@@ -585,19 +588,30 @@ def mark_shipped(request, item_pk):
 
 
 def _get_owned_product(request, pk):
-    """Get a product the current user owns."""
-    if not hasattr(request.user, "creator_profile"):
-        return None
-    return get_object_or_404(Product, pk=pk, creator=request.user.creator_profile)
+    """Get a product from any of the current user's own shops."""
+    return get_object_or_404(
+        Product.objects.select_related("creator"), pk=pk, creator__user=request.user)
+
+
+def _get_owned_group(request, pk):
+    return get_object_or_404(
+        ProductGroup.objects.select_related("creator"), pk=pk, creator__user=request.user)
+
+
+def _render_group_items(request, group):
+    return render(request, "commerce/_group_items.html", {
+        "group": group,
+        "items": group.items.select_related("product").all(),
+        "available_products": group.creator.products.exclude(
+            pk__in=group.items.values_list("product_id", flat=True)
+        ).order_by("title"),
+    })
 
 
 @login_required
 def product_images(request, pk):
     """List product images (HTMX partial)."""
     product = _get_owned_product(request, pk)
-    if not product:
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
     return render(request, "commerce/_product_images.html", {
         "product": product,
         "images": product.images.all(),
@@ -608,9 +622,6 @@ def product_images(request, pk):
 def add_product_image(request, pk):
     """Add an image to a product via HTMX."""
     product = _get_owned_product(request, pk)
-    if not product:
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
 
     if request.method == "POST":
         form = ProductImageForm(request.POST, request.FILES)
@@ -637,9 +648,6 @@ def add_product_image(request, pk):
 def delete_product_image(request, pk, image_pk):
     """Delete a product image via HTMX."""
     product = _get_owned_product(request, pk)
-    if not product:
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
     img = get_object_or_404(ProductImage, pk=image_pk, product=product)
     img.delete()
     return render(request, "commerce/_product_images.html", {
@@ -653,13 +661,10 @@ def delete_product_image(request, pk, image_pk):
 def mark_sold(request, pk):
     """Mark a product as sold out (set inventory to 0)."""
     product = _get_owned_product(request, pk)
-    if not product:
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
     product.inventory_count = 0
     product.save(update_fields=["inventory_count", "updated_at"])
     messages.success(request, f'"{product.title}" marked as sold out.')
-    return redirect("commerce:my_products")
+    return _to_products(product.creator)
 
 
 @login_required
@@ -667,9 +672,6 @@ def mark_sold(request, pk):
 def restock(request, pk):
     """Restock a product (set inventory to a specified amount, or unlimited)."""
     product = _get_owned_product(request, pk)
-    if not product:
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
     quantity = request.POST.get("quantity", "").strip()
     if quantity == "" or quantity == "unlimited":
         product.inventory_count = None
@@ -681,10 +683,10 @@ def restock(request, pk):
             ])
         except (ValueError, ValidationError):
             messages.error(request, "Enter a whole number, or leave it blank for unlimited.")
-            return redirect("commerce:my_products")
+            return _to_products(product.creator)
     product.save(update_fields=["inventory_count", "updated_at"])
     messages.success(request, f'"{product.title}" inventory updated.')
-    return redirect("commerce:my_products")
+    return _to_products(product.creator)
 
 
 # ---------------------------------------------------------------------------
@@ -708,11 +710,11 @@ def group_detail(request, creator_slug, group_slug):
 
 
 @login_required
-def create_group(request):
+def create_group(request, slug=None):
     """Create a product group."""
-    if not hasattr(request.user, "creator_profile"):
+    profile = _shop_profile(request, slug)
+    if profile is None:
         return redirect("creators:setup")
-    profile = request.user.creator_profile
 
     if request.method == "POST":
         form = ProductGroupForm(request.POST, request.FILES, creator=profile)
@@ -732,17 +734,15 @@ def create_group(request):
 @login_required
 def edit_group(request, pk):
     """Edit a product group."""
-    if not hasattr(request.user, "creator_profile"):
-        return redirect("creators:setup")
-    profile = request.user.creator_profile
-    group = get_object_or_404(ProductGroup, pk=pk, creator=profile)
+    group = _get_owned_group(request, pk)
+    profile = group.creator
 
     if request.method == "POST":
         form = ProductGroupForm(request.POST, request.FILES, instance=group, creator=profile)
         if form.is_valid():
             form.save()
             messages.success(request, f'Group "{group.title}" updated.')
-            return redirect("commerce:my_products")
+            return _to_products(profile)
     else:
         form = ProductGroupForm(instance=group, creator=profile)
 
@@ -756,74 +756,55 @@ def edit_group(request, pk):
 @login_required
 def group_items(request, pk):
     """List items in a product group (HTMX partial)."""
-    if not hasattr(request.user, "creator_profile"):
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
-    group = get_object_or_404(ProductGroup, pk=pk, creator=request.user.creator_profile)
-    return render(request, "commerce/_group_items.html", {
-        "group": group,
-        "items": group.items.select_related("product").all(),
-        "available_products": request.user.creator_profile.products.exclude(
-            pk__in=group.items.values_list("product_id", flat=True)
-        ).order_by("title"),
-    })
+    group = _get_owned_group(request, pk)
+    return _render_group_items(request, group)
 
 
 @login_required
 @require_POST
 def add_group_item(request, pk):
     """Add a product to a group via HTMX."""
-    if not hasattr(request.user, "creator_profile"):
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
-    group = get_object_or_404(ProductGroup, pk=pk, creator=request.user.creator_profile)
+    group = _get_owned_group(request, pk)
     product_id = request.POST.get("product_id")
     if product_id:
         try:
             product_id = uuid.UUID(product_id)
         except ValueError:
             raise Http404
-        product = get_object_or_404(Product, pk=product_id, creator=request.user.creator_profile)
+        product = get_object_or_404(Product, pk=product_id, creator=group.creator)
         next_order = group.items.count()
         ProductGroupItem.objects.get_or_create(
             group=group, product=product,
             defaults={"sort_order": next_order},
         )
-    return render(request, "commerce/_group_items.html", {
-        "group": group,
-        "items": group.items.select_related("product").all(),
-        "available_products": request.user.creator_profile.products.exclude(
-            pk__in=group.items.values_list("product_id", flat=True)
-        ).order_by("title"),
-    })
+    return _render_group_items(request, group)
 
 
 @login_required
 @require_POST
 def remove_group_item(request, pk, item_pk):
     """Remove a product from a group via HTMX."""
-    if not hasattr(request.user, "creator_profile"):
-        from django.http import HttpResponseForbidden
-        return HttpResponseForbidden()
-    group = get_object_or_404(ProductGroup, pk=pk, creator=request.user.creator_profile)
+    group = _get_owned_group(request, pk)
     item = get_object_or_404(ProductGroupItem, pk=item_pk, group=group)
     item.delete()
-    return render(request, "commerce/_group_items.html", {
-        "group": group,
-        "items": group.items.select_related("product").all(),
-        "available_products": request.user.creator_profile.products.exclude(
-            pk__in=group.items.values_list("product_id", flat=True)
-        ).order_by("title"),
-    })
+    return _render_group_items(request, group)
 
 
 # --- Stripe Connect onboarding ---
 
 
+def _payee(request, slug):
+    profile = _shop_profile(request, slug)
+    if profile is None:
+        raise Http404
+    return profile
+
+
+
 @login_required
-def connect_setup(request):
+def connect_setup(request, slug=None):
     """Pre-onboarding page — explains payments before redirecting to Stripe."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _payee(request, slug)
     platform_fee = settings.STRIPE_PLATFORM_FEE_PERCENT
 
     # Check current status if they've started onboarding
@@ -842,9 +823,9 @@ def connect_setup(request):
 
 
 @login_required
-def connect_onboarding(request):
+def connect_onboarding(request, slug=None):
     """Start or resume Stripe Connect onboarding."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _payee(request, slug)
 
     try:
         if not profile.stripe_account_id:
@@ -852,8 +833,8 @@ def connect_onboarding(request):
             profile.stripe_account_id = account_id
             profile.save(update_fields=["stripe_account_id"])
 
-        return_url = request.build_absolute_uri(reverse("commerce:connect_return"))
-        refresh_url = request.build_absolute_uri(reverse("commerce:connect_setup"))
+        return_url = request.build_absolute_uri(reverse("commerce:connect_return", args=[profile.slug]))
+        refresh_url = request.build_absolute_uri(reverse("commerce:connect_setup", args=[profile.slug]))
 
         onboarding_url = stripe_service.create_onboarding_link(
             profile.stripe_account_id, return_url, refresh_url
@@ -866,13 +847,13 @@ def connect_onboarding(request):
             request,
             "Unable to connect to Stripe right now. Please check that Stripe is configured correctly and try again."
         )
-        return redirect("commerce:connect_setup")
+        return redirect("commerce:connect_setup", slug=profile.slug)
 
 
 @login_required
-def connect_return(request):
+def connect_return(request, slug=None):
     """Return URL after Stripe Connect onboarding."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _payee(request, slug)
 
     account_status = None
     if profile.stripe_account_id:
@@ -892,12 +873,12 @@ def connect_return(request):
 
 
 @login_required
-def stripe_dashboard(request):
+def stripe_dashboard(request, slug=None):
     """Redirect creator to their Stripe Express dashboard."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _payee(request, slug)
 
     if not profile.stripe_account_id:
-        return redirect("commerce:connect_setup")
+        return redirect("commerce:connect_setup", slug=profile.slug)
 
     try:
         dashboard_url = stripe_service.create_login_link(profile.stripe_account_id)
@@ -905,4 +886,4 @@ def stripe_dashboard(request):
     except Exception:
         logger.exception("Failed to create Stripe dashboard link")
         messages.error(request, "Unable to access the Stripe dashboard right now. Please try again.")
-        return redirect("commerce:connect_setup")
+        return redirect("commerce:connect_setup", slug=profile.slug)

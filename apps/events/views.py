@@ -330,14 +330,13 @@ def _say_if_past(request, event):
 def create(request):
     """Create a new event."""
     if request.method == "POST":
-        form = EventForm(request.POST, request.FILES, user=request.user)
+        form = EventForm(request.POST, request.FILES, user=request.user, choose_organizer=True)
         if form.is_valid() and _too_many_events(request.user):
             form.add_error(None, EVENT_LIMIT_MESSAGE)
         elif form.is_valid():
             event = form.save(commit=False)
             event.created_by = request.user
-            if hasattr(request.user, "creator_profile"):
-                event.organizing_creator = request.user.creator_profile
+            event.organizing_creator = form.organizing_creator
             # Auto-set organizing_venue if event has a venue the user manages
             if event.venue and event.venue.can_be_edited_by(request.user):
                 event.organizing_venue = event.venue
@@ -355,7 +354,7 @@ def create(request):
         user_venues = list(request.user.venue_profiles.all())
         if user_venues:
             initial["venue"] = user_venues[0]
-        form = EventForm(initial=initial)
+        form = EventForm(initial=initial, user=request.user, choose_organizer=True)
 
     return render(request, "events/create.html", {"form": form})
 
@@ -877,6 +876,8 @@ def create_from_booking(request, pk):
         messages.error(request, "You can't create an event from this booking.")
         return redirect("events:booking_detail", pk=booking.pk)
 
+    from apps.creators.models import CreatorProfile
+
     if booking.resulting_event:
         messages.info(request, "An event has already been created from this booking.")
         return redirect("events:booking_detail", pk=booking.pk)
@@ -891,8 +892,8 @@ def create_from_booking(request, pk):
             confirmed = booking.creator.can_be_edited_by(request.user)
             if confirmed:
                 event.organizing_creator = booking.creator
-            elif hasattr(request.user, "creator_profile"):
-                event.organizing_creator = request.user.creator_profile
+            else:
+                event.organizing_creator = CreatorProfile.main_for(request.user)
             if event.venue and event.venue.can_be_edited_by(request.user):
                 event.organizing_venue = event.venue
             publication = Publication(request.user)

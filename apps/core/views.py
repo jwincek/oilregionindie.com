@@ -30,7 +30,7 @@ def suspended(request):
 def welcome(request):
     """Post-signup interstitial — let the user choose what to do next."""
     # If user already has a creator profile, send them to edit
-    if hasattr(request.user, "creator_profile"):
+    if get_profile_type("creator").model.objects.filter(user=request.user).exists():
         return redirect("creators:edit")
 
     from .manager_invitations import invitations_for
@@ -673,10 +673,10 @@ def request_claim(request, profile_type, slug):
         messages.error(request, "You've sent several claim requests recently. Please wait before sending more.")
         return redirect(profile.get_absolute_url())
 
-    # An account can hold only one creator profile, so the admin has to know.
-    own = getattr(request.user, "creator_profile", None) if profile_type == "creator" else None
+    # An account can hold only one personal profile, so the admin has to know.
+    own = profile.profile_in_the_way(request.user)
     own_note = (
-        f"They already have a creator profile, {own} ({site_url(own.get_absolute_url())}). "
+        f"They already have a personal profile, {own} ({site_url(own.get_absolute_url())}). "
         f"An account can only have one, so agree with them which to keep.\n\n"
         if own else ""
     )

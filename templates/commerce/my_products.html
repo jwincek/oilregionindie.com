@@ -7,21 +7,22 @@
     <div class="flex items-center justify-between mb-8">
         <h1 class="text-2xl font-display font-bold text-ink-800">My Products</h1>
         <div class="flex gap-3">
-            <a href="{% url 'commerce:my_sales' %}"
+            <a href="{% url 'commerce:my_sales' slug=profile.slug %}"
                class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
                 View Sales
             </a>
-            <a href="{% url 'commerce:create_group' %}"
+            <a href="{% url 'commerce:create_group' slug=profile.slug %}"
                class="text-sm text-ink-600 hover:text-brand-600 border border-ink-200 px-3 py-1.5 rounded-md transition">
                 Create Group
             </a>
-            <a href="{% url 'commerce:create_product' %}"
+            <a href="{% url 'commerce:create_product' slug=profile.slug %}"
                class="bg-ink-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">
                 Add Product
             </a>
         </div>
     </div>
 
+    {% include "commerce/_shop_switcher.html" with url_name="commerce:my_products" %}
     {% include "includes/_unpublished_reminder.html" %}
 
     {% if not profile.can_accept_payments %}
@@ -29,7 +30,7 @@
         <p class="text-sm text-blue-800">
             <span class="font-medium">Tip:</span>
             You can add products and set up your shop now.
-            <a href="{% url 'commerce:connect_setup' %}" class="underline font-medium">Connect with Stripe</a>
+            <a href="{% url 'commerce:connect_setup' slug=profile.slug %}" class="underline font-medium">Connect with Stripe</a>
             when you're ready to accept payments — buyers won't be able to checkout until then.
         </p>
     </div>
@@ -96,9 +97,9 @@
         <p class="text-lg">No products yet.</p>
         <p class="mt-2">
             {% if profile.can_accept_payments %}
-            <a href="{% url 'commerce:create_product' %}" class="text-brand-600 hover:underline">Add your first product</a> to start selling.
+            <a href="{% url 'commerce:create_product' slug=profile.slug %}" class="text-brand-600 hover:underline">Add your first product</a> to start selling.
             {% else %}
-            <a href="{% url 'commerce:create_product' %}" class="text-brand-600 hover:underline">Add your first product</a> to start building your shop.
+            <a href="{% url 'commerce:create_product' slug=profile.slug %}" class="text-brand-600 hover:underline">Add your first product</a> to start building your shop.
             {% endif %}
         </p>
     </div>

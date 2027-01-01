@@ -5,11 +5,18 @@
 {% block content %}
 <div class="max-w-2xl mx-auto" x-data="{ tab: 'basics' }">
     <div class="flex items-center justify-between mb-2">
-        <h1 class="text-2xl font-display font-bold text-ink-800">{% if profile.user == request.user %}Edit Your Profile{% else %}Edit {{ profile.display_name }}{% endif %}</h1>
+        <h1 class="text-2xl font-display font-bold text-ink-800">{% if profile.user == request.user and own_creators|length == 1 %}Edit Your Profile{% else %}Edit {{ profile.display_name }}{% endif %}</h1>
         {% if profile.is_published %}
         <a href="{{ profile.get_absolute_url }}" class="text-sm text-brand-600 hover:underline">View profile</a>
         {% endif %}
     </div>
+
+    {% if profile.user == request.user %}
+    <p class="text-sm text-ink-500 mb-4">
+        {% if profile.is_group %}Have your own work to show, or another group?{% else %}Also run a band or collective?{% endif %}
+        <a href="{% url 'creators:setup' %}" class="text-brand-700 underline">Add another page</a>.
+    </p>
+    {% endif %}
 
     <!-- Profile status banner -->
     {% if profile.is_draft %}
@@ -149,15 +156,15 @@
                 {# The payment account and the shop belong to the owner. #}
                 {% if FEATURE_COMMERCE and profile.user == request.user %}
                 {% if profile.can_accept_payments %}
-                <a href="{% url 'commerce:connect_setup' %}" class="text-sm text-green-700 hover:underline">
+                <a href="{% url 'commerce:connect_setup' slug=profile.slug %}" class="text-sm text-green-700 hover:underline">
                     <span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1"></span>Payments Active
                 </a>
                 {% elif profile.stripe_account_id %}
-                <a href="{% url 'commerce:connect_setup' %}" class="text-sm text-amber-700 hover:underline">
+                <a href="{% url 'commerce:connect_setup' slug=profile.slug %}" class="text-sm text-amber-700 hover:underline">
                     <span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span>Finish Payment Setup
                 </a>
                 {% else %}
-                <a href="{% url 'commerce:connect_setup' %}" class="text-sm text-brand-600 hover:underline">Set Up Payments</a>
+                <a href="{% url 'commerce:connect_setup' slug=profile.slug %}" class="text-sm text-brand-600 hover:underline">Set Up Payments</a>
                 {% endif %}
                 {% endif %}
             </div>
