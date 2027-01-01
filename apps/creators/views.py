@@ -329,6 +329,11 @@ def stats(request, slug=None):
     })
 
 
+def _chosen_json(form, name):
+    """What's picked in a multi-select: as just sent, otherwise as saved."""
+    return json.dumps([str(value) for value in form[name].value() or []])
+
+
 @login_required
 def setup(request):
     """Initial profile setup after registration."""
@@ -363,6 +368,8 @@ def setup(request):
         "form": form,
         "skill_options_json": skill_options,
         "genre_options_json": genre_options,
+        "selected_skills_json": _chosen_json(form, "skills"),
+        "selected_genres_json": _chosen_json(form, "genres"),
         "accept_bookings": request.method != "POST" or "accept_bookings" in request.POST,
     })
 
@@ -389,16 +396,14 @@ def edit(request, slug=None):
         {"value": str(g.pk), "label": g.name}
         for g in Genre.objects.order_by("name")
     ])
-    selected_skills = json.dumps([str(pk) for pk in profile.skills.values_list("pk", flat=True)])
-    selected_genres = json.dumps([str(pk) for pk in profile.genres.values_list("pk", flat=True)])
 
     return render(request, "creators/edit.html", {
         "form": form,
         "profile": profile,
         "skill_options_json": skill_options,
         "genre_options_json": genre_options,
-        "selected_skills_json": selected_skills,
-        "selected_genres_json": selected_genres,
+        "selected_skills_json": _chosen_json(form, "skills"),
+        "selected_genres_json": _chosen_json(form, "genres"),
     })
 
 

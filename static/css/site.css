@@ -3178,6 +3178,20 @@ select {
 
 /* The forms plugin's fields, in the theme's colours. */
 
+/* iPhones zoom the page when a field with smaller text is tapped. */
+
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']), select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* While a form is being sent (static/js/forms.js). */
+
+form[aria-busy='true'] button:not([type='button']) {
+  opacity: 0.6;
+}
+
 .last\:border-0:last-child {
   border-width: 0px;
 }

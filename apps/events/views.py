@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.core.blocks import is_blocked_between
@@ -315,6 +316,17 @@ def _say_if_waiting(request, event):
         )
 
 
+def _say_if_past(request, event):
+    """Past events are welcome, but a wrong year would hide a new one."""
+    if event.start_datetime < timezone.now():
+        day = date_format(timezone.localtime(event.start_datetime), "F j, Y")
+        messages.warning(
+            request,
+            f"This event's start date, {day}, has passed, so it won't be listed "
+            "with upcoming events. If that's a mistake, edit the event.",
+        )
+
+
 @login_required
 def create(request):
     """Create a new event."""
@@ -336,6 +348,7 @@ def create(request):
             form.save_m2m()
             publication.announce(event)
             _say_if_waiting(request, event)
+            _say_if_past(request, event)
             return redirect("events:detail", slug=event.slug)
     else:
         # Smart defaults
@@ -369,6 +382,8 @@ def edit(request, slug):
             form.save_m2m()
             publication.announce(event)
             _say_if_waiting(request, event)
+            if event.start_datetime != old_start:
+                _say_if_past(request, event)
             audience = {"followers": publication.was_public, "actor": request.user}
             # Tell followers of the organizing profiles when a show they
             # might attend gets cancelled or postponed (issue #20).
@@ -423,6 +438,7 @@ def duplicate(request, slug):
                     duplication.copy_lineup(event, source, request.user)
             publication.announce(event)
             _say_if_waiting(request, event)
+            _say_if_past(request, event)
             messages.success(request, f'"{event.title}" created.')
             return redirect("events:detail", slug=event.slug)
 
@@ -895,6 +911,7 @@ def create_from_booking(request, pk):
             publication.announce(event)
             notify_lineup_change(slot, "added", actor=request.user)
             _say_if_waiting(request, event)
+            _say_if_past(request, event)
 
             messages.success(request, f'Event "{event.title}" created from booking.')
             return redirect("events:detail", slug=event.slug)
