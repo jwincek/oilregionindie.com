@@ -88,7 +88,9 @@ def prune_old_data():
     from django.core.management import call_command
     from django.utils import timezone
 
-    from apps.core.models import Feedback, Notification, ProfileChange, Report
+    from apps.core.models import (
+        Feedback, ManagerInvitation, Notification, ProfileChange, Report,
+    )
 
     history_days = getattr(settings, "HISTORY_RETENTION_DAYS", 180)
     notif_days = getattr(settings, "NOTIFICATION_RETENTION_DAYS", 90)
@@ -118,6 +120,11 @@ def prune_old_data():
     # else signs in or fails to. It needs them for AXES_COOLOFF_TIME at most.
     from axes.models import AccessAttempt
     AccessAttempt.objects.filter(attempt_time__lt=now - timedelta(days=1)).delete()
+
+    # An invitation holds somebody's email address, and no longer works.
+    ManagerInvitation.objects.filter(
+        created_at__lt=now - timedelta(days=ManagerInvitation.LIFETIME_DAYS),
+    ).delete()
 
     # Closed feedback can hold an email address, so it goes on the same terms.
     feedback_deleted, _ = Feedback.objects.filter(

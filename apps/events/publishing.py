@@ -19,7 +19,7 @@ from .notifications import (
 def needs_review(user):
     """
     True for a new account that an admin hasn't vouched for yet, either by
-    approving an event or by publishing a profile the user runs.
+    approving an event or by publishing a profile the user owns.
     """
     return is_unvouched(user) and not Event.objects.filter(
         created_by=user, is_published=True).exists()

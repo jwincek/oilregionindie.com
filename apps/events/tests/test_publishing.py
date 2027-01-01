@@ -114,5 +114,6 @@ class FirstEventReviewTest(TestCase):
         self.assertFalse(needs_review(make_user(date_joined=timezone.now() - timedelta(days=8))))
         self.assertFalse(needs_review(make_creator().user))
         self.assertFalse(needs_review(self.staff))
+        # An owner chose them as a manager, which isn't an admin's approval.
         self.venue.managers.add(self.user)
-        self.assertFalse(needs_review(self.user))
+        self.assertTrue(needs_review(self.user))

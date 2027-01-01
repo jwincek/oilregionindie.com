@@ -1,0 +1,64 @@
+<div id="manager-container">
+    {% if is_owner %}
+    <p class="text-sm text-ink-600 mb-4">
+        Managers can edit this page and handle its booking requests. They can't see your sales, invite other people, or delete the page.
+    </p>
+
+    {% if managers or sent %}
+    <ul class="divide-y divide-ink-100 mb-4">
+        {% for manager in managers %}
+        <li class="flex items-center justify-between gap-3 py-3">
+            <span class="min-w-0">
+                <span class="block text-sm font-medium text-ink-800 break-words">{{ manager.profile.get_display_name }}</span>
+                <span class="block text-xs text-ink-500">Manager</span>
+            </span>
+            <button type="button"
+                    hx-post="{% url 'remove_manager' profile_type=profile_type slug=page.slug user_id=manager.pk %}"
+                    hx-target="#manager-container" hx-swap="outerHTML"
+                    hx-confirm="Remove {{ manager.profile.get_display_name }} as a manager?"
+                    aria-label="Remove {{ manager.profile.get_display_name }}"
+                    class="shrink-0 text-sm text-red-700 hover:text-red-800 px-2 py-1 transition">Remove</button>
+        </li>
+        {% endfor %}
+        {% for invitation in sent %}
+        <li class="flex items-center justify-between gap-3 py-3">
+            <span class="min-w-0">
+                <span class="block text-sm font-medium text-ink-800 break-all">{{ invitation.email }}</span>
+                <span class="block text-xs text-ink-500">{{ invitation.get_status_display }}</span>
+            </span>
+            {% if invitation.status == "pending" %}
+            <button type="button"
+                    hx-post="{% url 'cancel_manager_invitation' profile_type=profile_type slug=page.slug pk=invitation.pk %}"
+                    hx-target="#manager-container" hx-swap="outerHTML"
+                    aria-label="Cancel the invitation to {{ invitation.email }}"
+                    class="shrink-0 text-sm text-ink-600 hover:text-ink-800 px-2 py-1 transition">Cancel</button>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-ink-500 mb-4">Nobody else manages this page yet.</p>
+    {% endif %}
+
+    {% if page.is_published %}
+    <div id="manager-form">
+        <button type="button"
+                hx-get="{% url 'invite_manager' profile_type=profile_type slug=page.slug %}"
+                hx-target="#manager-form" hx-swap="innerHTML"
+                class="text-sm text-brand-700 hover:text-brand-800 font-medium transition">+ Invite a manager</button>
+    </div>
+    {% else %}
+    <p class="text-sm text-ink-500">You can invite managers once this page is published.</p>
+    {% endif %}
+
+    {% else %}
+    <p class="text-sm text-ink-600 mb-4">
+        You help manage this page for its owner. If you leave, you won't be able to edit it or handle its booking requests unless you're invited again.
+    </p>
+    <form method="post" action="{% url 'leave_page' profile_type=profile_type slug=page.slug %}"
+          onsubmit="return confirm('Stop managing this page?')">
+        {% csrf_token %}
+        <button type="submit" class="text-sm text-red-700 hover:text-red-800 font-medium transition">Stop managing this page</button>
+    </form>
+    {% endif %}
+</div>

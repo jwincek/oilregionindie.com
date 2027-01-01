@@ -8,6 +8,10 @@ from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
 
+from apps.core.manager_views import (
+    cancel_invitation, invite_manager, leave_page, manager_invitation,
+    manager_list, remove_manager,
+)
 from apps.core.views import (
     add_availability, availability_list, block_creator,
     block_venue, delete_account, delete_availability, edit_availability,
@@ -53,6 +57,13 @@ urlpatterns = [
     path("availability/<str:profile_type>/<slug:slug>/add/", add_availability, name="add_availability"),
     path("availability/<str:profile_type>/<slug:slug>/<uuid:pk>/edit/", edit_availability, name="edit_availability"),
     path("availability/<str:profile_type>/<slug:slug>/<uuid:pk>/delete/", delete_availability, name="delete_availability"),
+    # Managers of a page, and invitations to become one
+    path("managers/<str:profile_type>/<slug:slug>/", manager_list, name="manager_list"),
+    path("managers/<str:profile_type>/<slug:slug>/invite/", invite_manager, name="invite_manager"),
+    path("managers/<str:profile_type>/<slug:slug>/cancel/<uuid:pk>/", cancel_invitation, name="cancel_manager_invitation"),
+    path("managers/<str:profile_type>/<slug:slug>/remove/<int:user_id>/", remove_manager, name="remove_manager"),
+    path("managers/<str:profile_type>/<slug:slug>/leave/", leave_page, name="leave_page"),
+    path("invitations/<uuid:pk>/", manager_invitation, name="manager_invitation"),
     # Map
     path("map/", map_view, name="map"),
     # Follow / Block / Notifications

@@ -1,0 +1,11 @@
+{% if invitations %}
+<div class="space-y-2 mb-6">
+    {% for invitation in invitations %}
+    <a href="{% url 'manager_invitation' invitation.pk %}"
+       class="block bg-white rounded-lg shadow-sm border border-brand-200 p-4 hover:shadow-md transition">
+        <p class="text-sm font-medium text-ink-800">You're invited to help manage {{ invitation.page }}</p>
+        <p class="text-sm text-brand-700 mt-1">Accept or decline</p>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}

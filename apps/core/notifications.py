@@ -253,3 +253,43 @@ def notify_admin_profile_changed(change):
         recipient_list=admin_emails,
         fail_silently=True,
     )
+
+
+def notify_manager_invited(invitation, user):
+    """
+    Invite somebody to help manage a page. ``user`` is their account, if they
+    have one. The email may reach a stranger, so the only text in it that a
+    member wrote is the page's name.
+    """
+    name = str(invitation.page)
+    url = reverse("manager_invitation", args=[invitation.pk])
+    if user:
+        Notification.objects.create(
+            recipient=user, actor=invitation.invited_by,
+            notification_type=Notification.NotificationType.PROFILE_APPROVED,
+            message=f"You're invited to help manage \"{name}\".", url=url,
+        )
+    site_name = settings.WAGTAIL_SITE_NAME
+    send_mail(
+        subject=f"[{site_name}] Would you help manage {name}?",
+        message=(
+            f"The owner of \"{name}\" on {site_name} has invited you to help manage its page. "
+            f"You could edit the page and answer its booking requests.\n\n"
+            f"See the page and accept or decline: {site_url(url)}\n\n"
+            f"You need an account that uses this email address. You can create one from that link.\n\n"
+            f"The invitation lasts {invitation.LIFETIME_DAYS} days. If you weren't expecting it, "
+            f"you can ignore this email and nothing will happen.\n\n{site_name}"
+        ),
+        from_email=None,
+        recipient_list=[invitation.email],
+        fail_silently=True,
+    )
+
+
+def notify_manager_change(page, recipient, actor, message):
+    """An in-app note that somebody joined, left, or was removed from a page."""
+    Notification.objects.create(
+        recipient=recipient, actor=actor,
+        notification_type=Notification.NotificationType.PROFILE_APPROVED,
+        message=message, url=page.get_absolute_url() if page.is_published else "",
+    )

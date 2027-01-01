@@ -84,6 +84,26 @@ class BlockedWordsMixin:
         return cleaned
 
 
+class ManagerInviteForm(forms.Form):
+    email = forms.EmailField(
+        label="Their email address",
+        widget=forms.EmailInput(attrs={"class": "form-input", "autocomplete": "off"}),
+    )
+
+    def __init__(self, *args, page=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.page = page
+
+    def clean_email(self):
+        from .manager_invitations import problem_with
+
+        email = self.cleaned_data["email"].lower()
+        problem = problem_with(self.page, email)
+        if problem:
+            raise forms.ValidationError(problem)
+        return email
+
+
 class ProfileAvailabilityForm(BlockedWordsMixin, forms.ModelForm):
     no_blocked_words = ("note",)
 

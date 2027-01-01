@@ -45,6 +45,8 @@
                 class="px-4 py-2 text-sm font-medium border-b-2 transition whitespace-nowrap">Social Links</button>
         <button type="button" @click="tab = 'media'" :aria-pressed="tab === 'media'" :class="tab === 'media' ? 'border-brand-500 text-brand-600' : 'border-transparent text-ink-500 hover:text-ink-700'"
                 class="px-4 py-2 text-sm font-medium border-b-2 transition whitespace-nowrap">Media</button>
+        <button type="button" @click="tab = 'managers'" :aria-pressed="tab === 'managers'" :class="tab === 'managers' ? 'border-brand-500 text-brand-600' : 'border-transparent text-ink-500 hover:text-ink-700'"
+                class="px-4 py-2 text-sm font-medium border-b-2 transition whitespace-nowrap">Managers</button>
     </div>
 
     <!-- Profile form (tabs: basics, skills, about, images) -->
@@ -213,6 +215,16 @@
              hx-trigger="load"
              hx-swap="innerHTML">
             <p class="text-sm text-ink-500">Loading media items...</p>
+        </div>
+    </div>
+
+    <!-- Managers tab (HTMX) -->
+    <div x-show="tab === 'managers'" class="bg-white rounded-lg shadow-sm p-6">
+        <h2 class="font-semibold text-ink-800 mb-4">Managers</h2>
+        <div hx-get="{% url 'manager_list' profile_type='creator' slug=profile.slug %}"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <p class="text-sm text-ink-500">Loading managers...</p>
         </div>
     </div>
 </div>

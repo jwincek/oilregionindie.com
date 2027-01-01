@@ -871,6 +871,70 @@ class ProfileAvailability(models.Model):
 
 
 # ---------------------------------------------------------------------------
+# Invitations to help manage a page
+# ---------------------------------------------------------------------------
+
+
+class ManagerInvitation(models.Model):
+    """
+    An owner's offer to let somebody help manage a page. It is addressed to an
+    email, so sending one never tells the owner whether that person has an
+    account. Accepting deletes it. The rules are in manager_invitations.py.
+    """
+
+    LIFETIME_DAYS = 30
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for an answer"
+        # Kept until it expires, so the owner can't keep asking.
+        DECLINED = "declined", "Declined"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    creator = models.ForeignKey(
+        "creators.CreatorProfile",
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+        related_name="manager_invitations",
+    )
+    venue = models.ForeignKey(
+        "venues.VenueProfile",
+        on_delete=models.CASCADE,
+        null=True, blank=True,
+        related_name="manager_invitations",
+    )
+    email = models.EmailField()
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["creator", "email"],
+                condition=models.Q(creator__isnull=False),
+                name="unique_manager_invitation_per_creator",
+            ),
+            models.UniqueConstraint(
+                fields=["venue", "email"],
+                condition=models.Q(venue__isnull=False),
+                name="unique_manager_invitation_per_venue",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.page}: {self.email} ({self.get_status_display()})"
+
+    @property
+    def page(self):
+        return self.creator or self.venue
+
+
+# ---------------------------------------------------------------------------
 # Changes to approved profiles
 # ---------------------------------------------------------------------------
 
