@@ -261,7 +261,9 @@ def profile_events(request, slug):
     """HTMX partial — upcoming or past events for a creator profile."""
     from apps.events.models import Event
 
-    creator = get_object_or_404(CreatorProfile, slug=slug, publish_status="published")
+    creator = get_object_or_404(CreatorProfile, slug=slug)
+    if not creator.is_published and not creator.can_be_edited_by(request.user):
+        raise Http404
     show = request.GET.get("show", "upcoming")
 
     if show == "past":

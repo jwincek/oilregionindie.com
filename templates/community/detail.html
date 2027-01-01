@@ -107,7 +107,7 @@
     </div>
     {% elif not request.user.is_authenticated %}
     <div class="text-center py-4 text-sm text-ink-500">
-        <a href="{% url 'account_login' %}" class="text-brand-600 hover:underline">Sign in</a> to reply.
+        <a href="{% url 'account_login' %}{{ sign_in_next }}" class="text-brand-600 hover:underline">Sign in</a> to reply.
     </div>
     {% endif %}
 </div>

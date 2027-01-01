@@ -19,6 +19,7 @@ from .notifications import notify_admin_feedback, notify_admin_takedown
 from .profile_types import all_profile_types, get_profile_type
 from .request_ip import client_ip
 from .site_url import site_url
+from .signals import CAME_FROM
 from .throttle import effective_limit, notify_once, too_many_attempts, too_many_recent
 
 
@@ -35,7 +36,10 @@ def welcome(request):
         return redirect("creators:edit")
 
     from .manager_invitations import invitations_for
-    return render(request, "core/welcome.html", {"invitations": invitations_for(request.user)})
+    return render(request, "core/welcome.html", {
+        "invitations": invitations_for(request.user),
+        "came_from": request.session.get(CAME_FROM),
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -274,8 +278,8 @@ def notification_inbox(request):
     """Show all notifications for the current user."""
     from .manager_invitations import invitations_for
 
-    notifications = request.user.notifications.all()[:50]
-    # Mark all as read on view
+    # Load them first, so the page can still show which ones are new.
+    notifications = list(request.user.notifications.all()[:50])
     unread = request.user.notifications.filter(is_read=False)
     unread_count = unread.count()
     unread.update(is_read=True)

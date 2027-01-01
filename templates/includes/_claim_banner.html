@@ -15,7 +15,7 @@
         </button>
     </form>
     {% else %}
-    <a href="{% url 'account_login' %}?next={{ request.path }}"
+    <a href="{% url 'account_login' %}{{ sign_in_next }}"
        class="text-sm text-brand-700 border border-brand-300 px-3 py-1.5 rounded-md hover:bg-brand-100 transition">
         Sign in to claim it
     </a>

@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.utils import timezone
-from django.http import HttpResponseForbidden
+from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -144,7 +144,6 @@ def detail(request, slug):
 
     # Only published profiles are visible to the public
     if not venue.is_published and not venue.can_be_edited_by(request.user):
-        from django.http import Http404
         raise Http404
 
     # Track profile view (don't count owner viewing own profile)
@@ -259,7 +258,9 @@ def profile_events(request, slug):
     """HTMX partial — upcoming or past events for a venue profile."""
     from apps.events.models import Event
 
-    venue = get_object_or_404(VenueProfile, slug=slug, publish_status="published")
+    venue = get_object_or_404(VenueProfile, slug=slug)
+    if not venue.is_published and not venue.can_be_edited_by(request.user):
+        raise Http404
     show = request.GET.get("show", "upcoming")
 
     if show == "past":

@@ -42,8 +42,8 @@
                     </div>
                 </div>
                 {% else %}
-                <a href="{% url 'account_login' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Sign In</a>
-                <a href="{% url 'account_signup' %}" class="bg-brand-300 text-ink-900 px-4 py-2 rounded-md text-sm font-medium hover:bg-brand-400 transition">Join</a>
+                <a href="{% url 'account_login' %}{{ sign_in_next }}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Sign In</a>
+                <a href="{% url 'account_signup' %}{{ sign_in_next }}" class="bg-brand-300 text-ink-900 px-4 py-2 rounded-md text-sm font-medium hover:bg-brand-400 transition">Join</a>
                 {% endif %}
             </div>
 
@@ -73,8 +73,8 @@
                 {% include "includes/_account_links.html" with link_class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1" %}
             </div>
             {% else %}
-            <a href="{% url 'account_login' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Sign In</a>
-            <a href="{% url 'account_signup' %}" class="block text-brand-300 hover:text-brand-200 text-sm font-medium py-1">Join</a>
+            <a href="{% url 'account_login' %}{{ sign_in_next }}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Sign In</a>
+            <a href="{% url 'account_signup' %}{{ sign_in_next }}" class="block text-brand-300 hover:text-brand-200 text-sm font-medium py-1">Join</a>
             {% endif %}
         </div>
     </div>

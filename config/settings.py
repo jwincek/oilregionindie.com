@@ -1,6 +1,7 @@
 import logging
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import environ
@@ -295,6 +296,13 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+if sys.argv[1:2] == ["test"]:
+    # Uploads made by tests go in a folder that is deleted when they finish.
+    # Parallel test processes load this file again, and share it by name.
+    if "TEST_MEDIA_ROOT" not in os.environ:
+        _test_media = tempfile.TemporaryDirectory(prefix="hub-test-media-")
+        os.environ["TEST_MEDIA_ROOT"] = _test_media.name
+    MEDIA_ROOT = Path(os.environ["TEST_MEDIA_ROOT"])
 
 # Default storage backends — overridden below when S3 is configured.
 # In production (not DEBUG), use ManifestStaticFilesStorage so each
