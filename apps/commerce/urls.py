@@ -30,6 +30,7 @@ urlpatterns = [
     # Creator product management
     path("my-products/file/<path:name>", views.product_file, name="product_file"),
     path("my-products/<uuid:pk>/edit/", views.edit_product, name="edit_product"),
+    path("my-products/<uuid:pk>/delete/", views.delete_product, name="delete_product"),
     path("my-products/<uuid:pk>/images/", views.product_images, name="product_images"),
     path("my-products/<uuid:pk>/images/add/", views.add_product_image, name="add_product_image"),
     path("my-products/<uuid:pk>/images/<int:image_pk>/delete/", views.delete_product_image, name="delete_product_image"),
@@ -39,6 +40,7 @@ urlpatterns = [
     path("my-sales/ship/<uuid:item_pk>/", views.mark_shipped, name="mark_shipped"),
     # Product groups
     path("groups/<uuid:pk>/edit/", views.edit_group, name="edit_group"),
+    path("groups/<uuid:pk>/delete/", views.delete_group, name="delete_group"),
     path("groups/<uuid:pk>/items/", views.group_items, name="group_items"),
     path("groups/<uuid:pk>/items/add/", views.add_group_item, name="add_group_item"),
     path("groups/<uuid:pk>/items/<int:item_pk>/remove/", views.remove_group_item, name="remove_group_item"),

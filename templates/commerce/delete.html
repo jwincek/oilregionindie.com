@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ item.title }} — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-6 break-words">Delete {{ item.title }}?</h1>
+
+    {% if problem %}
+    <div class="p-4 rounded-md bg-amber-50 border border-amber-200 mb-6">
+        <p class="text-sm text-amber-800">{{ problem }}</p>
+    </div>
+    <p class="text-sm"><a href="{{ edit_url }}" class="text-brand-700 hover:underline">Back to the product</a></p>
+    {% elif kind == "group" %}
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <p class="text-sm text-ink-700 mb-5">This can't be undone. The products in the group stay in your shop.</p>
+        {% include "includes/_confirm_delete.html" with label="Delete this group" keep="Keep the group" keep_url=edit_url %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <p class="text-sm text-ink-700 mb-5">This can't be undone. The product goes, with its photos, and comes out of any group. Past sales stay in your records.</p>
+        {% include "includes/_confirm_delete.html" with label="Delete this product" keep="Keep the product" keep_url=edit_url %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

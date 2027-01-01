@@ -210,6 +210,33 @@ def notify_event_rescheduled(event, old_start, followers=True, actor=None):
         )
 
 
+def notify_event_deleted(event, actor):
+    """
+    Call before deleting. Tells the person who added the event, and, if it was
+    still to come, everyone who planned to be there. Followers aren't told: most
+    never saw it, and someone clearing out test events shouldn't bother them.
+    """
+    when = date_format(timezone.localtime(event.start_datetime), "D, M j, Y, g:i A")
+    message = f'"{event.title}" ({when}) was deleted by its organizer'
+    people = {event.created_by}
+    if not event.is_over and event.status != event.Status.CANCELLED:
+        message += ", so it may not be happening. Check with them before you go."
+        planning = {r.user for r in event.rsvps.select_related("user")}
+        invited = _event_notify_users(event, followers=False) - planning
+        if event.is_published:
+            invited |= _host(event)
+        # They didn't ask to hear about it, so one person can't flood them.
+        people |= planning | {
+            user for user in invited
+            if _recent_event_notices(recipient=user, actor=actor).count() < DAILY_NOTICES
+        }
+    for user in people - {actor}:
+        Notification.objects.create(
+            recipient=user, actor=actor, message=message[:500],
+            notification_type=Notification.NotificationType.EVENT,
+        )
+
+
 def notify_event_relocated(event, old_location, followers=True, actor=None):
     """
     In-app notification to followers, RSVPs and performers when an event moves

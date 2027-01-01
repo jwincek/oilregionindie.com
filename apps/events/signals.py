@@ -1,8 +1,9 @@
 from django.db.models import Q
-from django.db.models.signals import pre_delete
+from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 
 from apps.core.account_deletion import page_handed_over
+from apps.core.models import Notification
 from apps.core.suspension import suspension_changed
 from apps.creators.models import CreatorProfile
 from apps.venues.models import VenueProfile
@@ -47,3 +48,9 @@ def keep_the_place_of_events(sender, instance, **kwargs):
 def say_bookings_are_gone(sender, instance, **kwargs):
     """Booking requests are deleted with either page, so tell the other side."""
     notify_bookings_lost(instance)
+
+
+@receiver(post_delete, sender=Event)
+def unlink_old_notices(sender, instance, **kwargs):
+    """Old notices would lead nowhere, or to a later event with the same address."""
+    Notification.objects.filter(url=instance.get_absolute_url()).update(url="")

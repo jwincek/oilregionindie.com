@@ -96,6 +96,10 @@
             <p class="text-sm text-ink-500">Loading items...</p>
         </div>
     </div>
+
+    <p class="mt-8 text-sm text-ink-500">
+        Don't need this group any more? <a href="{% url 'commerce:delete_group' pk=group.pk %}" class="text-red-700 underline">Delete it</a>.
+    </p>
     {% endif %}
 </div>
 {% endblock %}

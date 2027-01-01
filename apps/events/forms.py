@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from apps.core.blocks import is_blocked_between
 from apps.core.forms import BlockedWordsMixin
@@ -123,19 +124,27 @@ class EventForm(BlockedWordsMixin, forms.ModelForm):
     def _add_organizer_choice(self):
         """Ask which profile an event is from, if there is more than one answer."""
         from apps.creators.models import CreatorProfile
-        self.main_profile = CreatorProfile.main_for(self.user)
-        profiles = CreatorProfile.run_by(self.user).order_by("display_name")
-        if not profiles.exclude(pk=self.main_profile and self.main_profile.pk).exists():
+        # An event being edited starts from the organizer it has, even one the user doesn't run.
+        editing = not self.instance._state.adding
+        self.main_profile = (
+            self.instance.organizing_creator if editing else CreatorProfile.main_for(self.user))
+        main = self.main_profile and self.main_profile.pk
+        profiles = CreatorProfile.objects.filter(
+            Q(pk__in=CreatorProfile.run_by(self.user).values("pk")) | Q(pk=main)
+        ).order_by("display_name")
+        if not profiles.exclude(pk=main).exists():
             return
         self.fields["organizer"] = forms.ModelChoiceField(
             queryset=profiles,
-            required=False,
+            # Someone else's event: without a page of theirs, they couldn't edit it again.
+            required=editing and self.instance.created_by != self.user,
             initial=self.main_profile,
             empty_label="None of these",
             label="Who is organizing this?",
             help_text="Its followers are told if the event changes, and anyone who runs the page can edit the event.",
             widget=forms.Select(attrs={"class": "form-select"}),
         )
+        self.order_fields(["title", "event_type", "organizer"])
 
     @property
     def organizing_creator(self):

@@ -335,6 +335,16 @@ class Event(index.Indexed, models.Model):
             return True
         return False
 
+    def can_be_deleted_by(self, user):
+        """Whoever added it, and the owner of a page that runs it. Managers can cancel it."""
+        pages = filter(None, [self.organizing_creator, self.organizing_venue])
+        return user == self.created_by or user.pk in [page.user_id for page in pages]
+
+    def can_change_organizer(self, user):
+        """Not everyone who can edit: a manager could take the event from the page's owner."""
+        page = self.organizing_creator
+        return user == self.created_by or bool(page and page.user_id == user.pk)
+
     def can_be_viewed_by(self, user):
         """Before an event is public, its organizers and performers can see it."""
         if self.is_published:

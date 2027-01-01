@@ -47,5 +47,11 @@
             <p class="text-sm text-ink-500">Loading lineup...</p>
         </div>
     </div>
+
+    {% if can_delete %}
+    <p class="mt-8 text-sm text-ink-500">
+        Added by mistake? <a href="{% url 'events:delete' event.slug %}" class="text-red-700 underline">Delete this event</a>.
+    </p>
+    {% endif %}
 </div>
 {% endblock %}

@@ -17,7 +17,7 @@ from apps.core.inline_forms import render_inline_form
 from apps.core.models import Notification
 from apps.core.paging import paginate
 from apps.core.rich_text import text_contains
-from apps.core.throttle import effective_limit, notify_once, too_many_recent
+from apps.core.throttle import effective_limit, notify_once, too_many_attempts, too_many_recent
 
 from . import duplication
 from .forms import (
@@ -29,7 +29,7 @@ from .models import (
     EventView,
 )
 from .notifications import (
-    notify_booking_status_changed, notify_event_relocated,
+    notify_booking_status_changed, notify_event_deleted, notify_event_relocated,
     notify_event_rescheduled, notify_event_status_changed, notify_lineup_change,
     notify_removed_by_venue, notify_slot_answered,
 )
@@ -370,11 +370,17 @@ def edit(request, slug):
     old_status = event.status
     old_start = event.start_datetime
     old_location = event.location_display
+    old_venue = event.venue
+    choose_organizer = event.can_change_organizer(request.user)
     publication = Publication(request.user, event)
     if request.method == "POST":
-        form = EventForm(request.POST, request.FILES, instance=event, user=request.user)
+        form = EventForm(request.POST, request.FILES, instance=event, user=request.user,
+                         choose_organizer=choose_organizer)
         if form.is_valid():
             event = form.save(commit=False)
+            if choose_organizer:
+                event.organizing_creator = form.organizing_creator
+            _correct_organizing_venue(event, old_venue, request.user)
             publication.prepare(event)
             event.save()
             form.save_m2m()
@@ -403,9 +409,51 @@ def edit(request, slug):
                 notify_event_relocated(event, event.removed_by_venue.name, **audience)
             return redirect("events:detail", slug=event.slug)
     else:
-        form = EventForm(instance=event)
+        form = EventForm(instance=event, user=request.user, choose_organizer=choose_organizer)
 
-    return render(request, "events/edit.html", {"form": form, "event": event})
+    return render(request, "events/edit.html", {
+        "form": form,
+        "event": event,
+        "can_delete": event.can_be_deleted_by(request.user),
+    })
+
+
+def _correct_organizing_venue(event, old_venue, user):
+    """
+    Someone who picks the wrong one of their venues and then corrects it means
+    the right one to be the organizer too. Moving a show to someone else's
+    venue leaves their own as the organizer.
+    """
+    if event.venue == old_venue or not event.venue or not event.venue.can_be_edited_by(user):
+        return
+    organizer = event.organizing_venue
+    if organizer is None or (organizer == old_venue and organizer.can_be_edited_by(user)):
+        event.organizing_venue = event.venue
+
+
+@login_required
+def delete(request, slug):
+    """Delete an event for good, after a page that says what goes with it."""
+    event = get_object_or_404(Event, slug=slug)
+    if not event.can_be_deleted_by(request.user):
+        return HttpResponseForbidden()
+
+    if request.method == "POST":
+        # The limit on new events counts only those that still exist.
+        if too_many_attempts("event-delete", request.user.pk, limit=30, seconds=3600):
+            messages.error(request, "You've deleted a lot of events recently. Please wait a bit.")
+            return redirect("events:edit", slug=event.slug)
+        with transaction.atomic():
+            notify_event_deleted(event, request.user)
+            event.delete()
+        messages.success(request, f'"{event.title}" was deleted.')
+        return redirect("events:my_events")
+
+    return render(request, "events/delete.html", {
+        "event": event,
+        "rsvp_count": event.rsvps.exclude(user=request.user).count(),
+        "still_on": not event.is_over and event.status != Event.Status.CANCELLED,
+    })
 
 
 @login_required

@@ -1405,6 +1405,11 @@ class Command(BaseCommand):
                     "A cancelled, postponed, or moved event stays listed with a badge (Cancelled, Postponed, or New location, "
                     "showing where it moved from). Followers of the organizers, performers on the "
                     "lineup, and anyone who said they're going or interested are notified automatically.</p>"
+                    "<p><b>Can I delete an event, or change who organizes it?</b><br>"
+                    "Yes, if you added it or own the page that organizes it. Both are on the event's edit page. "
+                    "If people may be planning to come, change its status to Cancelled instead of deleting it. "
+                    "If you delete a coming event, we tell the performers and anyone who said they're going or "
+                    "interested. You can choose the organizer if you run more than one page.</p>"
                     "<p><b>What about festivals and multi-venue events?</b><br>"
                     "Events can be grouped into a series — a festival across several venues, or "
                     "a pop-up crawl across a neighborhood — with its own page listing every show. "
@@ -1486,6 +1491,9 @@ class Command(BaseCommand):
                     "<p><b>What if I sell something outside the platform?</b><br>"
                     "Use the \"Sold\" button on your products page to mark a physical item as sold out. "
                     "You can restock later with a specific quantity or set it back to unlimited.</p>"
+                    "<p><b>Can I delete a product?</b><br>"
+                    "Yes, from its edit page, unless a buyer is waiting for it or has bought it as a download. "
+                    "You can always hide it from your shop by unticking \"Active.\"</p>"
                 )),
                 ("heading", "Account & Privacy"),
                 ("paragraph", (
