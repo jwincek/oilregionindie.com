@@ -152,6 +152,7 @@ class SetupSchedulesCommandTest(TestCase):
         self.assertEqual(names, {
             "weekly-email-digest",
             "daily-booking-expiration",
+            "hourly-fan-notices",
             "daily-verification-reminder",
             "daily-geocode-addresses",
             "daily-data-retention",

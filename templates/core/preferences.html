@@ -23,7 +23,7 @@
         </div>
 
         <div>
-            <h2 class="font-semibold text-ink-800 mb-3">Email Notifications</h2>
+            <h2 class="font-semibold text-ink-800 mb-3">Emails and Notifications</h2>
             <label class="flex items-start gap-3">
                 <input type="checkbox" name="email_digest" value="1"
                        {% if profile.email_digest %}checked{% endif %}
@@ -32,6 +32,28 @@
                     <p class="text-sm font-medium text-ink-700">Weekly digest</p>
                     <p class="text-xs text-ink-500 mt-0.5">
                         Receive a weekly summary of new events, posts, and updates from creators and venues you follow.
+                    </p>
+                </div>
+            </label>
+            <label class="flex items-start gap-3 mt-4">
+                <input type="checkbox" name="event_reminders" value="1"
+                       {% if profile.event_reminders %}checked{% endif %}
+                       class="mt-1 rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+                <div>
+                    <p class="text-sm font-medium text-ink-700">Event reminders</p>
+                    <p class="text-xs text-ink-500 mt-0.5">
+                        Receive an email and a notification the day before an event you marked Going or Interested. At most one a day.
+                    </p>
+                </div>
+            </label>
+            <label class="flex items-start gap-3 mt-4">
+                <input type="checkbox" name="new_event_notices" value="1"
+                       {% if profile.new_event_notices %}checked{% endif %}
+                       class="mt-1 rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+                <div>
+                    <p class="text-sm font-medium text-ink-700">New events</p>
+                    <p class="text-xs text-ink-500 mt-0.5">
+                        Receive a notification here on the site when a creator or venue you follow has a new event. At most three a day.
                     </p>
                 </div>
             </label>

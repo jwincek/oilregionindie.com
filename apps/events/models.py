@@ -215,6 +215,8 @@ class Event(index.Indexed, models.Model):
         editable=False,
         related_name="+",
     )
+    # When followers were told about this event. See fan_notices.py.
+    followers_told_at = models.DateTimeField(null=True, editable=False)
 
     # Virtual event support
     is_virtual = models.BooleanField(default=False)
@@ -451,6 +453,8 @@ class EventSlot(models.Model):
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.PENDING
     )
+    # When this performer's followers were told. See fan_notices.py.
+    followers_told_at = models.DateTimeField(null=True, editable=False)
 
     class Meta:
         ordering = ["sort_order", "start_time"]

@@ -125,7 +125,7 @@ class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
 
     class Meta:
         model = UserProfile
-        fields = ["display_name", "email_digest", "shows_mature"]
+        fields = ["display_name", "email_digest", "event_reminders", "new_event_notices", "shows_mature"]
 
     def clean_display_name(self):
         name = " ".join(remove_invisible(self.cleaned_data["display_name"]).split())
