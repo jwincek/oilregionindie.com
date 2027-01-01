@@ -42,7 +42,7 @@ Local tests use whatever `DATABASE_URL` says, often SQLite. CI runs on PostgreSQ
 | `apps/creators`, `apps/venues` | Profiles and directories |
 | `apps/events` | Events, lineups, RSVPs, booking requests |
 | `apps/commerce` | Products, orders, Stripe Connect (behind `FEATURE_COMMERCE`) |
-| `apps/community` | Posts, replies, tags (behind `FEATURE_COMMUNITY`) |
+| `apps/community` | Posts, replies, tags, opportunities (behind `FEATURE_COMMUNITY`) |
 | `apps/pages` | Wagtail pages and the `SiteBranding` settings |
 | `apps/hub` | Whatever combines several apps: search, map, RSS feeds, sitemap, admin dashboard, email digest. No models |
 | `themes/` | Theme metadata, CSS variables, template overrides |
@@ -88,6 +88,7 @@ For anyone asked to examine this project rather than change it:
 
 - **Suspended people's content must stay hidden.** List posts with `CommunityPost.visible()`, endorsements with `Endorsement.visible()`, and only published profiles and events. A new kind of member content needs the same, plus a report button. Suspend through `set_suspended()` in `apps/core/suspension.py`: setting `is_suspended` alone hides only posts and endorsements.
 - **Publishing an event goes through `Publication`** in `apps/events/publishing.py`. A view that sets `is_published` itself skips the review of new accounts' first events and the notice to the venue.
+- **Saving an opportunity goes through `submit()`** in `apps/community/opportunities.py`, which holds a new account's first one for review. List them with `Opportunity.open()`.
 - **Changes to approved profiles alert the admins.** Wrap a view that saves a profile's name, images, or public links in `watch_profile()` from `apps/core/profile_changes.py`.
 - **Seeded pages live in two places.** Editing page content in `apps/creators/management/commands/seed_data.py` affects only fresh databases. Existing pages must be synced separately: see `.claude/skills/sync-seeded-pages/SKILL.md`.
 - **Account deletion must erase history.** `django-simple-history` rows survive `user.delete()`; `purge_user_history` in `apps/core/tasks.py` removes them. It matches users by field name (`user_fields`), so if a model with history points to a user through a new field name, add that name there. History that points to one of their deleted profiles goes too.

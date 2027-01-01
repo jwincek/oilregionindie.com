@@ -145,7 +145,8 @@ To run several hubs on one server, see [Running More Than One Hub](DEPLOYMENT.md
 - Bulk media upload for portfolios
 
 ### Community
-- Discussion posts with four types (discussion, announcement, opportunity, review)
+- Discussion posts (discussion, announcement, review)
+- Opportunities board for calls, gigs, jobs, grants, residencies, and training, sorted by deadline
 - Threaded replies, tags, and likes
 - Follow creators and venues with notification delivery
 - Weekly email digests of activity from followed profiles

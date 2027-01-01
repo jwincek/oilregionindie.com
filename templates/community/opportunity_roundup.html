@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Opportunities Roundup — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <p class="mb-6"><a href="{% url 'opportunities:index' %}" class="text-sm text-brand-600 hover:underline">&larr; Opportunities</a></p>
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-2">This week's roundup</h1>
+    {% if closing %}
+    <p class="text-sm text-ink-600 mb-6">The opportunities closing soonest, ready to post wherever your community already looks. Check a group's rules first.</p>
+    <div class="bg-white rounded-lg shadow-sm p-6">{% include "community/_copy_text.html" with copy_text=post_text copy_label="Change anything you like after pasting it:" %}</div>
+    {% else %}
+    <p class="text-sm text-ink-600">Nothing is open right now, so there's nothing to round up.</p>
+    {% endif %}
+</div>
+{% endblock %}

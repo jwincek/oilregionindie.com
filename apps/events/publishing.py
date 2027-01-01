@@ -6,14 +6,8 @@ admin. Every view that lets a user publish must go through Publication, which
 also tells the venue when somebody else lists an event there.
 """
 
-from datetime import timedelta
-
-from django.db.models import Q
-from django.utils import timezone
-
+from apps.core.newcomers import is_unvouched
 from apps.core.throttle import too_many_attempts
-from apps.creators.models import CreatorProfile
-from apps.venues.models import VenueProfile
 
 from .models import Event
 from .notifications import (
@@ -21,25 +15,14 @@ from .notifications import (
     notify_venue_listed,
 )
 
-# After this long, an account's events no longer wait.
-NEW_ACCOUNT_DAYS = 7
-
 
 def needs_review(user):
     """
     True for a new account that an admin hasn't vouched for yet, either by
     approving an event or by publishing a profile the user runs.
     """
-    if user.is_staff or user.date_joined < timezone.now() - timedelta(days=NEW_ACCOUNT_DAYS):
-        return False
-    if Event.objects.filter(created_by=user, is_published=True).exists():
-        return False
-    return not any(
-        model.objects.filter(
-            Q(user=user) | Q(managers=user), publish_status="published",
-        ).exists()
-        for model in (CreatorProfile, VenueProfile)
-    )
+    return is_unvouched(user) and not Event.objects.filter(
+        created_by=user, is_published=True).exists()
 
 
 class Publication:

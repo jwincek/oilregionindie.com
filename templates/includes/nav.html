@@ -15,10 +15,11 @@
             </div>
 
             <!-- Desktop nav -->
-            <div class="hidden md:flex items-center space-x-6">
+            <div class="hidden lg:flex items-center space-x-6">
                 <a href="{% url 'creators:directory' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Creators</a>
                 <a href="{% url 'venues:directory' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Venues</a>
                 <a href="{% url 'events:listing' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Events</a>
+                {% if FEATURE_COMMUNITY %}<a href="{% url 'opportunities:index' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Opportunities</a>{% endif %}
                 {% if FEATURE_COMMUNITY %}<a href="{% url 'community:index' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Community</a>{% endif %}
                 <a href="{% url 'map' %}" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">Map</a>
                 <a href="{% url 'search' %}" aria-label="Search" class="text-ink-100 hover:text-brand-300 text-sm font-medium transition">
@@ -47,7 +48,7 @@
             </div>
 
             <!-- Mobile menu button -->
-            <button @click="mobileOpen = !mobileOpen" aria-label="Menu" :aria-expanded="mobileOpen" class="md:hidden text-ink-100 hover:text-white">
+            <button @click="mobileOpen = !mobileOpen" aria-label="Menu" :aria-expanded="mobileOpen" class="lg:hidden text-ink-100 hover:text-white">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path x-show="!mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     <path x-show="mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -57,11 +58,12 @@
     </div>
 
     <!-- Mobile menu -->
-    <div x-show="mobileOpen" x-transition class="md:hidden bg-ink-900">
+    <div x-show="mobileOpen" x-transition class="lg:hidden bg-ink-900">
         <div class="px-4 py-3 space-y-2">
             <a href="{% url 'creators:directory' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Creators</a>
             <a href="{% url 'venues:directory' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Venues</a>
             <a href="{% url 'events:listing' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Events</a>
+            {% if FEATURE_COMMUNITY %}<a href="{% url 'opportunities:index' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Opportunities</a>{% endif %}
             {% if FEATURE_COMMUNITY %}<a href="{% url 'community:index' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Community</a>{% endif %}
             <a href="{% url 'map' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Map</a>
             <a href="{% url 'search' %}" class="block text-ink-100 hover:text-brand-300 text-sm font-medium py-1">Search</a>

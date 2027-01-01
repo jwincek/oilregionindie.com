@@ -3,6 +3,9 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from wagtail.search import index
 
 from apps.core.models import UserProfile
@@ -94,3 +97,98 @@ class CommunityPost(index.Indexed, models.Model):
     def was_edited(self):
         # Both times are set separately on the first save, a moment apart.
         return self.updated_at - self.created_at > timedelta(seconds=5)
+
+
+class Opportunity(models.Model):
+    """A call, grant, gig, or job. People apply elsewhere, so no applications are kept."""
+
+    class Kind(models.TextChoices):
+        CALL = "call", "Call for art"
+        GIG = "gig", "Gig"
+        JOB = "job", "Job"
+        GRANT = "grant", "Grant"
+        RESIDENCY = "residency", "Residency"
+        TRAINING = "training", "Training"
+
+    class Pays(models.TextChoices):
+        YES = "yes", "Yes, it pays money"
+        NO = "no", "No"
+
+    class Fee(models.TextChoices):
+        NO = "no", "No, it's free"
+        YES = "yes", "Yes, there's a fee"
+
+    class Status(models.TextChoices):
+        PUBLISHED = "published", "Published"
+        WAITING = "waiting", "Waiting for approval"
+        DECLINED = "declined", "Not approved"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    posted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="opportunities")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    title = models.CharField(max_length=150)
+    organization = models.CharField(max_length=150)
+    area = models.CharField(max_length=100)
+    description = models.TextField(max_length=5000)
+    # Whether it pays and what it costs are always asked, so unpaid work and
+    # pay-to-enter contests can't hide it.
+    pays = models.CharField(max_length=3, choices=Pays.choices)
+    pay = models.CharField(max_length=150, blank=True)
+    has_fee = models.CharField(max_length=3, choices=Fee.choices)
+    fee = models.CharField(max_length=150, blank=True)
+    apply_url = models.URLField(max_length=500, blank=True)
+    apply_email = models.EmailField(blank=True)
+    deadline = models.DateField()
+    closed_early = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.WAITING)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["deadline", "created_at"]
+        verbose_name_plural = "opportunities"
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("opportunities:detail", args=[self.pk])
+
+    @classmethod
+    def visible(cls):
+        """Those with a public page: approved, and not by suspended people."""
+        return cls.objects.filter(status=cls.Status.PUBLISHED).exclude(
+            posted_by__profile__is_suspended=True)
+
+    @classmethod
+    def open(cls):
+        """Visible ones that still take applications, for every list."""
+        return cls.visible().filter(closed_early=False, deadline__gte=timezone.localdate())
+
+    @property
+    def is_closed(self):
+        return self.closed_early or self.deadline < timezone.localdate()
+
+    @property
+    def deadline_text(self):
+        return date_format(self.deadline, "l, F j, Y")
+
+    @property
+    def pay_summary(self):
+        if self.pays == self.Pays.YES:
+            return self.pay or "Yes"
+        return f"Unpaid ({self.pay})" if self.pay else "Unpaid"
+
+    @property
+    def fee_summary(self):
+        return (self.fee or "There's a fee") if self.has_fee == self.Fee.YES else "Free to apply"
+
+    @property
+    def share_summary(self):
+        """One line for shared links."""
+        if self.is_closed:
+            return f"Closed. {self.get_kind_display()} from {self.organization}"
+        return (f"{self.get_kind_display()} from {self.organization}. Pay: {self.pay_summary}. "
+                f"Apply by {self.deadline_text}.")

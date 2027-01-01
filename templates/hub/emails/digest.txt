@@ -23,6 +23,15 @@ COMING UP
   {{ base_url }}{{ event.get_absolute_url }}
 {% endfor %}
 {% endif %}
+{% if new_opportunities %}
+NEW OPPORTUNITIES
+-----------------
+{% for item in new_opportunities %}
+- {{ item.title }} ({{ item.get_kind_display }})
+  {{ item.pay_summary }}. Apply by {{ item.deadline_text }}
+  {{ base_url }}{{ item.get_absolute_url }}
+{% endfor %}
+{% endif %}
 {% if new_posts %}
 COMMUNITY POSTS
 ---------------

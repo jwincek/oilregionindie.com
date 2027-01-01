@@ -12,7 +12,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.community.models import CommunityPost
+from apps.community.models import CommunityPost, Opportunity
 from apps.core.models import UserProfile
 from apps.core.site_url import site_url
 from apps.events.models import Event
@@ -55,13 +55,18 @@ def compile_digest(user_profile, since):
         start_datetime__lte=now + timedelta(days=14),
     ).exclude(pk__in=[event.pk for event in new_events]).select_related("venue").order_by("start_datetime")[:5]
 
-    if not new_events.exists() and not new_posts.exists() and not upcoming_events.exists():
+    # New opportunities, whoever posted them: they're few, and they expire.
+    opportunities = Opportunity.open() if settings.FEATURE_COMMUNITY else Opportunity.objects.none()
+    new_opportunities = opportunities.filter(created_at__gte=since)[:5]
+
+    if not any(found.exists() for found in (new_events, new_posts, upcoming_events, new_opportunities)):
         return None
 
     return {
         "new_events": new_events,
         "new_posts": new_posts,
         "upcoming_events": upcoming_events,
+        "new_opportunities": new_opportunities,
         "followed_creators": followed_creators,
         "followed_venues": followed_venues,
     }

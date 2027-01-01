@@ -920,7 +920,7 @@ class Command(BaseCommand):
                 )),
                 ("heading", "Your Content"),
                 ("paragraph", (
-                    "<p>You keep ownership of what you post: profile information, media, events, community posts, "
+                    "<p>You keep ownership of what you post: profile information, media, events, opportunities, community posts, "
                     "endorsements and messages. By posting, you give us a non-exclusive, royalty-free license to store, "
                     "resize and display it as part of running the hub, such as showing your profile in the directory or "
                     "your event in the calendar and the weekly email.</p>"
@@ -1056,7 +1056,7 @@ class Command(BaseCommand):
                     "<p><b>Account information:</b> your email address, username, and a password (stored only as a "
                     "secure hash).</p>"
                     "<p><b>Profile and content:</b> anything you choose to add, such as your display name, bio, images, "
-                    "media links, events, community posts, endorsements, booking requests and RSVPs. Most of this is "
+                    "media links, events, opportunities, community posts, endorsements, booking requests and RSVPs. Most of this is "
                     "public.</p>"
                     "<p><b>Addresses:</b> a venue's address is public and shown on the map. A creator's address is "
                     "optional and never shown publicly. We use it only to work out distances.</p>"
@@ -1325,7 +1325,7 @@ class Command(BaseCommand):
                 ("paragraph", (
                     "<p><b>How do I search?</b><br>"
                     "Use the search icon in the navigation bar for a global search across "
-                    "creators, venues, events, and community posts. Each directory also has "
+                    "creators, venues, events, opportunities, and community posts. Each directory also has "
                     "its own filters — you can filter by discipline, skill, genre, location, "
                     "availability, and more. Active filters appear as removable pills above the results.</p>"
                     "<p><b>Is there a map?</b><br>"
@@ -1409,9 +1409,17 @@ class Command(BaseCommand):
                 ("heading", "Community"),
                 ("paragraph", (
                     "<p><b>What are community posts for?</b><br>"
-                    "Share announcements, opportunities, discussions, and reviews with the community. "
+                    "Share announcements, discussions, and reviews with the community. "
                     "Not for spam or self-promotion — your profile is the place to showcase your work. "
                     "Please follow our <a href=\"/code-of-conduct/\">Code of Conduct</a>.</p>"
+                    "<p><b>Where do I find calls for art, gigs, and grants?</b><br>"
+                    "On the <a href=\"/opportunities/\">Opportunities</a> page. Each one says what it pays, what it "
+                    "costs, and the last day to apply, then leaves the list after that day. You don't need an account "
+                    "to read them. You apply to the people offering it, not through the hub.</p>"
+                    "<p><b>How do I post an opportunity?</b><br>"
+                    "Sign in and choose \"Post one\" on the Opportunities page. If your account is new, an admin may "
+                    "check your first one before it's public. When the spot is filled, open it and choose "
+                    "\"Mark as closed.\"</p>"
                     "<p><b>How do I follow creators or venues?</b><br>"
                     "Visit a creator or venue profile and click the \"Follow\" button. "
                     "You'll receive notifications about their activity and see updates in your weekly digest.</p>"
@@ -1458,7 +1466,7 @@ class Command(BaseCommand):
                     "If it's an unclaimed listing the hub team added, use the \"Shouldn't be here?\" link on it "
                     "to request removal. No account needed; an admin will review and take it down.</p>"
                     "<p><b>How do I report a problem?</b><br>"
-                    "Use the \"Report\" link on any profile, event, community post, or product, or visit our "
+                    "Use the \"Report\" link on any profile, event, opportunity, community post, or product, or visit our "
                     "<a href=\"/feedback/\">feedback page</a> to submit a bug report or feature request.</p>"
                     "<p><b>How do I delete my account?</b><br>"
                     "Go to Preferences, scroll to the bottom, and click \"Delete my account.\" Type DELETE to "

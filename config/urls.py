@@ -81,6 +81,7 @@ if settings.FEATURE_COMMERCE:
     urlpatterns.append(path("shop/", include("apps.commerce.urls", namespace="commerce")))
 if settings.FEATURE_COMMUNITY:
     urlpatterns.append(path("community/", include("apps.community.urls", namespace="community")))
+    urlpatterns.append(path("opportunities/", include("apps.community.opportunity_urls", namespace="opportunities")))
 
 # Wagtail catch-all (must remain last).
 urlpatterns.append(path("", include(wagtail_urls)))

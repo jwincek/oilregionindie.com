@@ -23,6 +23,14 @@ class CommunityPostForm(forms.ModelForm):
             "tags": forms.CheckboxSelectMultiple(),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Opportunities have their own board now. Older posts keep their label.
+        old = CommunityPost.PostType.OPPORTUNITY
+        if self.instance.post_type != old:
+            self.fields["post_type"].choices = [
+                choice for choice in self.fields["post_type"].choices if choice[0] != old]
+
     def clean_title(self):
         title = self.cleaned_data.get("title", "")
         if BlockedWord.check_content(title):

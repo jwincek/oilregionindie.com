@@ -389,6 +389,7 @@ class Notification(models.Model):
         PROFILE_APPROVED = "profile_approved", "Profile Update"
         EVENT = "event", "Event Update"
         SALE = "sale", "New Sale"
+        OPPORTUNITY = "opportunity", "Opportunity Update"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     recipient = models.ForeignKey(
@@ -433,6 +434,7 @@ class Report(models.Model):
         EVENT = "event", "Event"
         REPLY = "reply", "Community Reply"
         PRODUCT = "product", "Product"
+        OPPORTUNITY = "opportunity", "Opportunity"
         REMOVAL = "removal", "Removal request"
 
     class Status(models.TextChoices):

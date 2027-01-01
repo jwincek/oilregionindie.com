@@ -1,0 +1,13 @@
+{% comment %}
+Ready-written text to paste somewhere else. Without scripts, or on a page that
+isn't secure, people can still select it by hand.
+Required context: copy_text, copy_label
+{% endcomment %}
+<div x-data="copyText">
+    <label class="block text-sm text-ink-600">{{ copy_label }}
+        <textarea readonly x-ref="text" rows="12" @focus="$el.select()" class="form-textarea mt-1 w-full text-sm">{{ copy_text }}</textarea>
+    </label>
+    <button type="button" @click="copy()" class="mt-2 text-sm text-ink-600 border border-ink-200 px-3 py-1.5 rounded-md hover:text-brand-600">
+        <span x-text="copied ? 'Copied' : 'Copy text'" aria-live="polite">Copy text</span>
+    </button>
+</div>

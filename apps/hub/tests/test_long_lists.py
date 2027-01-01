@@ -10,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.community.models import CommunityPost
+from apps.community.tests.test_opportunities import make_opportunity
 from apps.core.models import AvailabilityType, ProfileAvailability
 from apps.core.theming import invalidate_active_theme_cache
 from apps.creators.models import Discipline
@@ -41,6 +42,7 @@ class LongListTest(TestCase):
             )
             post = CommunityPost.objects.create(author=user, title=f"Post {i:02}", body="Hello")
             CommunityPost.objects.create(author=user, parent=post, body="Hi")
+            make_opportunity(posted_by=user, title=f"Call {i:02}")
 
     def queries(self, path):
         cache.clear()
@@ -50,7 +52,7 @@ class LongListTest(TestCase):
         return len(captured)
 
     def test_more_items_do_not_need_more_queries(self):
-        paths = ["/creators/", "/venues/", "/events/", "/events/past/", "/community/", "/map/", "/search/?q=Creator"]
+        paths = ["/creators/", "/venues/", "/events/", "/events/past/", "/community/", "/opportunities/", "/map/", "/search/?q=Creator"]
         self.add(2)
         for path in paths:
             self.client.get(path)
@@ -64,7 +66,7 @@ class LongListTest(TestCase):
         self.add(26)
         for path, name in (
             ("/creators/", "Creator"), ("/venues/", "Venue"), ("/events/", "Soon"),
-            ("/events/past/", "Gone"), ("/community/", "Post"),
+            ("/events/past/", "Gone"), ("/community/", "Post"), ("/opportunities/", "Call"),
         ):
             with self.subTest(path):
                 found = []
