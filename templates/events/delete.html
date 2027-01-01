@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ event.title }} — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto">
+    <h1 class="text-2xl font-display font-bold text-ink-800 mb-6 break-words">Delete {{ event.title }}?</h1>
+
+    {% url 'events:edit' event.slug as edit_url %}
+    {% if event.is_published and still_on %}
+    <div class="p-4 rounded-md bg-amber-50 border border-amber-200 mb-6 text-sm text-amber-800">
+        <p><strong>If people may be planning to come, cancel it instead.</strong> The event then stays listed with a "Cancelled" badge, so anyone who looks for it finds out.
+            <a href="{{ edit_url }}" class="underline font-medium">Change its status</a></p>
+    </div>
+    {% endif %}
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <p class="text-sm text-ink-700 mb-3">This can't be undone.</p>
+        <ul class="list-disc pl-5 space-y-2 text-sm text-ink-700 mb-5">
+            <li>The event goes, with its poster, its lineup, and the list of who is going.</li>
+            {% if still_on %}
+            <li>We tell {% if rsvp_count %}the {{ rsvp_count }} {{ rsvp_count|pluralize:"person,people" }} who said they're going or interested, and {% endif %}any performers from the hub.</li>
+            {% endif %}
+        </ul>
+        {% include "includes/_confirm_delete.html" with label="Delete this event" keep="Keep the event" keep_url=edit_url %}
+    </div>
+</div>
+{% endblock %}

@@ -21,7 +21,10 @@ from apps.creators.models import CreatorProfile
 
 from . import stripe_service
 from .forms import ProductForm, ProductGroupForm, ProductImageForm
-from .models import Order, OrderItem, Product, ProductGroup, ProductGroupItem, ProductImage
+from .models import (
+    Order, OrderItem, Product, ProductGroup, ProductGroupItem, ProductImage,
+    product_deletion_problem,
+)
 from .notifications import (
     confirm_physical_items, notify_admins_of_dispute, notify_sellers, tell_sellers,
 )
@@ -495,6 +498,26 @@ def edit_product(request, pk):
 
 
 @login_required
+def delete_product(request, pk):
+    """Delete a product, unless a buyer still needs it."""
+    product = _get_owned_product(request, pk)
+    return _confirm_and_delete(request, product, "product", product_deletion_problem(product))
+
+
+def _confirm_and_delete(request, item, kind, problem=None):
+    if request.method == "POST" and not problem:
+        item.delete()
+        messages.success(request, f'"{item.title}" was deleted.')
+        return _to_products(item.creator)
+    return render(request, "commerce/delete.html", {
+        "item": item,
+        "kind": kind,
+        "problem": problem,
+        "edit_url": reverse(f"commerce:edit_{kind}", args=[item.pk]),
+    })
+
+
+@login_required
 @require_GET
 def product_file(request, name):
     """Let a seller, or staff, open the file attached to a product."""
@@ -751,6 +774,11 @@ def edit_group(request, pk):
         "profile": profile,
         "group": group,
     })
+
+
+@login_required
+def delete_group(request, pk):
+    return _confirm_and_delete(request, _get_owned_group(request, pk), "group")
 
 
 @login_required

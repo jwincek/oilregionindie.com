@@ -15,5 +15,8 @@
     <div class="flex gap-4 text-sm">
         <a href="{% url 'events:edit' event.slug %}" aria-label="Edit {{ event.title }}" class="text-brand-600 font-medium hover:underline">Edit</a>
         <a href="{% url 'events:duplicate' event.slug %}" aria-label="Duplicate {{ event.title }}" class="text-brand-600 font-medium hover:underline">Duplicate</a>
+        {% if event.created_by_id == user.pk %}
+        <a href="{% url 'events:delete' event.slug %}" aria-label="Delete {{ event.title }}" class="text-red-700 font-medium hover:underline">Delete</a>
+        {% endif %}
     </div>
 </li>

@@ -1,8 +1,10 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 from wagtail.fields import RichTextField
 
@@ -374,3 +376,24 @@ def unshipped_page_sales_problem(page):
             "This page has paid orders that haven't shipped. Ship them, or ask "
             "us to refund the buyers, then delete the page."
         )
+
+
+# Stripe keeps a checkout page open for a day.
+CHECKOUT_LASTS = timedelta(days=1)
+
+
+def product_deletion_problem(product):
+    """Why a product has to stay for now: a buyer has paid for it, or may be about to."""
+    hide = 'To take it out of your shop, edit it and untick "Active".'
+    if _unshipped_sales(product=product).exists():
+        return (
+            "This product has paid orders that haven't shipped. Ship them, or ask "
+            f"us to refund the buyers, then delete it. {hide}"
+        )
+    if product.is_digital and product.order_items.filter(is_fulfilled=True).exists():
+        return f"People who bought this download can still get it, so it can't be deleted. {hide}"
+    if product.order_items.filter(
+        order__status=Order.Status.PENDING,
+        order__created_at__gte=timezone.now() - CHECKOUT_LASTS,
+    ).exists():
+        return f"Someone may be paying for this right now, so it can't be deleted until tomorrow. {hide}"

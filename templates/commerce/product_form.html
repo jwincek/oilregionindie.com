@@ -181,6 +181,10 @@
             <p class="text-sm text-ink-500">Loading images...</p>
         </div>
     </div>
+
+    <p class="mt-8 text-sm text-ink-500">
+        Don't need this product any more? <a href="{% url 'commerce:delete_product' pk=product.pk %}" class="text-red-700 underline">Delete it</a>.
+    </p>
     {% endif %}
 </div>
 {% endblock %}
