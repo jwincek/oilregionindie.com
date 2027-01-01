@@ -28,7 +28,8 @@ def make_event(
         created_by = make_user()
     if start_datetime is None:
         # Default to 7 days in the future so listing view picks it up
-        start_datetime = timezone.now() + timedelta(days=7)
+        # On a whole minute, as the form saves it: stray digits once matched "21+" in a page
+        start_datetime = (timezone.now() + timedelta(days=7)).replace(second=0, microsecond=0)
     defaults = {
         "title": title,
         "is_published": is_published,
