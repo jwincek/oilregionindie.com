@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from .fan_notices import send_reminders, tell_followers
 from .models import BookingRequest
 
 
@@ -17,3 +18,9 @@ def expire_old_bookings(days=30):
         created_at__lt=cutoff,
     ).update(status=BookingRequest.Status.EXPIRED)
     return f"Expired {count} booking(s)"
+
+
+def send_fan_notices():
+    """Tell followers about new events, and remind people of tomorrow's. Runs every hour."""
+    told, reminded = tell_followers(), send_reminders()
+    return f"Told {told} about new events, reminded {reminded}"

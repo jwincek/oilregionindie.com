@@ -41,6 +41,21 @@ class Command(BaseCommand):
             f"  [{status}] Daily booking expiration schedule"
         ))
 
+        # Hourly fan notices — new events from followed pages, and reminders
+        # the day before an event. Both decide for themselves who is due one.
+        schedule, created = Schedule.objects.update_or_create(
+            name="hourly-fan-notices",
+            defaults={
+                "func": "apps.events.tasks.send_fan_notices",
+                "schedule_type": Schedule.HOURLY,
+                "repeats": -1,
+            },
+        )
+        status = "Created" if created else "Updated"
+        self.stdout.write(self.style.SUCCESS(
+            f"  [{status}] Hourly fan notices schedule"
+        ))
+
         # Daily email verification reminder
         schedule, created = Schedule.objects.update_or_create(
             name="daily-verification-reminder",

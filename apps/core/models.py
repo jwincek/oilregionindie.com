@@ -360,6 +360,14 @@ class UserProfile(models.Model):
         default=True,
         help_text="Receive email updates about followed creators and events",
     )
+    event_reminders = models.BooleanField(
+        default=True,
+        help_text="Get an email and a notification the day before an event they answered",
+    )
+    new_event_notices = models.BooleanField(
+        default=True,
+        help_text="Get a notification when a page they follow has a new event",
+    )
     shows_mature = models.BooleanField(
         "shows mature work", default=False,
         help_text="They said they're 18 or older and chose to see work marked Mature",
@@ -413,6 +421,8 @@ class Notification(models.Model):
         BOOKING = "booking", "Booking Update"
         PROFILE_APPROVED = "profile_approved", "Profile Update"
         EVENT = "event", "Event Update"
+        NEW_EVENT = "new_event", "New Event"
+        REMINDER = "reminder", "Reminder"
         SALE = "sale", "New Sale"
         OPPORTUNITY = "opportunity", "Opportunity Update"
 
