@@ -27,12 +27,18 @@ def site_settings(request):
         from django.db.models import Q
         from apps.events.models import BookingRequest
         booking_filters = Q()
+        managed_creators = list(request.user.managed_creator_profiles.order_by("display_name"))
+        ctx["managed_creators"] = managed_creators
+        creator_ids = [creator.pk for creator in managed_creators]
         if hasattr(request.user, "creator_profile"):
-            booking_filters |= Q(creator=request.user.creator_profile)
+            creator_ids.append(request.user.creator_profile.pk)
+        if creator_ids:
+            booking_filters |= Q(creator_id__in=creator_ids)
         venue_ids = list(request.user.venue_profiles.values_list("pk", flat=True))
         managed_ids = list(request.user.managed_venue_profiles.values_list("pk", flat=True))
         for vid in set(venue_ids + managed_ids):
             booking_filters |= Q(venue_id=vid)
+        ctx["runs_a_page"] = bool(booking_filters)
         if booking_filters:
             ctx["pending_booking_count"] = BookingRequest.objects.filter(
                 booking_filters, status="pending"

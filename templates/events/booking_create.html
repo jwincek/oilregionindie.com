@@ -57,6 +57,18 @@
         {% csrf_token %}
         {% include "includes/_form_errors.html" %}
 
+        {% if user_creators|length > 1 %}
+        <div>
+            <label for="from_creator" class="block text-sm font-medium text-ink-700 mb-1">Sending from</label>
+            <select name="from_creator" id="from_creator"
+                    class="w-full rounded-md border-ink-400 shadow-sm focus:border-brand-600 focus:ring-brand-600 text-sm">
+                {% for c in user_creators %}
+                <option value="{{ c.slug }}" {% if c.slug == creator.slug %}selected{% endif %}>{{ c.display_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
         {% if user_venues|length > 1 %}
         <div>
             <label for="from_venue" class="block text-sm font-medium text-ink-700 mb-1">Sending from</label>

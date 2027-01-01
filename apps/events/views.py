@@ -595,27 +595,33 @@ def remove_from_venue(request, slug):
 # ---------------------------------------------------------------------------
 
 
-def _get_user_profiles(user):
-    """Return the user's creator profile and venue profiles (if any)."""
-    creator = getattr(user, "creator_profile", None)
-    venues = list(user.venue_profiles.all()) if hasattr(user, "venue_profiles") else []
-    # Include venues where user is a manager
-    managed_venues = list(user.managed_venue_profiles.all()) if hasattr(user, "managed_venue_profiles") else []
-    all_venues = list({v.pk: v for v in venues + managed_venues}.values())
-    return creator, all_venues
+def _may_send_from(pages):
+    """Leave out pages that the hub has hidden."""
+    return [page for page in pages if not page.is_suppressed]
+
+
+def _sending_page(request, pages, field):
+    """The page chosen in the form or the link, or else the first one."""
+    # The form first: its own address can still hold the link's choice.
+    slug = request.POST.get(field) or request.GET.get(field)
+    return next((page for page in pages if page.slug == slug), pages[0])
 
 
 @login_required
 def booking_inbox(request):
-    """Show all booking requests for the current user's profiles."""
-    creator, venues = _get_user_profiles(request.user)
+    """Show all booking requests for the pages the user owns or manages."""
+    from apps.creators.models import CreatorProfile
+    from apps.venues.models import VenueProfile
+
+    creators = list(CreatorProfile.run_by(request.user))
+    venues = list(VenueProfile.run_by(request.user))
 
     # Build query for all requests involving the user's profiles
     filters = Q()
-    if creator:
-        filters |= Q(creator=creator)
-    for venue in venues:
-        filters |= Q(venue=venue)
+    if creators:
+        filters |= Q(creator__in=creators)
+    if venues:
+        filters |= Q(venue__in=venues)
 
     if not filters:
         requests_list = BookingRequest.objects.none()
@@ -755,13 +761,19 @@ def booking_create(request, direction, profile_slug):
             VenueProfile, slug=profile_slug, publish_status="published",
             user__isnull=False,
         )
-        creator = getattr(request.user, "creator_profile", None)
-        if not creator:
+        # The user's own profile first. Someone has to be there for the answer.
+        user_creators = sorted(
+            CreatorProfile.run_by(request.user).filter(user__isnull=False).select_related("user"),
+            key=lambda c: (c.user_id != request.user.pk, c.display_name),
+        )
+        if not user_creators:
             messages.error(request, "You need a creator profile to send booking requests.")
             return redirect("creators:setup")
-        if creator.is_suppressed:
+        user_creators = _may_send_from(user_creators)
+        if not user_creators:
             messages.error(request, HIDDEN_PROFILE_MESSAGE)
             return redirect("events:booking_inbox")
+        creator = _sending_page(request, user_creators, "from_creator")
         target_name = venue.name
         booking_direction = BookingRequest.Direction.CREATOR_TO_VENUE
     elif direction == "to-creator":
@@ -778,16 +790,11 @@ def booking_create(request, direction, profile_slug):
         if not user_venues:
             messages.error(request, "You need a venue profile to send booking invitations.")
             return redirect("venues:setup")
-        user_venues = [v for v in user_venues if not v.is_suppressed]
+        user_venues = _may_send_from(user_venues)
         if not user_venues:
             messages.error(request, HIDDEN_PROFILE_MESSAGE)
             return redirect("events:booking_inbox")
-        # If user selected a venue via GET param, use that
-        venue_slug = request.GET.get("from_venue") or request.POST.get("from_venue")
-        if venue_slug:
-            venue = next((v for v in user_venues if v.slug == venue_slug), user_venues[0])
-        else:
-            venue = user_venues[0]
+        venue = _sending_page(request, user_venues, "from_venue")
         target_name = creator.display_name
         booking_direction = BookingRequest.Direction.VENUE_TO_CREATOR
     else:
@@ -801,12 +808,13 @@ def booking_create(request, direction, profile_slug):
     if request.method == "POST":
         form = BookingRequestForm(request.POST)
         if form.is_valid():
-            target_owner = (
-                venue.user
+            sender, target_owner = (
+                (creator.user, venue.user)
                 if booking_direction == BookingRequest.Direction.CREATOR_TO_VENUE
-                else creator.user
+                else (venue.user, creator.user)
             )
-            if is_blocked_between(request.user, target_owner):
+            # A manager can't get around a block on the page's owner.
+            if any(is_blocked_between(person, target_owner) for person in (request.user, sender)):
                 messages.error(request, "You can't send a booking request to this account.")
                 return redirect("events:booking_inbox")
             if too_many_recent(BookingRequest, timedelta(hours=1),
@@ -833,6 +841,7 @@ def booking_create(request, direction, profile_slug):
         "creator": creator,
         "venue": venue,
         "user_venues": user_venues if direction == "to-creator" else [],
+        "user_creators": user_creators if direction == "to-venue" else [],
     })
 
 
@@ -862,13 +871,15 @@ def create_from_booking(request, pk):
         if form.is_valid():
             event = form.save(commit=False)
             event.created_by = request.user
-            if hasattr(request.user, "creator_profile"):
-                event.organizing_creator = request.user.creator_profile
-            if event.venue and event.venue.can_be_edited_by(request.user):
-                event.organizing_venue = event.venue
             # As in any lineup, only the performer can say they're playing: the
             # title, date and place are new since they agreed to the booking.
             confirmed = booking.creator.can_be_edited_by(request.user)
+            if confirmed:
+                event.organizing_creator = booking.creator
+            elif hasattr(request.user, "creator_profile"):
+                event.organizing_creator = request.user.creator_profile
+            if event.venue and event.venue.can_be_edited_by(request.user):
+                event.organizing_venue = event.venue
             publication = Publication(request.user)
             publication.prepare(event)
             with transaction.atomic():

@@ -197,8 +197,10 @@ def detail(request, slug):
         slug=slug,
     )
 
+    can_edit = creator.can_be_edited_by(request.user)
+
     # Only published profiles are visible to the public
-    if not creator.is_published and not creator.can_be_edited_by(request.user):
+    if not creator.is_published and not can_edit:
         from django.http import Http404
         raise Http404
 
@@ -214,8 +216,8 @@ def detail(request, slug):
         and request.user.profile.has_blocked(creator.user)
     )
 
-    # Track profile view (don't count owner viewing own profile)
-    if creator.is_published and (not request.user.is_authenticated or request.user != creator.user):
+    # Track profile view (don't count the people who run the profile)
+    if creator.is_published and not can_edit:
         from apps.core.models import ProfileView
         ProfileView.record_view(creator=creator)
 
@@ -243,6 +245,7 @@ def detail(request, slug):
     return render(request, "creators/detail.html", {
         "creator": creator,
         "is_preview": not creator.is_published,
+        "can_edit": can_edit,
         "shop_products": [p for p in creator.products.all() if p.is_active],
         "shop_groups": creator.product_groups.filter(is_active=True),
         "is_following": is_following,
@@ -282,13 +285,23 @@ def profile_events(request, slug):
     })
 
 
+def _editable_profile(request, slug):
+    """
+    The profile an editing page is for: the user's own, or with a slug, any that
+    they own or manage. The shop is not included: commerce looks up the owner.
+    """
+    if slug is None:
+        return get_object_or_404(CreatorProfile, user=request.user)
+    return get_object_or_404(CreatorProfile.run_by(request.user), slug=slug)
+
+
 @login_required
-def stats(request):
+def stats(request, slug=None):
     """Profile analytics for the current creator."""
     from datetime import timedelta
     from apps.core.models import ProfileView
 
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
 
     today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
@@ -355,9 +368,9 @@ def setup(request):
 
 
 @login_required
-def edit(request):
+def edit(request, slug=None):
     """Edit existing creator profile."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
 
     if request.method == "POST":
         form = CreatorProfileForm(request.POST, request.FILES, instance=profile)
@@ -391,9 +404,9 @@ def edit(request):
 
 @login_required
 @require_POST
-def submit_for_review(request):
+def submit_for_review(request, slug=None):
     """Submit creator profile for admin review."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
 
     if profile.publish_status == "published":
         messages.info(request, "Your profile is already published.")
@@ -409,13 +422,13 @@ def submit_for_review(request):
         notify_admin_profile_submitted(profile)
         messages.success(request, "Your profile has been submitted for review.")
 
-    return redirect("creators:edit")
+    return redirect("creators:edit", slug=profile.slug)
 
 
 @login_required
-def media_items(request):
+def media_items(request, slug=None):
     """List media items for the current user's profile (HTMX partial)."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     return render(request, "creators/_media_items.html", {
         "profile": profile,
         "items": profile.media_items.all(),
@@ -423,9 +436,9 @@ def media_items(request):
 
 
 @login_required
-def add_media(request):
+def add_media(request, slug=None):
     """Add a media item to the creator's profile."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
 
     if request.method == "POST":
         form = MediaItemForm(request.POST, request.FILES)
@@ -438,20 +451,20 @@ def add_media(request):
                     "profile": profile,
                     "items": profile.media_items.all(),
                 })
-            return redirect("creators:edit")
+            return redirect("creators:edit", slug=profile.slug)
     else:
         form = MediaItemForm()
 
     if request.htmx:
-        return render_inline_form(request, "creators/_media_form.html", {"form": form})
-    return render(request, "creators/add_media.html", {"form": form})
+        return render_inline_form(request, "creators/_media_form.html", {"form": form, "profile": profile})
+    return render(request, "creators/add_media.html", {"form": form, "profile": profile})
 
 
 @login_required
 @require_GET
-def preview_embed(request):
+def preview_embed(request, slug=None):
     """Show the player a media link will get, before it is saved (HTMX)."""
-    get_object_or_404(CreatorProfile, user=request.user)
+    _editable_profile(request, slug)
     url = request.GET.get("embed_url", "").strip()
     try:
         URLValidator(schemes=["http", "https"])(url)
@@ -467,9 +480,9 @@ def preview_embed(request):
 
 @login_required
 @require_POST
-def bulk_upload_media(request):
+def bulk_upload_media(request, slug=None):
     """Upload multiple image files at once as media items."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     files = request.FILES.getlist("files")
 
     if not files:
@@ -519,13 +532,13 @@ def bulk_upload_media(request):
         messages.error(request, f"Too large (over {MAX_MEGAPIXELS} megapixels): {', '.join(too_large)}")
     if created:
         messages.success(request, f"Uploaded {created} file(s).")
-    return redirect("creators:edit")
+    return redirect("creators:edit", slug=profile.slug)
 
 
 @login_required
-def edit_media(request, pk):
+def edit_media(request, pk, slug=None):
     """Edit a media item via HTMX."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     item = get_object_or_404(MediaItem, pk=pk, creator=profile)
 
     if request.method == "POST":
@@ -541,15 +554,16 @@ def edit_media(request, pk):
 
     return render_inline_form(request, "creators/_media_form.html", {
         "form": form,
+        "profile": profile,
         "item": item,
     })
 
 
 @login_required
 @require_POST
-def delete_media(request, pk):
+def delete_media(request, pk, slug=None):
     """Delete a media item via HTMX."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     item = get_object_or_404(MediaItem, pk=pk, creator=profile)
     item.delete()
     return render(request, "creators/_media_items.html", {
@@ -564,9 +578,9 @@ def delete_media(request, pk):
 
 
 @login_required
-def social_links(request):
+def social_links(request, slug=None):
     """List social links for the current user's profile (HTMX partial)."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     return render(request, "creators/_social_links.html", {
         "profile": profile,
         "links": profile.social_links.all(),
@@ -574,9 +588,9 @@ def social_links(request):
 
 
 @login_required
-def add_social_link(request):
+def add_social_link(request, slug=None):
     """Add a social link via HTMX."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
 
     if request.method == "POST":
         form = CreatorSocialLinkForm(request.POST)
@@ -595,14 +609,15 @@ def add_social_link(request):
 
     return render_inline_form(request, "creators/_social_link_form.html", {
         "form": form,
+        "profile": profile,
         "action_url": "creators:add_social_link",
     })
 
 
 @login_required
-def edit_social_link(request, pk):
+def edit_social_link(request, pk, slug=None):
     """Edit an existing social link via HTMX."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     link = get_object_or_404(CreatorSocialLink, pk=pk, creator=profile)
 
     if request.method == "POST":
@@ -619,6 +634,7 @@ def edit_social_link(request, pk):
 
     return render_inline_form(request, "creators/_social_link_form.html", {
         "form": form,
+        "profile": profile,
         "action_url": "creators:edit_social_link",
         "link": link,
     })
@@ -626,9 +642,9 @@ def edit_social_link(request, pk):
 
 @login_required
 @require_POST
-def delete_social_link(request, pk):
+def delete_social_link(request, pk, slug=None):
     """Delete a social link via HTMX."""
-    profile = get_object_or_404(CreatorProfile, user=request.user)
+    profile = _editable_profile(request, slug)
     link = get_object_or_404(CreatorSocialLink, pk=pk, creator=profile)
     with watch_profile(profile, request.user):
         link.delete()

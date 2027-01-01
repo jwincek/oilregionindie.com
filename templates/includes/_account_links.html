@@ -5,10 +5,13 @@
 {% else %}
 <a href="{% url 'creators:setup' %}" class="{{ link_class }}">Create Profile</a>
 {% endif %}
+{% for page in managed_creators %}
+<a href="{% url 'creators:edit' slug=page.slug %}" class="{{ link_class }}">Edit {{ page.display_name }}</a>
+{% endfor %}
 <a href="{% url 'notifications' %}" class="{{ link_class }}">
     Notifications{% if unread_notification_count %} <span class="bg-brand-600 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ unread_notification_count }}</span>{% endif %}
 </a>
-{% if user.creator_profile or user.venue_profiles.exists %}
+{% if runs_a_page %}
 <a href="{% url 'events:booking_inbox' %}" class="{{ link_class }}">
     Booking Requests{% if pending_booking_count %} <span class="bg-amber-700 text-white text-xs px-1.5 py-0.5 rounded-full ml-1">{{ pending_booking_count }}</span>{% endif %}
 </a>

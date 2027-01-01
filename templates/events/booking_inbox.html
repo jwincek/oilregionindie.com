@@ -87,9 +87,9 @@
                     <div>
                         <p class="font-medium text-ink-800">
                             {% if booking.is_creator_initiated %}
-                                Request to {{ booking.venue.name }}
+                                Request from {{ booking.creator.display_name }} to {{ booking.venue.name }}
                             {% else %}
-                                Invitation to {{ booking.creator.display_name }}
+                                Invitation from {{ booking.venue.name }} to {{ booking.creator.display_name }}
                             {% endif %}
                         </p>
                         <p class="text-sm text-ink-500 mt-1">

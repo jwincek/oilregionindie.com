@@ -14,13 +14,20 @@
 <div class="mb-4 p-4 rounded-md bg-amber-50 border border-amber-200">
     <p class="text-sm text-amber-800">
         <span class="font-medium">Preview</span> — this is how your profile will appear once published. It is not yet visible to others.
-        <a href="{% url 'creators:edit' %}" class="underline ml-1">Back to editing</a>
+        <a href="{% url 'creators:edit' slug=creator.slug %}" class="underline ml-1">Back to editing</a>
     </p>
 </div>
 {% endif %}
 
 {% if not creator.user %}
 {% include "includes/_claim_banner.html" with profile_type="creator" profile_slug=creator.slug profile_name=creator.display_name %}
+{% endif %}
+
+{% if can_edit and not is_preview %}
+<div class="mb-4 flex flex-wrap justify-end gap-x-4 gap-y-2 text-sm">
+    <a href="{% url 'creators:stats' slug=creator.slug %}" class="text-brand-600 hover:underline">Stats</a>
+    <a href="{% url 'creators:edit' slug=creator.slug %}" class="text-brand-600 hover:underline">Edit profile</a>
+</div>
 {% endif %}
 
 <!-- Header -->

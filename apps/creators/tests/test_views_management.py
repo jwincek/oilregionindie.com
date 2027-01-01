@@ -188,7 +188,7 @@ class CreatorSubmitForReviewViewTest(TestCase):
     def test_draft_transitions_to_pending_and_notifies_admin(self, mock_notify):
         self.client.force_login(self.owner)
         r = self.client.post(self.url())
-        self.assertRedirects(r, reverse("creators:edit"))
+        self.assertRedirects(r, reverse("creators:edit", args=[self.creator.slug]))
         self.creator.refresh_from_db()
         self.assertEqual(self.creator.publish_status, "pending")
         self.assertIsNotNone(self.creator.submitted_at)

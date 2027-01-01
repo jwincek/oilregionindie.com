@@ -11,14 +11,14 @@
                 </a>
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
-                <button hx-get="{% url 'creators:edit_social_link' pk=link.pk %}"
+                <button hx-get="{% url 'creators:edit_social_link' slug=profile.slug pk=link.pk %}"
                         hx-target="#social-link-form-area"
                         hx-swap="innerHTML"
                         aria-label="Edit {{ link.get_platform_display }}"
                         class="text-xs text-ink-500 hover:text-brand-600 px-2 py-1 transition">
                     Edit
                 </button>
-                <button hx-post="{% url 'creators:delete_social_link' pk=link.pk %}"
+                <button hx-post="{% url 'creators:delete_social_link' slug=profile.slug pk=link.pk %}"
                         hx-target="#social-links-container"
                         hx-swap="outerHTML"
                         hx-confirm="Remove this link?"
@@ -34,7 +34,7 @@
     <p class="text-sm text-ink-500 mb-4">No social links yet.</p>
     {% endif %}
 
-    <button hx-get="{% url 'creators:add_social_link' %}"
+    <button hx-get="{% url 'creators:add_social_link' slug=profile.slug %}"
             hx-target="#social-link-form-area"
             hx-swap="innerHTML"
             class="text-sm text-brand-600 hover:text-brand-700 font-medium transition">

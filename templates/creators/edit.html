@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Profile — {{ SITE_NAME }}{% endblock %}
+{% block title %}Edit {{ profile.display_name }} — {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl mx-auto" x-data="{ tab: 'basics' }">
     <div class="flex items-center justify-between mb-2">
-        <h1 class="text-2xl font-display font-bold text-ink-800">Edit Your Profile</h1>
+        <h1 class="text-2xl font-display font-bold text-ink-800">{% if profile.user == request.user %}Edit Your Profile{% else %}Edit {{ profile.display_name }}{% endif %}</h1>
         {% if profile.is_published %}
         <a href="{{ profile.get_absolute_url }}" class="text-sm text-brand-600 hover:underline">View profile</a>
         {% endif %}
@@ -144,7 +144,8 @@
         <!-- Save button (visible on all form tabs) -->
         <div class="flex justify-between items-center pt-4 mt-6 border-t border-ink-100">
             <div>
-                {% if FEATURE_COMMERCE %}
+                {# The payment account and the shop belong to the owner. #}
+                {% if FEATURE_COMMERCE and profile.user == request.user %}
                 {% if profile.can_accept_payments %}
                 <a href="{% url 'commerce:connect_setup' %}" class="text-sm text-green-700 hover:underline">
                     <span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1"></span>Payments Active
@@ -170,7 +171,7 @@
 
     {% if profile.is_draft %}
     <!-- Submit for Review -->
-    <form method="post" action="{% url 'creators:submit_for_review' %}" class="mt-4" x-show="tab === 'basics'">
+    <form method="post" action="{% url 'creators:submit_for_review' slug=profile.slug %}" class="mt-4" x-show="tab === 'basics'">
         {% csrf_token %}
         <div class="bg-white rounded-lg shadow-sm p-6 flex items-center justify-between">
             <div>
@@ -198,7 +199,7 @@
     <!-- Social Links tab (HTMX) -->
     <div x-show="tab === 'social'" class="bg-white rounded-lg shadow-sm p-6">
         <h2 class="font-semibold text-ink-800 mb-4">Social Links</h2>
-        <div hx-get="{% url 'creators:social_links' %}"
+        <div hx-get="{% url 'creators:social_links' slug=profile.slug %}"
              hx-trigger="load"
              hx-swap="innerHTML">
             <p class="text-sm text-ink-500">Loading social links...</p>
@@ -208,7 +209,7 @@
     <!-- Media tab (HTMX) -->
     <div x-show="tab === 'media'" class="bg-white rounded-lg shadow-sm p-6">
         <h2 class="font-semibold text-ink-800 mb-4">Media</h2>
-        <div hx-get="{% url 'creators:media_items' %}"
+        <div hx-get="{% url 'creators:media_items' slug=profile.slug %}"
              hx-trigger="load"
              hx-swap="innerHTML">
             <p class="text-sm text-ink-500">Loading media items...</p>
