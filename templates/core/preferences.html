@@ -25,6 +25,21 @@
             </label>
         </div>
 
+        <div>
+            <h2 class="font-semibold text-ink-800 mb-3">Mature Work</h2>
+            <label class="flex items-start gap-3">
+                <input type="checkbox" name="shows_mature" value="1"
+                       {% if profile.shows_mature %}checked{% endif %}
+                       class="mt-1 rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+                <div>
+                    <p class="text-sm font-medium text-ink-700">I'm 18 or older. Show work marked Mature</p>
+                    <p class="text-xs text-ink-500 mt-0.5">
+                        This is work meant for adults, such as artistic nudity. It stays hidden unless you tick this.
+                    </p>
+                </div>
+            </label>
+        </div>
+
         <div class="flex justify-end pt-4 border-t border-ink-100">
             <button type="submit"
                     class="bg-ink-800 text-white px-6 py-2 rounded-md text-sm font-medium hover:bg-ink-700 transition">

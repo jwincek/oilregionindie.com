@@ -88,6 +88,7 @@ For anyone asked to examine this project rather than change it:
 ## Traps
 
 - **Suspended people's content must stay hidden.** List posts with `CommunityPost.visible()`, endorsements with `Endorsement.visible()`, and only published profiles and events. A new kind of member content needs the same, plus a report button. Suspend through `set_suspended()` in `apps/core/suspension.py`: setting `is_suspended` alone hides only posts and endorsements.
+- **Work marked Mature must stay covered.** Wherever a `MediaItem` is shown, check `is_mature` and leave its file, player, and description out of the HTML unless the viewer's `profile.shows_mature` is on or they can edit the page, as `creators/detail.html` does.
 - **Publishing an event goes through `Publication`** in `apps/events/publishing.py`. A view that sets `is_published` itself skips the review of new accounts' first events and the notice to the venue.
 - **List coming events with `Event.not_over()`**, not by start date, or an exhibit disappears after its opening day. Past events are `~Event.not_over()`.
 - **Saving an opportunity goes through `submit()`** in `apps/community/opportunities.py`, which holds a new account's first one for review. List them with `Opportunity.open()`.

@@ -4,11 +4,14 @@ Required context:
   report_type    — one of Report.ContentType in apps/core/models.py
   report_id      — UUID or identifier of the content
   report_url     — URL of the page being reported (for admin reference)
+Optional:
+  report_name    — what is being reported, when a page has several buttons
+  ask_mature     — True to offer "This should be marked Mature" (creators' work)
 {% endcomment %}
 
 {% if request.user.is_authenticated %}
-<div x-data="{ reportOpen: false }" class="inline">
-    <button type="button" @click="reportOpen = !reportOpen" :aria-expanded="reportOpen"
+<div x-data="{ reportOpen: false, mature: false }" class="inline">
+    <button type="button" @click="reportOpen = !reportOpen" :aria-expanded="reportOpen"{% if report_name %} aria-label="Report {{ report_name }}"{% endif %}
             class="text-xs text-ink-500 hover:text-red-700 transition">
         Report
     </button>
@@ -20,8 +23,15 @@ Required context:
             <input type="hidden" name="content_type" value="{{ report_type }}">
             <input type="hidden" name="content_id" value="{{ report_id }}">
             <input type="hidden" name="content_url" value="{{ report_url }}">
+            {% if ask_mature and not item.is_mature %}
+            <label class="flex items-start gap-2 text-sm text-ink-700 mb-3">
+                <input type="checkbox" name="should_be_mature" value="1" x-model="mature"
+                       class="mt-0.5 rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+                This should be marked Mature
+            </label>
+            {% endif %}
             <label for="report-{{ report_type }}-{{ report_id }}" class="block text-xs font-medium text-ink-600 mb-1">Why are you reporting this?</label>
-            <textarea name="reason" id="report-{{ report_type }}-{{ report_id }}" required rows="3"
+            <textarea name="reason" id="report-{{ report_type }}-{{ report_id }}" {% if ask_mature %}:required="!mature"{% else %}required{% endif %} rows="3"
                       class="w-full rounded-md border-ink-400 text-sm mb-2"
                       placeholder="Describe the issue..."></textarea>
             <p class="text-xs text-ink-500 mb-2">

@@ -956,6 +956,9 @@ class Command(BaseCommand):
                     "<li>Post content that is illegal, harassing, threatening or discriminatory</li>"
                     "<li>Post sexual content involving anyone under 18, or intimate images of anyone without their "
                     "consent, including AI-made ones</li>"
+                    "<li>Post sexually explicit content, or post work meant for adults without marking it Mature (see the <a "
+                    "href=\"/code-of-conduct/\">Code of Conduct</a>)</li>"
+                    "<li>Say you're 18 or older to see mature work if you aren't</li>"
                     "<li>Post other people's private information without their permission</li>"
                     "<li>Impersonate another person or misrepresent your identity</li>"
                     "<li>Use the platform to spam, scam or mislead other people</li>"
@@ -1078,6 +1081,8 @@ class Command(BaseCommand):
                     "<p><b>Profile and content:</b> anything you choose to add, such as your display name, bio, images, "
                     "media links, events, opportunities, community posts, endorsements, booking requests and RSVPs. Most of this is "
                     "public.</p>"
+                    "<p><b>Mature work:</b> if you say you're 18 or older to see it, we keep that choice with your account. "
+                    "It isn't public, we don't ask for your birth date, and you can turn it off in Preferences.</p>"
                     "<p><b>Addresses:</b> a venue's address is public and shown on the map. A creator's address is "
                     "optional and never shown publicly. We use it only to work out distances.</p>"
                     "<p><b>Purchases:</b> what you bought, your email address, and a shipping address if something is "
@@ -1241,6 +1246,18 @@ class Command(BaseCommand):
                     "without their permission. Ask before posting photos of people, especially children.</p>"
                     "<p>Never post intimate images of anyone without their consent, including AI-made ones, or sexual "
                     "content involving anyone under 18.</p>"
+                )),
+                ("heading", "Mature Work"),
+                ("paragraph", (
+                    "<p>Artistic nudity is allowed if it's marked Mature. Sexually explicit content isn't allowed. "
+                    "Mark anything else meant for adults as Mature too.</p>"
+                    "<p>You can mark the work you add to a creator profile. Only members who say they're 18 or older see "
+                    "it. Everything else has to suit all ages, including titles, profile and header pictures, event, "
+                    "venue and product pictures, and community posts.</p>"
+                    "<p>If you're under 18, don't post mature work or say that you're older to see it. Nobody under 18 "
+                    "may be shown in mature work.</p>"
+                    "<p>If you see work that should be marked, choose \"Report\" under it. We may mark it, or take it "
+                    "down.</p>"
                 )),
                 ("heading", "No Spam or Self-Promotion Abuse"),
                 ("paragraph", (
@@ -1473,6 +1490,12 @@ class Command(BaseCommand):
                     "You'll receive notifications about their activity and see updates in your weekly digest.</p>"
                     "<p><b>Can I control email notifications?</b><br>"
                     "Yes. Go to Preferences in the menu to toggle the weekly digest on or off.</p>"
+                    "<p><b>Why is some work hidden?</b><br>"
+                    "Its creator marked it Mature, which means it's for adults. If you're 18 or older, sign in and choose "
+                    "to show it. You can change this in Preferences.</p>"
+                    "<p><b>How do I mark my work as Mature?</b><br>"
+                    "Edit your profile, then tick \"Mature\" when you add or edit the work. The "
+                    "<a href=\"/code-of-conduct/\">Code of Conduct</a> says what's allowed.</p>"
                 )),
                 ("heading", "Selling Products"),
                 ("paragraph", (

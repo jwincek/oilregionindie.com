@@ -437,6 +437,12 @@ class MediaItem(models.Model):
     description = models.TextField(blank=True)
     sort_order = models.IntegerField(default=0)
     is_featured = models.BooleanField(default=False)
+    # Shown only to signed-in people who say they're 18 or older.
+    is_mature = models.BooleanField(
+        "mature", default=False,
+        help_text="Artistic nudity, or anything else meant for adults. Only members who "
+                  "say they're 18 or older will see it. The title is always shown.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -121,11 +121,15 @@
             <h2 class="font-semibold text-ink-800 mb-4">Work</h2>
             <div class="space-y-6">
                 {% for item in creator.work %}
-                <div class="border-b border-ink-100 pb-4 last:border-0 last:pb-0">
+                <div id="work-{{ item.pk }}" class="border-b border-ink-100 pb-4 last:border-0 last:pb-0">
                     <h3 class="font-medium text-ink-700">
                         {{ item.title }}
+                        {% if item.is_mature %}<span class="ml-1 text-xs text-ink-700 bg-ink-100 px-1.5 py-0.5 rounded">Mature</span>{% endif %}
                         {% if item.is_featured %}<span class="ml-1 text-xs text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded">Featured</span>{% endif %}
                     </h3>
+                    {% if item.is_mature and not show_mature %}
+                    {% include "creators/_mature_cover.html" %}
+                    {% else %}
                     {% if item.embed_html or item.embed_url %}
                     <div class="mt-2">
                         {{ item|render_embed }}
@@ -143,6 +147,17 @@
                     {% endif %}
                     {% if item.description %}
                     <p class="text-sm text-ink-500 mt-2">{{ item.description }}</p>
+                    {% endif %}
+                    {% endif %}
+                    {% if user.is_authenticated and not can_edit %}
+                    <div class="mt-2">
+                        {% with item_id=item.pk|stringformat:"s" %}{% with item_url=creator.get_absolute_url|add:"#work-"|add:item_id %}
+                        {% include "includes/_report_button.html" with report_type="media" report_id=item_id report_url=item_url report_name=item.title ask_mature=True %}
+                        {% endwith %}{% endwith %}
+                        {% if user.is_staff and perms.creators.change_mediaitem %}
+                        <a href="{% url 'admin:creators_mediaitem_change' item.pk %}" class="ml-3 text-xs text-brand-600 hover:underline">Edit in admin</a>
+                        {% endif %}
+                    </div>
                     {% endif %}
                 </div>
                 {% endfor %}

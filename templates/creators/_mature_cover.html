@@ -1,0 +1,23 @@
+{% comment %}
+Stands in for work marked Mature. Its address and description are left out of
+the page, so nothing is sent to people who haven't said they're 18 or older.
+{% endcomment %}
+<div class="mt-2 rounded-md border border-ink-200 bg-ink-50 p-6 text-center">
+    <p class="text-sm font-medium text-ink-700">This work is for adults.</p>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'show_mature' %}" class="mt-3">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ creator.get_absolute_url }}#work-{{ item.pk }}">
+        <button type="submit" class="bg-ink-800 text-white text-sm px-4 py-2 rounded-md font-medium hover:bg-ink-700 transition">
+            I'm 18 or older. Show mature work
+        </button>
+    </form>
+    <p class="mt-2 text-xs text-ink-500">This applies to the whole site. You can turn it off in Preferences.</p>
+    {% else %}
+    <p class="mt-1 text-sm text-ink-600">
+        If you're 18 or older,
+        <a href="{% url 'account_login' %}{{ sign_in_next }}" class="text-brand-600 hover:underline">sign in</a>
+        to see it.
+    </p>
+    {% endif %}
+</div>
