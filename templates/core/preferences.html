@@ -22,6 +22,41 @@
             </p>
         </div>
 
+        <div id="your-page">
+            <h2 class="font-semibold text-ink-800 mb-1">Your Page</h2>
+            <p class="text-xs text-ink-500">
+                Your page shows your name, what you write here, and the creators and venues you follow. Your
+                <a href="{% url 'friends' %}" class="text-brand-700 underline">friends</a> can always see it. It never appears in search engines.
+            </p>
+            <label class="flex items-start gap-3 mt-4">
+                <input type="checkbox" name="has_fan_page" value="1"
+                       {% if form.instance.has_fan_page %}checked{% endif %}
+                       class="mt-1 rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+                <div>
+                    <p class="text-sm font-medium text-ink-700">Show my page to members</p>
+                    <p class="text-xs text-ink-500 mt-0.5">
+                        Anyone signed in can see it from your community posts, and ask to be friends. They can't see your events.
+                    </p>
+                </div>
+            </label>
+            <label class="flex items-start gap-3 mt-4">
+                <input type="checkbox" name="shares_plans" value="1"
+                       {% if form.instance.shares_plans %}checked{% endif %}
+                       class="mt-1 rounded border-ink-400 text-brand-600 focus:ring-brand-500">
+                <div>
+                    <p class="text-sm font-medium text-ink-700">Show friends the events I'm going to</p>
+                    <p class="text-xs text-ink-500 mt-0.5">
+                        Only people you've accepted as friends.
+                    </p>
+                </div>
+            </label>
+            <label for="id_bio" class="block text-sm font-medium text-ink-700 mb-1 mt-4">About you</label>
+            {{ form.bio }}
+            <label for="id_location" class="block text-sm font-medium text-ink-700 mb-1 mt-4">Town or area</label>
+            {{ form.location }}
+            <p class="mt-1 text-xs text-ink-500">Both are optional. Leave out your address, phone number, and school.</p>
+        </div>
+
         <div>
             <h2 class="font-semibold text-ink-800 mb-3">Emails and Notifications</h2>
             <label class="flex items-start gap-3">

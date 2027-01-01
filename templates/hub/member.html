@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load initials %}
+
+{% block title %}{{ member.get_display_name }} — {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    {% if blocked %}
+    <div class="bg-white rounded-lg shadow-sm p-6 text-center">
+        <h1 class="text-xl font-display font-bold text-ink-800 break-words">You blocked {{ member.get_display_name }}</h1>
+        <p class="mt-2 text-sm text-ink-500">Neither of you can see the other's page or ask to be friends.</p>
+        <form method="post" action="{% url 'block_member' member.pk %}" class="mt-4">{% csrf_token %}<button type="submit" class="text-sm text-ink-600 border border-ink-200 px-3 py-1.5 rounded-md hover:text-brand-600 transition">Unblock</button></form>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 shrink-0" aria-hidden="true">{% initials_avatar member.get_display_name 64 %}</div>
+            <div class="min-w-0">
+                <h1 class="text-2xl font-display font-bold text-ink-800 break-words">{{ member.get_display_name }}</h1>
+                {% if member.location %}<p class="text-sm text-ink-500 break-words">{{ member.location }}</p>{% endif %}
+            </div>
+        </div>
+        {% if member.bio %}<div class="mt-4 text-ink-600 whitespace-pre-line break-words">{{ member.bio|urlize }}</div>{% endif %}
+
+        <div class="mt-5">
+            {% if own %}
+            <p class="text-sm text-ink-500">This is your page. {% if member.has_fan_page %}Signed-in members can see it{% else %}Only your friends can see it{% endif %}, and {% if member.shares_plans %}only friends see{% else %}nobody else sees{% endif %} the events.
+                <a href="{% url 'preferences' %}#your-page" class="text-brand-700 underline">Change this</a></p>
+            {% elif friend %}
+            <p class="text-sm text-green-700 font-medium">You're friends</p>
+            {% elif asked %}
+            <p class="text-sm text-ink-500">You asked to be friends.</p>
+            {% else %}
+            <form method="post" action="{% url 'change_friend' member.pk %}">{% csrf_token %}<input type="hidden" name="action" value="ask"><button type="submit" class="text-sm bg-ink-800 text-white px-4 py-2 rounded-md font-medium hover:bg-ink-700 transition">Ask to be friends <span class="sr-only">with {{ member.get_display_name }}</span></button></form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if events %}
+    <section class="mt-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Going to</h2>
+        <div class="space-y-4">{% for event in events %}{% include "events/_event_card.html" with rsvp_label="" %}{% endfor %}</div>
+    </section>
+    {% endif %}
+    {% if creators %}
+    <section class="mt-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Creators they follow</h2>
+        <ul class="flex flex-wrap gap-2 text-sm">
+            {% for page in creators %}<li class="max-w-full"><a href="{{ page.get_absolute_url }}" class="block bg-white border border-ink-200 rounded-md px-3 py-1.5 text-ink-700 hover:text-brand-600 break-words">{{ page.display_name }}</a></li>{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+    {% if venues %}
+    <section class="mt-8">
+        <h2 class="text-lg font-semibold text-ink-700 mb-3">Venues they follow</h2>
+        <ul class="flex flex-wrap gap-2 text-sm">
+            {% for page in venues %}<li class="max-w-full"><a href="{{ page.get_absolute_url }}" class="block bg-white border border-ink-200 rounded-md px-3 py-1.5 text-ink-700 hover:text-brand-600 break-words">{{ page.name }}</a></li>{% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if not own %}
+    <div class="flex items-start gap-4 mt-8">
+        {% url 'member_page' member.pk as member_url %}
+        {% include "includes/_report_button.html" with report_type="user" report_id=member.user_id report_url=member_url %}
+        <form method="post" action="{% url 'block_member' member.pk %}" onsubmit="return confirm('Block this member? You won\'t be friends, and neither of you can contact the other.')">{% csrf_token %}<button type="submit" class="text-xs text-ink-500 hover:text-red-700 transition">Block</button></form>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

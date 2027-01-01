@@ -116,7 +116,7 @@ class BlockedWordsMixin:
 
 
 class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
-    no_blocked_words = ("display_name",)
+    no_blocked_words = ("display_name", "bio", "location")
 
     display_name = forms.CharField(
         label="Display name", max_length=60, required=False,
@@ -125,7 +125,12 @@ class PreferencesForm(BlockedWordsMixin, forms.ModelForm):
 
     class Meta:
         model = UserProfile
-        fields = ["display_name", "email_digest", "event_reminders", "new_event_notices", "shows_mature"]
+        fields = ["display_name", "has_fan_page", "bio", "location", "shares_plans", "email_digest", "event_reminders", "new_event_notices", "shows_mature"]
+        labels = {"bio": "About you", "location": "Town or area"}
+        widgets = {
+            "bio": forms.Textarea(attrs={"class": "form-textarea", "rows": 3, "maxlength": 500}),
+            "location": forms.TextInput(attrs={"class": "form-input"}),
+        }
 
     def clean_display_name(self):
         name = " ".join(remove_invisible(self.cleaned_data["display_name"]).split())

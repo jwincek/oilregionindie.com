@@ -13,6 +13,7 @@ from apps.core.manager_views import (
     cancel_invitation, invite_manager, leave_page, manager_invitation,
     manager_list, remove_manager,
 )
+from apps.core.friend_views import add_friend, block_member, change_friend, new_friend_link
 from apps.core.views import (
     add_availability, availability_list, block_creator,
     block_venue, delete_account, delete_availability, delete_page, edit_availability,
@@ -22,7 +23,7 @@ from apps.core.views import (
 )
 from apps.hub.feeds import BlogFeed, UpcomingEventsFeed, events_calendar
 from apps.hub.map_views import map_view
-from apps.hub.plans import following, my_plans
+from apps.hub.plans import following, friends, member_page, my_plans
 from apps.hub.sitemaps import sitemaps
 from apps.hub.views import admin_dashboard, robots_txt, search
 from apps.pages.views import contact, get_app, web_manifest
@@ -75,6 +76,12 @@ urlpatterns = [
     # What a fan plans to see, and who they follow
     path("my-plans/", my_plans, name="my_plans"),
     path("my-plans/following/", following, name="following"),
+    path("my-plans/friends/", friends, name="friends"),
+    path("my-plans/friends/new-link/", new_friend_link, name="new_friend_link"),
+    path("friends/<str:code>/", add_friend, name="add_friend"),
+    path("members/<uuid:pk>/", member_page, name="member_page"),
+    path("members/<uuid:pk>/friend/", change_friend, name="change_friend"),
+    path("members/<uuid:pk>/block/", block_member, name="block_member"),
     # Map
     path("map/", map_view, name="map"),
     # Follow / Block / Notifications
